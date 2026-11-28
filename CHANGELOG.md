@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.40
+
+- Jardin commun : « Qui peut planter… ? » propose toutes les graines (utile quand on n’en a plus), avec les légumes des bonus en premier, marqués « bonus ».
+
 ### 4.0.39
 
 - Jardin commun : « Qui peut planter… ? » propose seulement les légumes des bonus des commandes en cours.
