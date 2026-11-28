@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.35
+
+- Objectifs de la semaine : la carte entière passe en jaune quand l’objectif est atteint en entier, et l’étiquette « lundi » disparaît (les récompenses arrivent avec le bilan du lundi).
+
 ### 4.0.34
 
 - Objectifs de la semaine : seule l’étiquette « 🎁 lundi » est en jaune, la carte garde sa couleur habituelle.
