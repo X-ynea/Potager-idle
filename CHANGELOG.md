@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.28
+
+- Ordinateur : les fenêtres ne se décalent plus quand leur contenu devient assez long pour défiler (par exemple en choisissant une graine dans le jardin commun).
+
 ### 4.0.27
 
 - En achetant l’Arroseur automatique ou le Hérisson gardien, un objectif du jour d’arrosage ou d’embêtements en cours est terminé tout de suite, avec sa récompense.
