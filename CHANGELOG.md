@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.39
+
+- Jardin commun : « Qui peut planter… ? » propose seulement les légumes des bonus des commandes en cours.
+
 ### 4.0.38
 
 - Fiche d’un objectif de la semaine : une récompense atteinte passe en jaune, comme un objectif du jour terminé, puis s’estompe une fois récupérée.
