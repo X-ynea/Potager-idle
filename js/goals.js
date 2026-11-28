@@ -122,6 +122,8 @@ const partDone = which => Math.min(+weekly()[which] || 0, goalCap(which)) >= goa
 const partReady = which => partDone(which) && !weekly()[partKey(which)];
 const partBar = (which, big) => { const cap = goalCap(which), mine = Math.min(+weekly()[which] || 0, cap), got = weekly()[partKey(which)];
   return `<div class="wk-part${got ? " got" : mine >= cap ? " ready" : ""}"><span class="wk-part-l">Ta part</span><div class="pbar wk-part-bar${big ? " big" : ""}"><i style="width:${(mine / cap * 100).toFixed(1)}%"></i></div><span class="num">${got ? "✓" : `${fmt(mine)} / ${fmt(cap)}`}</span></div>`; };
+// Objectif entre amis : un repère sur la barre à la hauteur d'une part (ce que chacun peut apporter).
+const partTick = (target, total) => { const c = goalCap("f"); return c < target ? `<span class="wk-tick part${total >= c ? " on" : ""}" style="left:${(c / target * 100).toFixed(1)}%" title="Une part : ${fmt(c)}"></span>` : ""; };
 const rewardText = r => r.none ? "Récompense déjà reçue cette semaine" : [r.deco ? `Déco « ${GOAL_DECOS[r.deco]} »` : "", r.seeds ? `${r.seeds} graines de saison` : "", r.hyb ? `${r.hyb} graines d’hybrides` : "", `+${r.xp} XP`].filter(Boolean).join(" · ");
 
 /* ---------- Écran d'accueil ---------- */
@@ -139,7 +141,7 @@ function goalCard(which) {
   const pct = total / target * 100, done = goalDone(which);
   const ready = (which === "f" ? !W.cf && total >= target : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p)) || partReady(which);
   const sub = which === "f" ? `${GOALS.data?.members?.length > 1 ? `Toi et ${GOALS.data.members.length - 1} ami${GOALS.data.members.length > 2 ? "s" : ""}` : "Toi et tes amis"}` : GOALS.data?.players_now ? `${fmt(GOALS.data.players_now)} participant${GOALS.data.players_now > 1 ? "s" : ""}` : "Tout le monde ensemble";
-  const ticks = which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : "";
+  const ticks = which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total);
   return `<div class="quest wk ${done && !partReady(which) ? "claimed" : ready ? "ready" : ""}" data-act="openGoal" data-arg="${which}" role="button" tabindex="0" aria-label="Voir l’objectif et ses récompenses">
     <div class="q-ico">${K.icon()}</div>
     <div class="q-txt"><small class="wk-who">${which === "f" ? "Entre amis" : "Tous les joueurs"} · ${sub}</small><b>${K.text(target)}</b><div class="pbar wk-bar"><i style="width:${pct.toFixed(1)}%"></i>${ticks}</div>
@@ -164,7 +166,7 @@ function viewGoal(which) {
   const left = seasonDaysLeft();
   return `<div class="sheet tall goal-sheet" role="dialog" aria-modal="true" aria-label="Objectif de la semaine">
     <div class="sheet-head"><div><h2>${which === "f" ? "Objectif entre amis" : "Objectif de tous les joueurs"}</h2><span class="small muted">Encore ${left} jour${left > 1 ? "s" : ""} · ${SEASONS[season()].name}</span></div>${SHEET_X}</div>
-    <div class="goal-head"><div class="q-ico">${K.icon()}</div><div><b>${K.text(target)}</b><div class="pbar wk-bar big"><i style="width:${(total / target * 100).toFixed(1)}%"></i>${which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : ""}</div>
+    <div class="goal-head"><div class="q-ico">${K.icon()}</div><div><b>${K.text(target)}</b><div class="pbar wk-bar big"><i style="width:${(total / target * 100).toFixed(1)}%"></i>${which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total)}</div>
       <span class="small muted num">${fmt(total)} / ${fmt(target)}</span>${partBar(which, true)}</div></div>
     <p class="small muted" style="margin:0">${which === "f" ? `Toi et tes amis avancez ensemble. Chaque jardinier compte pour ${fmt(cap)} au plus.` : `Tous les jardiniers avancent ensemble. Chacun compte pour ${fmt(cap)} au plus.`}${kind === "harvest" ? ` Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.` : ""}</p>
     <h3 class="cat-title">Récompenses</h3>

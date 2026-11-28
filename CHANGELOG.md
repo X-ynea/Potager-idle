@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.32
+
+- Objectif entre amis : un petit repère sur la barre montre la hauteur d’une part (ce que chacun peut apporter).
+
 ### 4.0.31
 
 - Objectifs de la semaine : une petite barre « Ta part » sous chaque objectif. Quand tu as fait toute ta part (le maximum qui compte pour toi), tu reçois 3 graines de saison et un peu d’XP, même si l’objectif n’est pas atteint par tout le monde.
