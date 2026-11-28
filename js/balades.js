@@ -226,7 +226,7 @@ const BUSH = () => `<img class="bush-svg" src="assets/img/balades/bush-${season(
 const TREES = () => `<div class="forest-bg" style="background-image:url('assets/img/balades/foret-${season()}.webp')"></div>`;
 // Vitesse de défilement (px par ms) : la même sur grand écran que sur un téléphone (sinon tout file),
 // et un peu plus calme qu'avant (4.0.6).
-const foretSpeed = W => Math.min(W, 480) * FORET_SPAN / FORET_CROSS * .8;
+const foretSpeed = W => Math.min(W, 480) * FORET_SPAN / FORET_CROSS * .95; // 4.0.29 : un peu plus vif qu’en 4.0.11 (.8)
 const FORET_DEPTH = .5; // la lisière défile deux fois moins vite que le chemin : effet de profondeur
 function foretPick() { const m = foretMain(); return Math.random() < .55 ? m : pick(FORET_ITEMS.filter(k => k !== m)); }
 
@@ -354,7 +354,9 @@ const GAME_IMPL = {
         <div class="g-field foret-field"><div class="path" style="background-image:url('assets/img/balades/chemin-${season()}.webp')"></div>${TREES()}<span class="p-msg"></span></div>
         <p class="g-hint">Touche les buissons qui frémissent !</p>`;
       g.el.querySelector(".foret-field").addEventListener("pointerdown", ev => {
-        const b = ev.target.closest(".bush"); if (!b || g.state !== "play") return; ev.preventDefault(); GAME_IMPL.foret.tap(g, b);
+        // Plusieurs buissons l'un devant l'autre : on prend en priorité celui qui frémit (même s'il est derrière).
+        const under = document.elementsFromPoint(ev.clientX, ev.clientY).map(e => e.closest?.(".bush")).filter(Boolean);
+        const b = under.find(x => x.classList.contains("has")) || under[0]; if (!b || g.state !== "play") return; ev.preventDefault(); GAME_IMPL.foret.tap(g, b);
       });
     },
     tap(g, el) {

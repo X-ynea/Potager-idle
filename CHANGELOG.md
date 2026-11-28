@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.29
+
+- Balade en forêt : défilement un peu plus vif, et quand deux buissons se chevauchent, toucher vise en priorité celui qui frémit, même s’il est derrière.
+
 ### 4.0.28
 
 - Ordinateur : les fenêtres ne se décalent plus quand leur contenu devient assez long pour défiler (par exemple en choisissant une graine dans le jardin commun).
