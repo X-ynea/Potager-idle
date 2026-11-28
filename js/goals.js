@@ -125,7 +125,7 @@ const partKey = which => which === "f" ? "pf" : "pg";
 const partDone = which => Math.min(+weekly()[which] || 0, goalCap(which)) >= goalCap(which);
 const partReady = which => partDone(which) && !weekly()[partKey(which)];
 const partBar = (which, big) => { const cap = goalCap(which), mine = Math.min(+weekly()[which] || 0, cap), got = weekly()[partKey(which)];
-  return `<div class="wk-part${got ? " got" : mine >= cap ? " ready" : ""}"><span class="wk-part-l">Ta part</span><div class="pbar wk-part-bar${big ? " big" : ""}"><i style="width:${(mine / cap * 100).toFixed(1)}%"></i></div><span class="num">${got ? "✓" : `${fmt(mine)} / ${fmt(cap)}`}</span></div>`; };
+  return `<div class="wk-part${got ? " got" : ""}"><span class="wk-part-l">Ta part</span><div class="pbar wk-part-bar${big ? " big" : ""}"><i style="width:${(mine / cap * 100).toFixed(1)}%"></i></div><span class="num">${got ? "✓" : `${fmt(mine)} / ${fmt(cap)}`}</span></div>`; };
 // Objectif entre amis : un repère sur la barre à la hauteur d'une part (ce que chacun peut apporter).
 const partTick = (target, total) => { const c = goalCap("f"); return c < target ? `<span class="wk-tick part${total >= c ? " on" : ""}" style="left:${(c / target * 100).toFixed(1)}%" title="Une part : ${fmt(c)}"></span>` : ""; };
 const rewardText = r => r.none ? "Récompense déjà reçue cette semaine" : [r.deco ? `Déco « ${GOAL_DECOS[r.deco]} »` : "", r.seeds ? `${r.seeds} graines de saison` : "", r.hyb ? `${r.hyb} graines d’hybrides` : "", `+${r.xp} XP`].filter(Boolean).join(" · ");
@@ -146,7 +146,7 @@ function goalCard(which) {
   const ready = (which === "f" ? !W.cf && total >= target : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p)) || partReady(which);
   const sub = which === "f" ? `${GOALS.data?.members?.length > 1 ? `Toi et ${GOALS.data.members.length - 1} ami${GOALS.data.members.length > 2 ? "s" : ""}` : "Toi et tes amis"}` : GOALS.data?.players_now ? `${fmt(GOALS.data.players_now)} participant${GOALS.data.players_now > 1 ? "s" : ""}` : "Tout le monde ensemble";
   const ticks = which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total);
-  return `<div class="quest wk ${done && !partReady(which) ? "claimed" : ready ? "ready" : ""}" data-act="openGoal" data-arg="${which}" role="button" tabindex="0" aria-label="Voir l’objectif et ses récompenses">
+  return `<div class="quest wk ${done && !partReady(which) ? "claimed" : ""}" data-act="openGoal" data-arg="${which}" role="button" tabindex="0" aria-label="Voir l’objectif et ses récompenses">
     <div class="q-ico">${K.icon()}</div>
     <div class="q-txt"><small class="wk-who">${which === "f" ? "Entre amis" : "Tous les joueurs"} · ${sub}</small><b>${K.text(target)}</b><div class="pbar wk-bar"><i style="width:${pct.toFixed(1)}%"></i>${ticks}</div>
       <span class="small muted num">${fmt(total)} / ${fmt(target)}${which === "g" ? ` · palier ${GOAL_TIERS.filter(p => total >= target * p).length}/3` : ""}</span>${partBar(which)}</div>
@@ -174,10 +174,10 @@ function viewGoal(which) {
       <span class="small muted num">${fmt(total)} / ${fmt(target)}</span>${partBar(which, true)}</div></div>
     <p class="small muted" style="margin:0">${which === "f" ? `Toi et tes amis avancez ensemble. Chaque jardinier compte pour ${fmt(cap)} au plus.` : `Tous les jardiniers avancent ensemble. Chacun compte pour ${fmt(cap)} au plus.`}${kind === "harvest" ? ` Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.` : ""}</p>
     <h3 class="cat-title">Récompenses</h3>
-    <div class="goal-rewards"><div class="goal-rw${W[partKey(which)] ? " got" : partDone(which) ? " ready" : ""}"><span class="goal-rw-p">Ta part complète · ${fmt(cap)}</span>
+    <div class="goal-rewards"><div class="goal-rw${W[partKey(which)] ? " got" : ""}"><span class="goal-rw-p">Ta part complète · ${fmt(cap)}</span>
         <span class="goal-rw-r">${rewardText(partReward())}<small>Pour toi, même si l’objectif n’est pas atteint</small></span>
         ${W[partKey(which)] ? `<span class="q-done">✓</span>` : partDone(which) ? `<span class="wk-monday">🎁 lundi</span>` : `<span class="small muted num">${Math.round(Math.min(1, (+W[which] || 0) / cap) * 100)} %</span>`}</div>${tiers.map((t, i) => { const reached = total >= target * t.p, ok = reached && !t.got;
-      return `<div class="goal-rw${t.got ? " got" : ok ? " ready" : ""}"><span class="goal-rw-p">${which === "g" ? `Palier ${i + 1} · ${Math.round(t.p * 100)} %` : "Objectif atteint"}</span>
+      return `<div class="goal-rw${t.got ? " got" : ""}"><span class="goal-rw-p">${which === "g" ? `Palier ${i + 1} · ${Math.round(t.p * 100)} %` : "Objectif atteint"}</span>
         <span class="goal-rw-r">${t.r.deco ? `<img src="assets/img/decos/deco-${t.r.deco}.webp" alt="">` : ""}${rewardText(t.r)}${t.r.deco ? `<small>Première réussite de la saison</small>` : ""}</span>
         ${t.got ? `<span class="q-done">✓</span>` : ok ? `<span class="wk-monday">🎁 lundi</span>` : `<span class="small muted num">${Math.round(Math.min(1, total / (target * t.p)) * 100)} %</span>`}</div>`; }).join("")}</div>
     ${which === "g" ? `<p class="small muted" style="margin:0">Graines d’hybrides : si tu n’as pas encore découvert l’hybride, elles sont mises de côté et t’attendent jusqu’à sa découverte à la Serre${mysteryCount() ? ` (${mysteryCount()} graine${mysteryCount() > 1 ? "s" : ""} mystère en attente)` : ""}.` : `<p class="small muted" style="margin:0">La première réussite de chaque saison donne sa déco exclusive. Ensuite, des graines de saison.</p>`}
