@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.33
+
+- Objectifs de la semaine : plus de bouton « Récupérer ». Les récompenses (objectif atteint, paliers, ta part) sont données d’office à la fin de la semaine, et une fenêtre « Bilan de la semaine » résume ce que chacun a accompli et gagné. Pendant la semaine, « 🎁 lundi » indique ce qui est déjà acquis.
+
 ### 4.0.32
 
 - Objectif entre amis : un petit repère sur la barre montre la hauteur d’une part (ce que chacun peut apporter).
