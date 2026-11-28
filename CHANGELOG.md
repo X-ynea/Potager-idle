@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.41
+
+- Discussion du jardin commun : le message « Qui peut planter… ? » montre aussi la petite image du légume.
+
 ### 4.0.40
 
 - Jardin commun : « Qui peut planter… ? » propose toutes les graines (utile quand on n’en a plus), avec les légumes des bonus en premier, marqués « bonus ».
