@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.36
+
+- Objectifs de la semaine : une petite étoile au bout de la barre « Ta part » quand elle est remplie. Dans la fiche d’un objectif, chaque récompense atteinte peut être récupérée tout de suite avec « Récupérer » ; ce qui n’est pas récupéré arrive tout seul avec le bilan du lundi.
+
 ### 4.0.35
 
 - Objectifs de la semaine : la carte entière passe en jaune quand l’objectif est atteint en entier, et l’étiquette « lundi » disparaît (les récompenses arrivent avec le bilan du lundi).
