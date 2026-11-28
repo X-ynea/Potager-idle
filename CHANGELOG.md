@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.31
+
+- Objectifs de la semaine : une petite barre « Ta part » sous chaque objectif. Quand tu as fait toute ta part (le maximum qui compte pour toi), tu reçois 3 graines de saison et un peu d’XP, même si l’objectif n’est pas atteint par tout le monde.
+
 ### 4.0.30
 
 - Le jeu ne reste plus bloqué sur l’écran du logo quand on le rouvre après longtemps : la mise à jour qui s’installait à l’ouverture faisait attendre la page le temps de recopier toutes les images. Elle se fait maintenant en arrière-plan.
