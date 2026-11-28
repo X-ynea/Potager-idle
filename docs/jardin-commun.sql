@@ -378,7 +378,7 @@ create or replace function public.sg_claim() returns jsonb language sql security
 $$;
 
 -- 12. Petit tchat du jardin commun : seulement des messages tout prêts (pas de texte libre).
---     code = coucou | livrer1 | livrer2 | oui | non | merci | jemoccupe (arg = une plante) | arrose | bonne_nuit
+--     code = coucou | livrer1 | livrer2 | oui | non | merci | jemoccupe / quiplante (arg = une plante) | arrose | bonne_nuit
 create table if not exists public.shared_garden_chat (
   id bigint generated always as identity primary key,
   garden_id bigint not null references public.shared_gardens on delete cascade,
@@ -387,6 +387,10 @@ create table if not exists public.shared_garden_chat (
   arg text,
   created_at timestamptz not null default now()
 );
+-- Liste des messages permis (relancée à chaque fois : ajoute les nouveaux, ex. « Qui peut planter… ? »).
+alter table public.shared_garden_chat drop constraint if exists shared_garden_chat_code_check;
+alter table public.shared_garden_chat add constraint shared_garden_chat_code_check
+  check (code in ('coucou', 'livrer1', 'livrer2', 'oui', 'non', 'merci', 'jemoccupe', 'quiplante', 'arrose', 'bonne_nuit'));
 create index if not exists shared_garden_chat_garden on public.shared_garden_chat (garden_id, id desc);
 alter table public.shared_garden_chat enable row level security;
 
@@ -394,8 +398,8 @@ create or replace function public.sg_say(p_code text, p_arg text default null) r
 declare me uuid := auth.uid(); gid bigint := sg_mine();
 begin
   if gid is null then raise exception 'pas_jardin'; end if;
-  if p_code = 'jemoccupe' and not exists (select 1 from sg_plants where key = p_arg) then raise exception 'message_invalide'; end if;
-  if p_code <> 'jemoccupe' then p_arg := null; end if;
+  if p_code in ('jemoccupe', 'quiplante') and not exists (select 1 from sg_plants where key = p_arg) then raise exception 'message_invalide'; end if;
+  if p_code not in ('jemoccupe', 'quiplante') then p_arg := null; end if;
   if exists (select 1 from shared_garden_chat where garden_id = gid and user_id = me and created_at > now() - interval '3 seconds') then raise exception 'trop_vite'; end if;
   insert into shared_garden_chat (garden_id, user_id, code, arg) values (gid, me, p_code, p_arg);
   delete from shared_garden_chat where garden_id = gid and (created_at < now() - interval '3 days'

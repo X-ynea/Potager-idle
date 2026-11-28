@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.37
+
+- Discussion du jardin commun : nouveau message tout prêt « Qui peut planter… ? », avec le choix de la plante.
+
 ### 4.0.36
 
 - Objectifs de la semaine : une petite étoile au bout de la barre « Ta part » quand elle est remplie. Dans la fiche d’un objectif, chaque récompense atteinte peut être récupérée tout de suite avec « Récupérer » ; ce qui n’est pas récupéré arrive tout seul avec le bilan du lundi.
