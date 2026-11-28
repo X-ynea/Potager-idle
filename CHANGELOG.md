@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.38
+
+- Fiche d’un objectif de la semaine : une récompense atteinte passe en jaune, comme un objectif du jour terminé, puis s’estompe une fois récupérée.
+
 ### 4.0.37
 
 - Discussion du jardin commun : nouveau message tout prêt « Qui peut planter… ? », avec le choix de la plante.
