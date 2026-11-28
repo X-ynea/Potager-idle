@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.30
+
+- Le jeu ne reste plus bloqué sur l’écran du logo quand on le rouvre après longtemps : la mise à jour qui s’installait à l’ouverture faisait attendre la page le temps de recopier toutes les images. Elle se fait maintenant en arrière-plan.
+
 ### 4.0.29
 
 - Balade en forêt : défilement un peu plus vif, et quand deux buissons se chevauchent, toucher vise en priorité celui qui frémit, même s’il est derrière.

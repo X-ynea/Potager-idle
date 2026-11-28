@@ -1,6 +1,6 @@
 /* Service worker de Potager idle : rend le jeu jouable hors-ligne.
    À chaque mise à jour du jeu, augmente VERSION pour que les téléphones téléchargent la nouvelle version. */
-const VERSION = "potager-v523";
+const VERSION = "potager-v524";
 const FILES = [
   "./",
   "index.html",
@@ -44,20 +44,27 @@ self.addEventListener("install", event => {
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(async keys => {
-      // Avant d'effacer l'ancienne version, on garde ce qu'elle avait déjà (images vues, etc.) :
-      // le jeu reste complet hors-ligne juste après une mise à jour.
-      const now = await caches.open(VERSION);
-      for (const k of keys.filter(k => k !== VERSION)) {
-        const old = await caches.open(k);
-        for (const req of await old.keys()) if (!(await now.match(req, { ignoreSearch: true }))) await now.put(req, await old.match(req));
-        await caches.delete(k);
-      }
-    })
-      .then(() => self.clients.claim())
-  );
+  // L'activation doit être immédiate : tant qu'elle dure, le navigateur fait attendre la page (écran du logo).
+  // On prend la main tout de suite, puis on recopie en arrière-plan ce que l'ancienne version avait gardé
+  // (images vues…) avant d'effacer ses caches. Si c'est interrompu, ce sera refait à la prochaine ouverture.
+  event.waitUntil(self.clients.claim());
+  tidyCaches();
 });
+let tidying = null;
+function tidyCaches() {
+  if (tidying) return tidying;
+  tidying = (async () => {
+    const keys = (await caches.keys()).filter(k => k !== VERSION && k.startsWith("potager-"));
+    if (!keys.length) return;
+    const now = await caches.open(VERSION);
+    for (const k of keys) {
+      const old = await caches.open(k);
+      for (const req of await old.keys()) if (!(await now.match(req, { ignoreSearch: true }))) { const r = await old.match(req); if (r) await now.put(req, r); }
+      await caches.delete(k);
+    }
+  })().catch(() => {}).finally(() => { tidying = null; });
+  return tidying;
+}
 
 self.addEventListener("fetch", event => {
   const req = event.request;
@@ -78,7 +85,7 @@ self.addEventListener("fetch", event => {
 
 // Toutes les images du jeu, gardées pour jouer hors-ligne (une seule fois chacune).
 // La liste (assets/img/files.txt) est créée à la publication du site.
-self.addEventListener("message", event => { if (event.data === "precache") event.waitUntil(precacheImages()); });
+self.addEventListener("message", event => { if (event.data === "precache") event.waitUntil(tidyCaches().then(precacheImages)); });
 async function precacheImages() {
   const r = await fetch("assets/img/files.txt", { cache: "no-store" }).catch(() => null);
   if (!r || !r.ok) return;
