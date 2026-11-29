@@ -195,8 +195,8 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
-### 4.0.46
-- Marché › Vendre : nouveau bouton « Tout vendre » (récoltes, trouvailles et plats d’un coup), avec un deuxième appui pour confirmer.
+### 4.0.47
+- Marché › Vendre : retrait du bouton « Tout vendre » global (on garde les boutons par rayon).
 
 ### 4.0.45
 - Hérisson gardien : on peut le laisser se reposer (Marché › Bonus) pour retrouver les embêtements, et donc débloquer « Escargot de compagnie » ou continuer « Jardinier vigilant ». Le réveiller nettoie les bacs.
