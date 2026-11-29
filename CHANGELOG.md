@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.52
+- Sauvegarde : corrige des retours en arrière sur un même appareil. En quittant le jeu, l'envoi en ligne part parfois deux fois ; si le premier n'arrivait pas, la partie en ligne plus ancienne pouvait reprendre le dessus (pièces dépensées, ventes…). Un onglet ou une fenêtre du jeu resté ouvert en arrière-plan n'écrase plus la partie plus récente, et reprend celle-ci quand on revient dessus.
+
 ### 4.0.51
 - Jardin commun : toucher une photo « Pour : » affiche le pseudo du jardinier et ses graines plantées.
 

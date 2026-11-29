@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.51" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.52" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -116,7 +116,23 @@ function migrate(s) {
   if (s.upg && !s.upgBought017) { s.upg.basket = 0; s.upg.gloves = 0; s.upgBought017 = true; }
   const f = fresh(); for (const k in f) if (!(k in s)) s[k] = f[k]; for (const k in f.upg) if (!(k in s.upg)) s.upg[k] = 0; for (const k in f.stats) if (!(k in s.stats)) s.stats[k] = 0; for (const k in f.settings) if (!(k in s.settings)) s.settings[k] = f.settings[k]; return s; }
 let lastSaveAt = 0;
-function save() { try { S.last = now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); lastSaveAt = S.last; } catch (e) {} }
+/* Plusieurs onglets / fenêtres du jeu sur le même appareil (appli installée + onglet du navigateur…) : un onglet resté
+   en arrière-plan garde une vieille partie en mémoire. Il ne doit pas l'écrire par-dessus celle de l'onglet où l'on joue,
+   et quand on revient dessus, il reprend la partie la plus récente enregistrée sur l'appareil. */
+const TAB_ID = Math.random().toString(36).slice(2), TAB_KEY = SAVE_KEY + "-tab";
+let tabSeen = Date.now(); // dernière écriture (ou lecture) de la sauvegarde par cet onglet
+const tabStamp = () => { try { const [id, t] = (localStorage.getItem(TAB_KEY) || "").split(":"); return { id, t: +t || 0 }; } catch (e) { return { id: "", t: 0 }; } };
+const staleTab = () => { const st = tabStamp(); return !!st.id && st.id !== TAB_ID && st.t > tabSeen; };
+function adoptOtherTab() {
+  if (!staleTab()) return false;
+  try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false; S = migrate(JSON.parse(raw)); } catch (e) { return false; }
+  tabSeen = Date.now(); lastSaveAt = S.last || 0; if (typeof CLOUD === "object" && CLOUD.reload) CLOUD.reload();
+  return true;
+}
+function save() {
+  if (document.hidden && staleTab()) return; // onglet en arrière-plan dépassé : on n'écrase pas la partie plus récente
+  try { S.last = now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); lastSaveAt = S.last; tabSeen = Date.now(); localStorage.setItem(TAB_KEY, TAB_ID + ":" + tabSeen); } catch (e) {}
+}
 
 /* ---------------- Simulation ---------------- */
 const DRY_RATE = .25; // vitesse de pousse quand la terre est sèche
@@ -1605,7 +1621,7 @@ document.addEventListener("change", ev => {
   const el = ev.target.closest("[data-input]"); if (el && A[el.dataset.input]) A[el.dataset.input](el.value, ev);
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#modal").hidden) closeModal(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { tick(now()); render(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const re = adoptOtherTab(); tick(now()); render(re); } });
 addEventListener("pagehide", save);
 
 Object.assign(A, TUTO_ACTS, PROFILE_ACTS, CLOUD_ACTS, FRIENDS_ACTS, VISIT_ACTS, WATER_ACTS, TRADE_ACTS, LIKE_ACTS, GOAL_ACTS, NEWS3_ACTS, BALADES_ACTS, SG_ACTS);
