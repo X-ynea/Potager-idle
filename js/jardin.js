@@ -89,7 +89,7 @@ const sgBasketN = () => Object.values(sgG()?.basket || {}).reduce((a, b) => a + 
 const sgOrderOk = o => Object.entries(o.items || {}).every(([k, q]) => (+sgG()?.basket?.[k] || 0) >= q);
 
 /* ---------- Petit tchat du jardin commun : messages tout prêts ---------- */
-const SG_SAY = [["coucou", "Coucou ! 👋"], ["livrer1", "On livre la commande 1 ?"], ["livrer2", "On livre la commande 2 ?"], ["oui", "Oui ! 👍"], ["non", "Pas encore, j’attends"],
+const SG_SAY = [["coucou", "Coucou ! 👋"], ["livrer1", "On livre la commande 1 ?"], ["livrer2", "On livre la commande 2 ?"], ["oui", "Oui ! 👍"], ["nan", "Non 🙅"], ["non", "Pas encore, j’attends"],
   ["merci", "Merci ! 💚"], ["arrose", "J’ai arrosé 💧"], ["bonne_nuit", "Bonne nuit ! 🌙"]];
 const sgSayText = (c, arg) => c === "jemoccupe" ? `Je m’occupe de planter : ${PLANTS[arg] ? PLANTS[arg].name.toLowerCase() : "…"}` : c === "quiplante" ? `Qui peut planter : ${PLANTS[arg] ? PLANTS[arg].name.toLowerCase() : "…"} ?` : (SG_SAY.find(x => x[0] === c) || [, "…"])[1];
 const sgChat = () => SG.data?.chat || [];

@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.48
+- Jardin commun : nouveau message « Non 🙅 » dans le tchat (à activer en relançant docs/jardin-commun.sql dans Supabase).
+
 ### 4.0.47
 - Marché › Vendre : retrait du bouton « Tout vendre » global (on garde les boutons par rayon).
 
