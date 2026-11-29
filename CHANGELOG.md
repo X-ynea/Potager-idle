@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.51
+- Jardin commun : toucher une photo « Pour : » affiche le pseudo du jardinier et ses graines plantées.
+
 ### 4.0.50
 - Jardin commun : sous la récompense de chaque commande, les photos des jardiniers qui la recevront (au moins 3 graines plantées depuis la dernière livraison).
 

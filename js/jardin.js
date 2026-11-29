@@ -213,7 +213,7 @@ function sgEmbedHTML() {
 }
 // Qui recevra la récompense de la prochaine livraison : les jardiniers qui ont planté au moins 3 graines depuis la dernière.
 const sgPartLine = members => { const ok = members.filter(m => (+m.contrib || 0) >= SG_CONTRIB);
-  return `<div class="sg-part"><small class="muted">${ok.length ? "Pour :" : `Personne n’a encore planté ${SG_CONTRIB} graines`}</small>${ok.map(m => `<span class="fr-av" title="${esc(m.me ? "Toi" : m.name || "")}">${sgAv(m)}</span>`).join("")}</div>`; };
+  return `<div class="sg-part"><small class="muted">${ok.length ? "Pour :" : `Personne n’a encore planté ${SG_CONTRIB} graines`}</small>${ok.map(m => `<button class="fr-av" data-act="sgWho" data-arg="${esc(m.id)}" title="${esc(m.me ? "Toi" : m.name || "")}">${sgAv(m)}</button>`).join("")}</div>`; };
 function viewSG(embed) {
   const g = sgG();
   if (SG.chatOpen) sgChatSeen();
@@ -320,6 +320,8 @@ const SG_ACTS = {
     if (s.st === "ripe") return sgCall("sg_harvest", { slot: i }, () => { SFX.play("harvest"); buzz(8); });
     sgCall("sg_water", { slot: i }, () => { SFX.play("water"); });
   },
+  // Touche une photo « Pour : » : le pseudo et le nombre de graines plantées
+  sgWho(id) { const m = sgMember(id); if (m) toast(`🌱 <b>${m.me ? "Toi" : esc(m.name || "Un ami")}</b> · ${+m.contrib || 0} graines plantées depuis la dernière livraison`); },
   sgPick(i) { SG.pick = i === "" ? null : +i; render(true); },
   sgPlant(k) { const i = SG.pick; if (i == null) return; SG.pick = null; sgCall("sg_plant", { slot: i, p_seed: k }, () => { SFX.play("plant"); buzz(8); }); },
   sgDeliver(arg) {

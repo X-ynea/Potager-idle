@@ -2272,3 +2272,4 @@ main[data-tab="garden"] .q-late .quests:not(.weekly) { order: 5; } /* objectifs 
 .sg-part { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .sg-part small { font-weight: 700; }
 .sg-part .fr-av { width: 28px; height: 28px; }
+.sg-part button.fr-av { padding: 0; border: 0; cursor: pointer; }
