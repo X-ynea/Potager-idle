@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.45
+- Hérisson gardien : on peut le laisser se reposer (Marché › Bonus) pour retrouver les embêtements, et donc débloquer « Escargot de compagnie » ou continuer « Jardinier vigilant ». Le réveiller nettoie les bacs.
+
 ### 4.0.44
 - Atelier : les onglets Cuisine et Serre restent collés en haut de l’écran quand on fait défiler.
 

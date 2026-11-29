@@ -1,7 +1,8 @@
 "use strict";
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
-const APP_VERSION = "4.0.44" + (IS_TEST ? "-test" : "");
+const guardOn = () => !!S.upg.guard && !S.guardRest;
+const APP_VERSION = "4.0.45" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -468,6 +469,8 @@ const A = {
   tab(arg) {
     if (tabLock(arg)) arg = arg === "lab" ? "kitchen" : "garden";
     if (arg === "atelier") arg = atelierSub; if (arg === "lab" && tabLock("lab")) arg = "kitchen"; if (arg === "kitchen" || arg === "lab") atelierSub = arg; tab = arg; if (typeof FR !== "undefined") FR.hlTrade = false; tutoFlag("tab_" + arg); render(true); window.scrollTo({ top: 0 }); },
+  // Hérisson gardien : on peut le laisser se reposer pour retrouver les embêtements (succès cachés, Jardinier vigilant…)
+  guardRest() { S.guardRest = !S.guardRest; if (!S.guardRest) S.plots.forEach(p => { p.weed = false; }); SFX.play(S.guardRest ? "click" : "success"); toast(S.guardRest ? "Le hérisson fait une sieste : les embêtements peuvent revenir." : "Le hérisson reprend sa ronde : plus aucun bac bloqué !"); commit(); render(true); },
   plot(i, ev) {
     const t = now(); tick(t);
     const p = S.plots[+i]; const st = plotState(p, t);
@@ -928,11 +931,11 @@ function views_garden() {
   const qLate = !!dailyQuests().bonus;
   return `<div class="cols garden-cols"><div class="col col-main">${installPrompt && isPhone() && !S.settings.hideInstall ? `<div class="install"><p>Installe Potager idle sur ton téléphone pour y jouer comme une vraie appli, même hors-ligne.</p><button class="btn sm" data-act="install">Installer</button><button class="install-x" data-act="hideInstall" aria-label="Ne plus proposer">✕</button></div>` : ""}
   <section class="panel garden-panel">
-    <div class="garden-head n${[S.upg.basket, S.upg.gloves && !S.upg.guard, S.upg.hose && !S.upg.auto].filter(Boolean).length}">
+    <div class="garden-head n${[S.upg.basket, S.upg.gloves && !guardOn(), S.upg.hose && !S.upg.auto].filter(Boolean).length}">
     <button class="season-bar sz-bg-${season()}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button>
     <div class="garden-tools">
       ${S.upg.basket ? `<button class="btn" data-act="harvestAll" ${ripe ? "" : "disabled"}>Tout récolter${ripe ? ` (${ripe})` : ""}</button>` : ""}
-      ${S.upg.gloves && !S.upg.guard ? `<button class="btn danger" data-act="snailsAll" ${snails ? "" : "disabled"}>${PEST().remove}${snails ? ` (${snails})` : ""}</button>` : ""}
+      ${S.upg.gloves && !guardOn() ? `<button class="btn danger" data-act="snailsAll" ${snails ? "" : "disabled"}>${PEST().remove}${snails ? ` (${snails})` : ""}</button>` : ""}
       ${S.upg.hose && !S.upg.auto ? `<button class="btn water" data-act="waterAll">Tout arroser${thirsty ? ` (${thirsty})` : ""}</button>` : ""}
     </div>
     </div>
@@ -1233,7 +1236,7 @@ function marketUpgrades() {
     for (const u in UPG) {
       const U = UPG[u], lv = S.upg[u], step = U.steps[lv], cur = U.values[lv], nxt = U.values[lv + 1];
       rows.push([rank(step), `<div class="item${step ? "" : " owned"}"><img class="upg-img" src="assets/img/${U.img || "ameliorations/upg-" + u}.webp" alt=""><div class="t"><b>${U.name}${U.steps.length > 1 ? ` <small class="muted">${lv}/${U.steps.length}</small>` : ""}</b><span>${U.desc(cur)}${step && U.desc(nxt) !== U.desc(cur) ? ` → ${U.desc(nxt)}` : ""}</span></div>
-      <div class="acts">${!step ? `<span class="small muted"><b>Acquis</b></span>` : S.level < step.lvl ? `<span class="small muted">Niveau ${step.lvl}</span>` : `<button class="btn sm" data-act="buyUpg" data-arg="${u}" ${S.coins < step.cost ? "disabled" : ""}>${coin}${fmt(step.cost)}</button>`}</div></div>`]);
+      <div class="acts">${!step && u === "guard" ? `<button class="btn sm${S.guardRest ? " ghost" : ""}" data-act="guardRest" aria-pressed="${!S.guardRest}">${S.guardRest ? "Réveiller le hérisson" : "Laisser se reposer"}</button>` : !step ? `<span class="small muted"><b>Acquis</b></span>` : S.level < step.lvl ? `<span class="small muted">Niveau ${step.lvl}</span>` : `<button class="btn sm" data-act="buyUpg" data-arg="${u}" ${S.coins < step.cost ? "disabled" : ""}>${coin}${fmt(step.cost)}</button>`}</div></div>`]);
     }
   return `<div class="list upg-list">${rows.sort((a, b) => a[0] - b[0]).map(r => r[1]).join("")}</div>`;
 }
@@ -1633,7 +1636,7 @@ function start() {
     if (!document.hidden) for (const q of S.plots) if (q.weed && q.weedKind === "snail") { q.snailTime = (q.snailTime || 0) + 1000; if (q.snailTime >= 3600e3) S.stats.petSnail = 1; }
     if (t >= nextWeed && !tutoLocked()) {
       const cand = S.plots.filter(p => p.seed && !p.weed && plotState(p, t) !== "ripe" && p.grown > 0);
-      if (cand.length && !S.upg.guard) { const q = pick(cand); q.weed = true; q.weedAt = t; q.weedKind = PEST().key; q.snailTime = 0; }
+      if (cand.length && !guardOn()) { const q = pick(cand); q.weed = true; q.weedAt = t; q.weedKind = PEST().key; q.snailTime = 0; }
       nextWeed = t + rand(80, 170) * 1000;
     }
     render();
