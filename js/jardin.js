@@ -55,6 +55,7 @@ async function claimSG() {
 const SG_NEWS = {
   joined: n => [`🌻 <b>${esc(n.who)}</b> a rejoint ton jardin « ${esc(n.garden)} ».`, `${n.who} a rejoint ton jardin`, `Bienvenue au jardin « ${n.garden} » !`],
   kicked: n => [`🚪 <b>${esc(n.who)}</b> t’a retiré du jardin « ${esc(n.garden)} ».`, "Jardin commun", `${n.who} t’a retiré du jardin « ${n.garden} ».`],
+  delivered: n => [`🧺 <b>${esc(n.who)}</b> a livré une commande${n.bonus ? " avec le bonus" : ""} au jardin « ${esc(n.garden)} ».${n.rewarded ? " Tu as reçu ta part de la récompense." : " Plante au moins 3 graines pour avoir ta part la prochaine fois."}`, "Jardin commun", `${n.who} a livré une commande${n.bonus ? " avec le bonus" : ""}.`],
   deleted: n => [`🍂 <b>${esc(n.who)}</b> a supprimé le jardin « ${esc(n.garden)} ».`, "Jardin commun", `${n.who} a supprimé le jardin « ${n.garden} ».`],
 };
 async function takeSGNews(notify) {

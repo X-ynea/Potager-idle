@@ -195,6 +195,12 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.42
+
+- Arrosage entre amis : tu peux arroser jusqu’à 4 jardins par jour (un jardin reçoit toujours 2 arrosages par jour au plus).
+- « J’aime ton jardin » : un cœur par ami et par jour, au lieu d’un par semaine.
+- Jardin commun : quand un autre jardinier livre une commande, une nouvelle arrive dans ta boîte aux lettres (avec ou sans bonus, et si tu as reçu ta part).
+
 ### 4.0.41
 
 - Discussion du jardin commun : le message « Qui peut planter… ? » montre aussi la petite image du légume.

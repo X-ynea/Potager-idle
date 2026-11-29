@@ -185,7 +185,7 @@ const TUTO = [
     ok: "D’accord" },
   { id: "like", free: true, tab: "friends", hl: '[data-act="visitLike"]',
     when: () => tutoFriends() && visitOpen() && !!document.querySelector('#modal [data-act="visitLike"]'),
-    text: "Touche le cœur pour dire à ton ami que tu aimes son jardin : il verra une pluie de cœurs ! Un cœur par ami et par semaine.",
+    text: "Touche le cœur pour dire à ton ami que tu aimes son jardin : il verra une pluie de cœurs ! Un cœur par ami et par jour.",
     ok: "C’est mignon" },
   { id: "trade", free: true, tab: "friends", hl: '#modal .tr-btn[data-act="trOpen"]',
     when: () => tutoFriends() && visitOpen() && !!document.querySelector('#modal .tr-btn[data-act="trOpen"]'),

@@ -3,7 +3,7 @@
    Une fois par jour, on peut arroser le jardin d'un ami depuis sa visite (docs/arrosage.sql) :
    tous ses bacs sont arrosés et ses plantes poussent 20 % plus vite pendant 2 h.
    Les arrosages reçus sont gardés dans la sauvegarde (S.friendWater) ; la pousse en tient compte
-   (growPlot dans game.js). Limites, comptées par le serveur : 2 arrosages reçus et 2 donnés par jour. */
+   (growPlot dans game.js). Limites, comptées par le serveur : 2 arrosages reçus et 4 donnés par jour. */
 const FW_ICON = `<svg class="fw-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c3.4 4.6 5.6 7.8 5.6 10.6a5.6 5.6 0 0 1-11.2 0C10.4 10.8 12.6 7.6 16 3z" fill="#3f9bdc"/><path d="M8.5 15c2.3 3.1 3.8 5.3 3.8 7.2a3.8 3.8 0 0 1-7.6 0c0-1.9 1.5-4.1 3.8-7.2zM23.5 15c2.3 3.1 3.8 5.3 3.8 7.2a3.8 3.8 0 0 1-7.6 0c0-1.9 1.5-4.1 3.8-7.2z" fill="#6cb8ec"/><path d="M14 11.5a2.6 2.6 0 0 0 1 3.2" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".7"/></svg>`; // trois gouttes
 const FW_KEEP = 26 * 3600e3; // les arrosages plus vieux ne servent plus
 
@@ -72,7 +72,7 @@ function visitWaterHTML(f) {
   const w = VISIT.water || {};
   const msg = w.mine_today ? `Tu as déjà arrosé le jardin de ${esc(f.name)} aujourd’hui.`
     : w.received_today >= 2 ? "Des amis sont déjà passés par là !"
-    : w.given_today >= 2 ? "Tu as déjà bien arrosé chez tes amis aujourd’hui, reviens demain !" : "";
+    : w.given_today >= 4 ? "Tu as déjà bien arrosé chez tes amis aujourd’hui, reviens demain !" : "";
   return `<div class="visit-acts"><div class="visit-btns"><button class="btn fw-btn${VISIT.watering ? " pouring" : ""}" data-act="visitWater" ${msg || VISIT.watering ? "disabled" : ""}>${FW_ICON}${w.mine_today ? "Arrosé" : "Arroser"}</button>
     <button class="btn tr-btn" data-act="trOpen" data-arg="${f.id}">${TRADE_ICON}Échanger</button>${likeBtnHTML(f)}</div>
     <span class="small muted">${msg || `Arroser : ses bacs sont arrosés et ses plantes poussent +${Math.round(FW_BONUS * 100)} % pendant 2 h.`}</span></div>`;
@@ -113,7 +113,7 @@ const WATER_ACTS = {
       const m = String(e.message || e);
       if (/deja_arrose/.test(m)) VISIT.water = { ...VISIT.water, mine_today: true };
       else if (/jardin_plein/.test(m)) VISIT.water = { ...VISIT.water, received_today: 2 };
-      else if (/trop_arrose/.test(m)) VISIT.water = { ...VISIT.water, given_today: 2 };
+      else if (/trop_arrose/.test(m)) VISIT.water = { ...VISIT.water, given_today: 4 };
       else toast(/function|does not exist|404/.test(m) ? "L’arrosage n’est pas encore prêt sur le serveur (script docs/arrosage.sql)." : "Arrosage impossible pour le moment.");
     }
     VISIT.watering = false; render(true);

@@ -19,22 +19,22 @@ create index if not exists garden_likes_receiver on public.garden_likes (receive
 alter table public.garden_likes enable row level security;
 -- Aucune lecture directe : tout passe par les fonctions ci-dessous.
 
--- 1. Aimer le jardin d'un ami (une fois par semaine). Renvoie 'ok' ; erreur 'deja_aime' sinon.
+-- 1. Aimer le jardin d'un ami (une fois par jour ; la colonne « week » garde le jour, heure de Paris). Renvoie 'ok' ; erreur 'deja_aime' sinon.
 create or replace function public.like_garden(target uuid) returns text
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid();
 begin
   if me is null or target is null or target = me or not are_friends(me, target) or is_blocked(me, target) then raise exception 'pas ami'; end if;
-  insert into garden_likes (giver, receiver) values (me, target) on conflict (giver, receiver, week) do nothing;
+  insert into garden_likes (giver, receiver, week) values (me, target, (now() at time zone 'Europe/Paris')::date) on conflict (giver, receiver, week) do nothing;
   if not found then raise exception 'deja_aime'; end if;
   delete from garden_likes where created_at < now() - interval '30 days'; -- ménage
   return 'ok';
 end $$;
 
--- 2. Ai-je déjà aimé ce jardin cette semaine ?
+-- 2. Ai-je déjà aimé ce jardin aujourd'hui ? (le nom de la fonction est resté)
 create or replace function public.liked_this_week(target uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from garden_likes where giver = auth.uid() and receiver = target and week = paris_week());
+  select exists (select 1 from garden_likes where giver = auth.uid() and receiver = target and week = (now() at time zone 'Europe/Paris')::date);
 $$;
 
 -- 3. Cœurs reçus ces 8 derniers jours (avec le profil public de l'ami).

@@ -92,6 +92,11 @@ create table if not exists public.shared_garden_news (
   created_at timestamptz not null default now()
 );
 alter table public.shared_garden_news enable row level security;
+-- Commande livrée (4.0.42) : prévenir les autres jardiniers, et dire s'ils ont reçu leur part.
+alter table public.shared_garden_news add column if not exists rewarded boolean;
+alter table public.shared_garden_news add column if not exists bonus boolean;
+alter table public.shared_garden_news drop constraint if exists shared_garden_news_kind_check;
+alter table public.shared_garden_news add constraint shared_garden_news_kind_check check (kind in ('joined', 'kicked', 'deleted', 'delivered'));
 create or replace function public.sg_name_of(uid uuid) returns text language sql stable security definer set search_path = public as $$
   select coalesce((select name from profiles where user_id = uid), 'Un ami');
 $$;
@@ -297,7 +302,7 @@ end $$;
 -- 6 ter. Mes nouvelles du jardin commun (données une seule fois : le serveur les efface en les donnant).
 create or replace function public.sg_news() returns jsonb language sql security definer set search_path = public as $$
   with r as (delete from shared_garden_news where user_id = auth.uid() returning *)
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'who', who, 'garden', garden_name, 'at', created_at) order by created_at), '[]'::jsonb) from r;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'who', who, 'garden', garden_name, 'rewarded', rewarded, 'bonus', bonus, 'at', created_at) order by created_at), '[]'::jsonb) from r;
 $$;
 
 -- 7. Planter (graines gratuites, 30 par jour et par joueur).
@@ -367,6 +372,9 @@ begin
     select m.user_id, g.name, round((o ->> 'coins')::int * mult), round((o ->> 'xp')::int * mult), o ->> 'wild', case when g.delivered >= 10 then 'friend_bench' end
     from shared_garden_members m where m.garden_id = gid and m.contrib >= 3;
   get diagnostics n = row_count;
+  insert into shared_garden_news (user_id, kind, who, garden_name, rewarded, bonus)
+    select m.user_id, 'delivered', sg_name_of(auth.uid()), g.name, m.contrib >= 3, with_bonus
+    from shared_garden_members m where m.garden_id = gid and m.user_id <> auth.uid();
   update shared_garden_members set contrib = 0 where garden_id = gid;
   return n; -- nombre de jardiniers récompensés
 end $$;
