@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.54
+- Jardin commun : les photos « Pour : » montrent aussi ceux qui font pousser dans les bacs les légumes qui manquent encore à la commande.
+
 ### 4.0.53
 - Jardin commun : chaque légume du panier se souvient de qui l’a planté et récolté. À la livraison, ce sont eux qui reçoivent la récompense (récolter compte aussi), au lieu de « 3 graines plantées depuis la dernière livraison ». Les photos « Pour : » suivent la nouvelle règle (à activer en relançant docs/jardin-commun.sql dans Supabase).
 

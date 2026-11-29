@@ -221,6 +221,8 @@ function sgParts(o, withBonus) {
     const have = +g?.basket?.[k] || 0, lst = g?.basket_by?.[k] || [], old = Math.max(0, have - lst.length), n = Math.min(q, have);
     if (Math.min(n, old) > 0) anon = true;
     lst.slice(0, Math.max(0, n - old)).forEach(e => (e || []).forEach(id => id && ids.add(id)));
+    // Pas encore assez dans le panier : ceux qui font pousser ce légume dans les bacs (les plus avancés d'abord) l'auront aussi.
+    if (q > n) (g?.plots || []).filter(p => p?.seed === k && p.by).sort((a, b) => (+b.grown || 0) - (+a.grown || 0)).slice(0, q - n).forEach(p => ids.add(p.by));
   }
   return (SG.data?.members || []).filter(m => ids.has(m.id) || (anon && (+m.contrib || 0) >= SG_CONTRIB));
 }
