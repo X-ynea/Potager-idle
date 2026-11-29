@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.44
+- Atelier : les onglets Cuisine et Serre restent collés en haut de l’écran quand on fait défiler.
+
 ### 4.0.43
 
 - Jardin commun : « Je m’occupe de… » propose aussi les légumes des bonus en premier, comme « Qui peut planter… ? ».

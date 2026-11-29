@@ -1,7 +1,7 @@
 "use strict";
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
-const APP_VERSION = "4.0.43" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.44" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1664,5 +1664,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadController || reloaded) return; reloaded = true; save(); location.reload(); });
 }
 navigator.storage?.persist?.().catch(() => {});
+// Hauteur de la barre du haut, pour coller les onglets Cuisine / Serre juste dessous
+{ const top = document.querySelector(".top"); if (top && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px")).observe(top); }
 
 start();
