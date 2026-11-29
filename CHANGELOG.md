@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.43
+
+- Jardin commun : « Je m’occupe de… » propose aussi les légumes des bonus en premier, comme « Qui peut planter… ? ».
+
 ### 4.0.42
 
 - Arrosage entre amis : tu peux arroser jusqu’à 4 jardins par jour (un jardin reçoit toujours 2 arrosages par jour au plus).

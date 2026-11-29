@@ -101,9 +101,9 @@ function sgChatHTML() {
   const n = sgChatNew();
   if (!SG.chatOpen) return `<button class="sg-chat-fab" data-act="sgChatOpen" aria-label="Discussion${n ? ` : ${n} nouveau${n > 1 ? "x" : ""} message${n > 1 ? "s" : ""}` : ""}">${CHAT_ICON}${n ? `<span class="fr-badge">${n}</span>` : ""}</button>`;
   const list = sgChat().slice(-20), allowed = (SG.data?.allowed || []).filter(k => PLANTS[k]);
-  // « Qui peut planter… ? » : tout (on peut ne plus avoir de graines), les légumes des bonus en premier.
+  // « Je m'occupe de… » et « Qui peut planter… ? » : toutes les graines, les légumes des bonus en premier.
   const bonusK = [...new Set((sgG()?.orders || []).filter(o => !o.done && o.bonus).flatMap(o => Object.keys(o.bonus)).filter(k => PLANTS[k]))];
-  const mine = SG.say === "quiplante" ? [...bonusK, ...allowed.filter(k => !bonusK.includes(k))] : allowed;
+  const mine = [...bonusK, ...allowed.filter(k => !bonusK.includes(k))];
   return `<div class="sg-chat-back" data-act="sgChatClose"></div><div class="sg-chat-panel${SG.chatAnim ? " anim" : ""}" role="dialog" aria-label="Discussion">
     <div class="sg-chat-head"><b>Discussion</b><button class="sheet-x" data-act="sgChatClose" aria-label="Fermer la discussion">${X_SVG}</button></div>
     <div class="sg-chat" id="chat-body">${list.length ? list.map(m => { const who = sgMember(m.by);
@@ -112,7 +112,7 @@ function sgChatHTML() {
     <div class="sg-cool-row"><span class="sg-cool" data-sgcool aria-label="Secondes avant le prochain message">${sgWait() ? `0:${String(sgWait()).padStart(2, "0")}` : ""}</span></div>
     <div class="sg-says-wrap${SG.fold ? " folded" : ""}"><button class="sg-fold${SG.fold ? " up" : ""}" data-act="sgFold" aria-label="${SG.fold ? "Afficher" : "Réduire"} les messages tout prêts" aria-expanded="${!SG.fold}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="sg-says${sgWait() ? " cooling" : ""}">${SG_SAY.map(([c, t]) => `<button class="chip" data-act="sgSay" data-arg="${c}" ${sgWait() ? "disabled" : ""}>${t}</button>`).join("")}<button class="chip${SG.say === "jemoccupe" ? " on" : ""}" data-act="sgSayPlant" data-arg="jemoccupe" aria-expanded="${SG.say === "jemoccupe"}" ${sgWait() ? "disabled" : ""}>Je m’occupe de…</button><button class="chip${SG.say === "quiplante" ? " on" : ""}" data-act="sgSayPlant" data-arg="quiplante" aria-expanded="${SG.say === "quiplante"}" ${sgWait() ? "disabled" : ""}>Qui peut planter… ?</button></div>
-    ${SG.say ? `<div class="sg-says plants">${mine.map(k => `<button class="chip" data-act="sgSay" data-arg="${SG.say}:${k}" ${sgWait() ? "disabled" : ""}>${cropArt(k)}${PLANTS[k].name}${SG.say === "quiplante" && bonusK.includes(k) ? ` <small class="sg-say-bonus">bonus</small>` : ""}</button>`).join("")}</div>` : ""}</div></div>`;
+    ${SG.say ? `<div class="sg-says plants">${mine.map(k => `<button class="chip" data-act="sgSay" data-arg="${SG.say}:${k}" ${sgWait() ? "disabled" : ""}>${cropArt(k)}${PLANTS[k].name}${bonusK.includes(k) ? ` <small class="sg-say-bonus">bonus</small>` : ""}</button>`).join("")}</div>` : ""}</div></div>`;
 }
 const SG_SAY_GAP = 5000; // un message toutes les 5 s au plus
 const sgWait = () => Math.max(0, Math.ceil(((SG.sayAt || 0) + SG_SAY_GAP - Date.now()) / 1000));
