@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.53
+- Jardin commun : chaque légume du panier se souvient de qui l’a planté et récolté. À la livraison, ce sont eux qui reçoivent la récompense (récolter compte aussi), au lieu de « 3 graines plantées depuis la dernière livraison ». Les photos « Pour : » suivent la nouvelle règle (à activer en relançant docs/jardin-commun.sql dans Supabase).
+
 ### 4.0.52
 - Sauvegarde : corrige des retours en arrière sur un même appareil. En quittant le jeu, l'envoi en ligne part parfois deux fois ; si le premier n'arrivait pas, la partie en ligne plus ancienne pouvait reprendre le dessus (pièces dépensées, ventes…). Un onglet ou une fenêtre du jeu resté ouvert en arrière-plan n'écrase plus la partie plus récente, et reprend celle-ci quand on revient dessus.
 

@@ -55,7 +55,7 @@ async function claimSG() {
 const SG_NEWS = {
   joined: n => [`🌻 <b>${esc(n.who)}</b> a rejoint ton jardin « ${esc(n.garden)} ».`, `${n.who} a rejoint ton jardin`, `Bienvenue au jardin « ${n.garden} » !`],
   kicked: n => [`🚪 <b>${esc(n.who)}</b> t’a retiré du jardin « ${esc(n.garden)} ».`, "Jardin commun", `${n.who} t’a retiré du jardin « ${n.garden} ».`],
-  delivered: n => [`🧺 <b>${esc(n.who)}</b> a livré une commande${n.bonus ? " avec le bonus" : ""} au jardin « ${esc(n.garden)} ».${n.rewarded ? " Tu as reçu ta part de la récompense." : " Plante au moins 3 graines pour avoir ta part la prochaine fois."}`, "Jardin commun", `${n.who} a livré une commande${n.bonus ? " avec le bonus" : ""}.`],
+  delivered: n => [`🧺 <b>${esc(n.who)}</b> a livré une commande${n.bonus ? " avec le bonus" : ""} au jardin « ${esc(n.garden)} ».${n.rewarded ? " Tu as reçu ta part de la récompense." : " Plante ou récolte les légumes d’une commande pour avoir ta part la prochaine fois."}`, "Jardin commun", `${n.who} a livré une commande${n.bonus ? " avec le bonus" : ""}.`],
   deleted: n => [`🍂 <b>${esc(n.who)}</b> a supprimé le jardin « ${esc(n.garden)} ».`, "Jardin commun", `${n.who} a supprimé le jardin « ${n.garden} ».`],
 };
 async function takeSGNews(notify) {
@@ -199,7 +199,7 @@ function sgPopHTML(g) {
   if (c === "leave") return pop("Quitter le jardin ?", `Tu quittes « ${esc(g.name)} ». Tes récoltes restent dans le panier commun.${(SG.data.members || []).length === 1 ? " Tu es le dernier jardinier : le jardin sera effacé." : ""}`, "sgLeave", "", "Quitter");
   if (c === "help") return `<div class="sg-pop-back" data-act="sgConfirm" data-arg=""><div class="sg-pop" role="dialog"><b>Les commandes du jardin commun</b>
     <ul class="sg-help"><li>2 commandes à la fois, toute la journée, à faire avec le panier commun. Une commande livrée est remplacée par une nouvelle 20 min plus tard.</li><li>Le bonus est facultatif : livré avec lui, la commande rapporte 50 % de plus.</li>
-      <li>Chaque jardinier qui a planté au moins ${SG_CONTRIB} graines depuis la commande précédente reçoit la récompense.</li>
+      <li>Chaque légume du panier se souvient de qui l’a planté et récolté : à la livraison, tous ceux qui ont fait pousser ou cueilli un légume de la commande reçoivent la récompense entière.</li>
       <li>À la 10ᵉ commande livrée ensemble (${g.delivered} / 10), chacun gagne la déco <b>${DECOS.friend_bench}</b>.</li></ul>
     <div class="row"><button class="btn" data-act="sgConfirm" data-arg="">Compris</button></div></div></div>`;
   if (c === "delete") return pop("Supprimer le jardin ?", `« ${esc(g.name)} » sera effacé pour tout le monde : bacs, panier et commandes. Tous les jardiniers en sortent.`, "sgDelete", "", "Supprimer");
@@ -211,9 +211,21 @@ function sgEmbedHTML() {
   if (!sgG()) return S.level < SG_LVL ? "" : `<section class="panel"><h2>Jardin commun</h2>${sgCardHTML()}</section>`;
   return `<section class="panel sg-embed">${viewSG(true)}</section>`;
 }
-// Qui recevra la récompense de la prochaine livraison : les jardiniers qui ont planté au moins 3 graines depuis la dernière.
-const sgPartLine = members => { const ok = members.filter(m => (+m.contrib || 0) >= SG_CONTRIB);
-  return `<div class="sg-part"><small class="muted">${ok.length ? "Pour :" : `Personne n’a encore planté ${SG_CONTRIB} graines`}</small>${ok.map(m => `<button class="fr-av" data-act="sgWho" data-arg="${esc(m.id)}" title="${esc(m.me ? "Toi" : m.name || "")}">${sgAv(m)}</button>`).join("")}</div>`; };
+/* Qui recevra la récompense d'une commande : ceux qui ont planté ou récolté les légumes qu'elle prendra dans le panier
+   (les plus anciens d'abord, comme le serveur). Les légumes récoltés avant ce suivi n'ont pas de nom :
+   pour eux, l'ancienne règle (3 graines plantées depuis la dernière livraison). */
+function sgParts(o, withBonus) {
+  const g = sgG(), ids = new Set(); let anon = false;
+  const items = { ...(o.items || {}) }; if (withBonus && o.bonus) for (const k in o.bonus) items[k] = (items[k] || 0) + o.bonus[k];
+  for (const [k, q] of Object.entries(items)) {
+    const have = +g?.basket?.[k] || 0, lst = g?.basket_by?.[k] || [], old = Math.max(0, have - lst.length), n = Math.min(q, have);
+    if (Math.min(n, old) > 0) anon = true;
+    lst.slice(0, Math.max(0, n - old)).forEach(e => (e || []).forEach(id => id && ids.add(id)));
+  }
+  return (SG.data?.members || []).filter(m => ids.has(m.id) || (anon && (+m.contrib || 0) >= SG_CONTRIB));
+}
+const sgPartLine = (o, withBonus) => { const ok = sgParts(o, withBonus);
+  return `<div class="sg-part"><small class="muted">${ok.length ? "Pour :" : "Pour ceux qui plantent ou récoltent ses légumes"}</small>${ok.map(m => `<button class="fr-av" data-act="sgWho" data-arg="${esc(m.id)}" title="${esc(m.me ? "Toi" : m.name || "")}">${sgAv(m)}</button>`).join("")}</div>`; };
 function viewSG(embed) {
   const g = sgG();
   if (SG.chatOpen) sgChatSeen();
@@ -241,7 +253,7 @@ function viewSG(embed) {
       ${bonus ? `<div class="sg-bonus"><span class="sg-bonus-t">Bonus +50 %</span>${chips(bonus, o.done && o.with_bonus)}${!o.done && growing ? `<small class="muted">${growing} ${PLANTS[bk].name.toLowerCase()} en train de pousser</small>` : !o.done ? `<small class="muted">facultatif</small>` : ""}</div>` : ""}
       ${SG.confirm === "deliver:" + i ? `<p class="small sg-warn">${growing} ${PLANTS[bk].name.toLowerCase()} pousse${growing > 1 ? "nt" : ""} pour le bonus. Livrer sans attendre ?</p>` : ""}
       <div class="sg-reward"><small class="muted">Récompense :</small> ${coin}${fmt(o.coins)} <span class="muted">+${o.xp} XP</span>${o.wild && WILD[o.wild] ? ` <span class="g-give">+ ${wildArt(o.wild)}${WILD[o.wild].name}</span>` : ""}</div>
-      ${o.done ? "" : sgPartLine(members)}${btns}</div>`; }).join("");
+      ${o.done ? "" : sgPartLine(o, bonusOk)}${btns}</div>`; }).join("");
   const friends = (typeof FR !== "undefined" ? FR.list : []).filter(f => f.direction === "friend" && !members.some(m => m.id === f.user_id) && !(SG.data.pending || []).some(p => p.id === f.user_id));
   const room = members.length + (SG.data.pending || []).length < 4;
   return `<div class="${embed ? "sg-sheet sg-in" : "sheet tall visit-sheet sg-sheet"}"${embed ? ` aria-label="Jardin commun"` : ` role="dialog" aria-modal="true" aria-label="Jardin commun"`}>
@@ -321,7 +333,7 @@ const SG_ACTS = {
     sgCall("sg_water", { slot: i }, () => { SFX.play("water"); });
   },
   // Touche une photo « Pour : » : le pseudo et le nombre de graines plantées
-  sgWho(id) { const m = sgMember(id); if (m) toast(`🌱 <b>${m.me ? "Toi" : esc(m.name || "Un ami")}</b> · ${+m.contrib || 0} graines plantées depuis la dernière livraison`); },
+  sgWho(id) { const m = sgMember(id); if (m) toast(`🌱 <b>${m.me ? "Toi" : esc(m.name || "Un ami")}</b> a planté ou récolté des légumes de cette commande`); },
   sgPick(i) { SG.pick = i === "" ? null : +i; render(true); },
   sgPlant(k) { const i = SG.pick; if (i == null) return; SG.pick = null; sgCall("sg_plant", { slot: i, p_seed: k }, () => { SFX.play("plant"); buzz(8); }); },
   sgDeliver(arg) {
