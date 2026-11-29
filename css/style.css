@@ -2268,3 +2268,7 @@ main[data-tab="garden"] .q-late .quests:not(.weekly) { order: 5; } /* objectifs 
 .sg-say-bonus { font-size: .62rem; font-weight: 900; color: #8a5a00; background: #fff1c9; border-radius: 99px; padding: 0 6px; margin-left: 2px; }
 /* Onglets Cuisine / Serre : restent collés sous la barre du haut quand on fait défiler */
 .atelier-sw { position: sticky; top: var(--top-h, 60px); z-index: 8; box-shadow: 0 -8px 0 var(--bg), 0 6px 10px -6px rgba(0,0,0,.18); }
+/* Marché › Vendre : bouton « Tout vendre » global */
+.sell-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sell-top .sell-every { min-height: 40px; padding-inline: 18px; }
+.sell-every { width: auto; }

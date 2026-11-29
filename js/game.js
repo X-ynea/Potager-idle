@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.45" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.46" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -531,6 +531,14 @@ const A = {
     let tot = 0; const b = bag(); for (const k in b) { const n = cnt(b, k); if (!n || !val(k)) continue; tot += n * val(k); b[k] = 0; }
     if (tot >= 1000) S.stats.bigSale = 1;
     if (tot) { questProgress("sell", tot); const { x, y } = pos(ev); earn(tot, x, y); } commit();
+  },
+  // « Tout vendre » global (récoltes + trouvailles + plats) : deuxième appui pour confirmer
+  sellEvery(_, ev) {
+    if (!UI.sellAsk || now() - UI.sellAsk > 4000) { UI.sellAsk = now(); render(true); setTimeout(() => { if (UI.sellAsk && now() - UI.sellAsk >= 4000) { UI.sellAsk = 0; render(true); } }, 4100); return; }
+    UI.sellAsk = 0; let tot = 0;
+    for (const c in SELL_ALL) { const [, bag, val] = SELL_ALL[c], b = bag(); for (const k in b) { const n = cnt(b, k); if (!n || !val(k)) continue; tot += n * val(k); b[k] = 0; } }
+    if (tot >= 1000) S.stats.bigSale = 1;
+    if (tot) { questProgress("sell", tot); const { x, y } = pos(ev); earn(tot, x, y); } commit(); render(true);
   },
   sellCrops(_, ev) {
     let tot = 0; for (const k in S.crops) { tot += S.crops[k] * PLANTS[k].sell; S.crops[k] = 0; }
@@ -1210,14 +1218,16 @@ const sellVal = D => k => D[k] ? D[k].sell || 0 : 0; // objet inconnu (ancienne 
 const SELL_ALL = { crops: ["Vendre toute la récolte", () => S.crops, sellVal(PLANTS)], wild: ["Vendre toutes les trouvailles", () => S.wild, sellVal(WILD)], dishes: ["Vendre tous les plats", () => S.dishes, sellVal(RECIPES)] };
 const sellAllTotal = c => { const [, bag, val] = SELL_ALL[c]; return Object.keys(bag()).reduce((t, k) => t + cnt(bag(), k) * val(k), 0); };
 const sellAllBtn = c => { const tot = sellAllTotal(c); return tot ? `<button class="btn peach" data-act="sellAll" data-arg="${c}">${SELL_ALL[c][0]}&nbsp;· ${priceTag(tot)}</button>` : ""; };
+const sellEveryBtn = () => { const tot = Object.keys(SELL_ALL).reduce((t, c) => t + sellAllTotal(c), 0), ask = UI.sellAsk && now() - UI.sellAsk < 4000;
+  return tot ? `<button class="btn sell-every${ask ? " danger" : ""}" data-act="sellEvery">${ask ? "Sûr ? Touche encore pour tout vendre" : "Tout vendre"}&nbsp;· ${priceTag(tot)}</button>` : ""; };
 function marketSell() {
   const tot = ORDER.reduce((s, k) => s + cnt(S.crops, k) * PLANTS[k].sell, 0);
   const cats = [["crops", "Récoltes"], ["wild", "Balades"], ["dishes", "Plats"]];
   // Ordinateur : les trois rayons côte à côte, chacun avec sa fiche en haut et ses objets en dessous.
-  if (big()) return sortBar("sell", [["price", "Prix"], ["total", "Total"], ["name", "A → Z"]]) + `<div class="sell-cols">${cats.map(([c, l]) => `<div class="sell-col"><h3 class="cat-title">${l}</h3>
+  if (big()) return `<div class="sell-top">${sortBar("sell", [["price", "Prix"], ["total", "Total"], ["name", "A → Z"]])}${sellEveryBtn()}</div><div class="sell-cols">${cats.map(([c, l]) => `<div class="sell-col"><h3 class="cat-title">${l}</h3>
     ${sellAllBtn(c) || "<div></div>"}${invBody("sell", c, "sell_" + c)}</div>`).join("")}</div>
     <p class="small muted" style="margin:0">Garde des ingrédients pour la Cuisine et les commandes du Village : elles rapportent plus.</p>`;
-  return `${catTabs([["crops", "Récoltes"], ["wild", "Balades"], ["dishes", "Plats"]], UI.sellCat, "sellCat")}
+  return `${sellEveryBtn()}${catTabs([["crops", "Récoltes"], ["wild", "Balades"], ["dishes", "Plats"]], UI.sellCat, "sellCat")}
     ${sellAllBtn(UI.sellCat)}
     ${invBody("sell", UI.sellCat)}
     <p class="small muted" style="margin:0">Garde des ingrédients pour la Cuisine et les commandes du Village : elles rapportent plus.</p>`;
