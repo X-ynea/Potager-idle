@@ -211,6 +211,10 @@ function sgEmbedHTML() {
   if (!sgG()) return S.level < SG_LVL ? "" : `<section class="panel"><h2>Jardin commun</h2>${sgCardHTML()}</section>`;
   return `<section class="panel sg-embed">${viewSG(true)}</section>`;
 }
+// Ma part de la prochaine commande livrée : il faut avoir planté au moins 3 graines depuis la dernière livraison.
+const sgPartLine = me => { const n = +me?.contrib || 0;
+  return n >= SG_CONTRIB ? `<p class="sg-part ok">✓ Tu participes : ${n} graines plantées, tu auras ta part</p>`
+    : `<p class="sg-part">Ta part : ${n}/${SG_CONTRIB} graines plantées, encore ${SG_CONTRIB - n} pour être récompensé·e</p>`; };
 function viewSG(embed) {
   const g = sgG();
   if (SG.chatOpen) sgChatSeen();
@@ -238,7 +242,7 @@ function viewSG(embed) {
       ${bonus ? `<div class="sg-bonus"><span class="sg-bonus-t">Bonus +50 %</span>${chips(bonus, o.done && o.with_bonus)}${!o.done && growing ? `<small class="muted">${growing} ${PLANTS[bk].name.toLowerCase()} en train de pousser</small>` : !o.done ? `<small class="muted">facultatif</small>` : ""}</div>` : ""}
       ${SG.confirm === "deliver:" + i ? `<p class="small sg-warn">${growing} ${PLANTS[bk].name.toLowerCase()} pousse${growing > 1 ? "nt" : ""} pour le bonus. Livrer sans attendre ?</p>` : ""}
       <div class="sg-reward"><small class="muted">Récompense :</small> ${coin}${fmt(o.coins)} <span class="muted">+${o.xp} XP</span>${o.wild && WILD[o.wild] ? ` <span class="g-give">+ ${wildArt(o.wild)}${WILD[o.wild].name}</span>` : ""}</div>
-      ${btns}</div>`; }).join("");
+      ${o.done ? "" : sgPartLine(me)}${btns}</div>`; }).join("");
   const friends = (typeof FR !== "undefined" ? FR.list : []).filter(f => f.direction === "friend" && !members.some(m => m.id === f.user_id) && !(SG.data.pending || []).some(p => p.id === f.user_id));
   const room = members.length + (SG.data.pending || []).length < 4;
   return `<div class="${embed ? "sg-sheet sg-in" : "sheet tall visit-sheet sg-sheet"}"${embed ? ` aria-label="Jardin commun"` : ` role="dialog" aria-modal="true" aria-label="Jardin commun"`}>

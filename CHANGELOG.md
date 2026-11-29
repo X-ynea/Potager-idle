@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.49
+- Jardin commun : chaque commande en cours indique ta participation (graines plantées depuis la dernière livraison, 3 pour avoir ta part).
+
 ### 4.0.48
 - Jardin commun : nouveau message « Non 🙅 » dans le tchat (à activer en relançant docs/jardin-commun.sql dans Supabase).
 
