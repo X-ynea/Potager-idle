@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.58
+- Succès caché « Escargot de compagnie » : l’heure compte aussi jeu fermé, et le succès se débloque dès qu’elle est passée, sans avoir à retirer l’escargot.
+
 ### 4.0.57
 - Ordinateur : la page ne se décale plus sur le côté quand la barre de défilement apparaît (par exemple en plantant au jardin commun).
 
