@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.56
+- Succès : les titres des succès cachés sont visibles (la condition reste secrète).
+
 ### 4.0.55
 - Marché › Vendre : « Vendre toute la récolte » vend aussi les légumes dorés (ils ne servent qu’à la vente), et ils comptent pour le succès caché.
 

@@ -190,7 +190,7 @@ function viewAch() {
     const hiddenNow = a.hidden && !lv;
     const t = a.tiers[Math.min(lv, max - 1)];
     const v = Math.min(a.value(), t.n);
-    const name = hiddenNow ? "???" : a.name + (max > 1 ? " " + ROMAN[Math.min(lv + (doneAll ? 0 : 1), max)] : "");
+    const name = a.name + (max > 1 ? " " + ROMAN[Math.min(lv + (doneAll ? 0 : 1), max)] : "");
     const desc = hiddenNow ? "Succès caché" : achDesc(a, t.n);
     const rew = [t.c ? `${coin}${fmt(t.c)}` : "", t.x ? `+${t.x} XP` : "", t.title ? `« ${t.title} »` : "", t.bonus ? BONUS_TEXT[t.bonus] : "", t.deco && !DECO_PENDING.has(t.deco) ? `déco « ${DECOS[t.deco]} »` : ""].filter(Boolean).join(" · ");
     return `<div class="ach ${doneAll ? "done" : lv ? "part" : ""} ${hiddenNow ? "secret" : ""}">
