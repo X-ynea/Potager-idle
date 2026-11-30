@@ -93,6 +93,10 @@ const ACHIEVEMENTS = [
   { id: "overwater", cat: "hidden", hidden: true, name: "Noyade", desc: "Arroser le même bac 10 fois d’affilée", value: () => st("overWater"), tiers: [{ n: 1, c: 100, x: 30 }] },
   { id: "refuser", cat: "hidden", hidden: true, name: "Difficile en affaires", desc: "Refuser 10 commandes de voisins", value: () => st("refused"), tiers: [{ n: 10, c: 150, x: 40 }] },
 ];
+// Tous les succès cachés trouvés : un titre (le succès lui-même est visible, il compte les secrets découverts).
+{ const secrets = ACHIEVEMENTS.filter(a => a.hidden);
+  ACHIEVEMENTS.push({ id: "allsecrets", cat: "hidden", name: "Gardien des secrets", desc: n => `Découvrir les ${n} succès cachés`,
+    value: () => secrets.filter(a => ((S.ach || {})[a.id] || 0) > 0).length, tiers: [{ n: secrets.length, c: 1000, x: 200, title: "Gardien des secrets" }] }); }
 // v3 : succès entre amis (seulement là où les amis sont ouverts).
 if (FRIENDS_ON) {
   ACH_CATS.splice(ACH_CATS.length - 1, 0, ["friends", "Entre amis"]);
