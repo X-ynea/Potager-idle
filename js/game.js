@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.54" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.55" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -550,6 +550,7 @@ const A = {
   },
   sellCrops(_, ev) {
     let tot = 0; for (const k in S.crops) { tot += S.crops[k] * PLANTS[k].sell; S.crops[k] = 0; }
+    for (const k in S.golden) { if (!isGold(k) || !PLANTS[goldBase(k)]) continue; tot += cnt(S.golden, k) * itemVal(k); S.golden[k] = 0; } // les dorées ne servent qu'à la vente
     if (tot >= 1000) S.stats.bigSale = 1;
     if (tot) questProgress("sell", tot);
     if (tot) { const { x, y } = pos(ev); earn(tot, x, y); } commit();
@@ -1221,10 +1222,11 @@ function marketRecipes() {
   const col = (cls, title, list) => list.length ? `<div class="rec-col ${cls}" style="--k:${list.length}"><h3 class="cat-title">${title} <span class="muted num">${list.length}</span></h3><div class="tiles">${list.map(tileFor).join("")}</div></div>` : "";
   return det + `<div class="rec-cols">${col("rec-todo", "À apprendre", todo)}${col("rec-own", "Apprises", learned)}</div>`;
 }
-// « Tout vendre » d'un rayon : la récolte (sans les dorées), les trouvailles de balade ou les plats.
+// « Tout vendre » d'un rayon : la récolte (dorées comprises), les trouvailles de balade ou les plats.
 const sellVal = D => k => D[k] ? D[k].sell || 0 : 0; // objet inconnu (ancienne sauvegarde) : ignoré
 const SELL_ALL = { crops: ["Vendre toute la récolte", () => S.crops, sellVal(PLANTS)], wild: ["Vendre toutes les trouvailles", () => S.wild, sellVal(WILD)], dishes: ["Vendre tous les plats", () => S.dishes, sellVal(RECIPES)] };
-const sellAllTotal = c => { const [, bag, val] = SELL_ALL[c]; return Object.keys(bag()).reduce((t, k) => t + cnt(bag(), k) * val(k), 0); };
+const sellAllTotal = c => { const [, bag, val] = SELL_ALL[c]; return Object.keys(bag()).reduce((t, k) => t + cnt(bag(), k) * val(k), 0)
+  + (c === "crops" ? Object.keys(S.golden || {}).filter(k => isGold(k) && PLANTS[goldBase(k)]).reduce((t, k) => t + cnt(S.golden, k) * itemVal(k), 0) : 0); };
 const sellAllBtn = c => { const tot = sellAllTotal(c); return tot ? `<button class="btn peach" data-act="sellAll" data-arg="${c}">${SELL_ALL[c][0]}&nbsp;· ${priceTag(tot)}</button>` : ""; };
 function marketSell() {
   const tot = ORDER.reduce((s, k) => s + cnt(S.crops, k) * PLANTS[k].sell, 0);

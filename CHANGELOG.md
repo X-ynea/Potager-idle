@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.55
+- Marché › Vendre : « Vendre toute la récolte » vend aussi les légumes dorés (ils ne servent qu’à la vente), et ils comptent pour le succès caché.
+
 ### 4.0.54
 - Jardin commun : les photos « Pour : » montrent aussi ceux qui font pousser dans les bacs les légumes qui manquent encore à la commande.
 
