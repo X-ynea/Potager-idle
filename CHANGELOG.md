@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.57
+- Ordinateur : la page ne se décale plus sur le côté quand la barre de défilement apparaît (par exemple en plantant au jardin commun).
+
 ### 4.0.56
 - Succès : les titres des succès cachés sont visibles (la condition reste secrète).
 
