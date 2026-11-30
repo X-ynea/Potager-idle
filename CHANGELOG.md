@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.63
+- Jardin commun : un message que le serveur ne connaît pas encore affiche une explication claire au lieu de « Le jardin commun ne répond pas ».
+
 ### 4.0.62
 - Discussion du jardin commun : « Tu peux récolter : … ? » propose les plantes qui poussent dans les bacs (les mûres d’abord, marquées « mûr ») au lieu des pseudos. « Hé … ! » garde le choix du jardinier (docs/jardin-commun.sql à relancer).
 

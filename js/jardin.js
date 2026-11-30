@@ -20,6 +20,8 @@ const SG_ERR = {
 function sgErr(e) {
   const m = String(e?.message || e);
   if (/function|does not exist|404/.test(m)) return "Le jardin commun n’est pas encore prêt sur le serveur (script docs/jardin-commun.sql).";
+  // Message tout prêt que le serveur ne connaît pas encore (ancienne version de docs/jardin-commun.sql)
+  if (/message_invalide|check constraint|23514/.test(m)) return "Ce message n’est pas encore prêt sur le serveur : relance la dernière version de docs/jardin-commun.sql.";
   for (const k in SG_ERR) if (m.includes(k)) return SG_ERR[k];
   return /fetch|network|réseau/i.test(m) ? "Pas de réseau : réessaie dans un instant." : "Le jardin commun ne répond pas, réessaie dans un instant.";
 }
