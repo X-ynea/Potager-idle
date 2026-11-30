@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.64
+- Nouvelles images pour le Poireau soleil, la Courgette cerise et la Laitue poivrée (graine, pousses, plante mûre, récolte et sac).
+
 ### 4.0.63
 - Jardin commun : un message que le serveur ne connaît pas encore affiche une explication claire au lieu de « Le jardin commun ne répond pas ».
 
