@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.62
+- Discussion du jardin commun : « Tu peux récolter : … ? » propose les plantes qui poussent dans les bacs (les mûres d’abord, marquées « mûr ») au lieu des pseudos. « Hé … ! » garde le choix du jardinier (docs/jardin-commun.sql à relancer).
+
 ### 4.0.61
 - Discussion du jardin commun : deux nouveaux messages adressés à un jardinier, avec le choix de son pseudo : « Hé … ! 👋 » et « …, tu peux récolter pour avoir ta part de la commande ? 🧺 ». Un message qui t’est adressé est entouré (à activer en relançant docs/jardin-commun.sql dans Supabase).
 

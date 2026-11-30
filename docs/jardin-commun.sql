@@ -403,7 +403,7 @@ create or replace function public.sg_claim() returns jsonb language sql security
 $$;
 
 -- 12. Petit tchat du jardin commun : seulement des messages tout prêts (pas de texte libre).
---     code = coucou | livrer1 | livrer2 | oui | nan | non | merci | jemoccupe / quiplante (arg = une plante) | hey / recolte (arg = un jardinier) | arrose | bonne_nuit
+--     code = coucou | livrer1 | livrer2 | oui | nan | non | merci | jemoccupe / quiplante / recolte (arg = une plante) | hey (arg = un jardinier) | arrose | bonne_nuit
 create table if not exists public.shared_garden_chat (
   id bigint generated always as identity primary key,
   garden_id bigint not null references public.shared_gardens on delete cascade,
@@ -423,8 +423,8 @@ create or replace function public.sg_say(p_code text, p_arg text default null) r
 declare me uuid := auth.uid(); gid bigint := sg_mine();
 begin
   if gid is null then raise exception 'pas_jardin'; end if;
-  if p_code in ('jemoccupe', 'quiplante') and not exists (select 1 from sg_plants where key = p_arg) then raise exception 'message_invalide'; end if;
-  if p_code in ('hey', 'recolte') and not exists (select 1 from shared_garden_members where garden_id = gid and user_id::text = p_arg and user_id <> me) then raise exception 'message_invalide'; end if;
+  if p_code in ('jemoccupe', 'quiplante', 'recolte') and not exists (select 1 from sg_plants where key = p_arg) then raise exception 'message_invalide'; end if;
+  if p_code = 'hey' and not exists (select 1 from shared_garden_members where garden_id = gid and user_id::text = p_arg and user_id <> me) then raise exception 'message_invalide'; end if;
   if p_code not in ('jemoccupe', 'quiplante', 'hey', 'recolte') then p_arg := null; end if;
   if exists (select 1 from shared_garden_chat where garden_id = gid and user_id = me and created_at > now() - interval '3 seconds') then raise exception 'trop_vite'; end if;
   insert into shared_garden_chat (garden_id, user_id, code, arg) values (gid, me, p_code, p_arg);
