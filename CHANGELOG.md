@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.66
+- Courgette cerise : plus de fond blanc entre les tiges des plants.
+
 ### 4.0.65
 - Nouveau succès « Gardien des secrets » : découvrir les 8 succès cachés. Il rapporte 1 000 pièces, de l’XP et le titre « Gardien des secrets ».
 
