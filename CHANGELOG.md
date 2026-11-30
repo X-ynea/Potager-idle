@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.60
+- Jardin : une petite étiquette ⏳ apparaît sur un bac quand une plante y reste mûre plus de 10 h (en heures), ou qu’un escargot y reste plus de 20 min jeu ouvert (en minutes). Un petit indice…
+
 ### 4.0.59
 - Succès caché « Escargot de compagnie » : retour à la règle d’avant, seule l’heure passée jeu ouvert compte (le succès se débloque toujours sans avoir à retirer l’escargot).
 

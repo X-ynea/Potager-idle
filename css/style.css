@@ -2276,3 +2276,6 @@ main[data-tab="garden"] .q-late .quests:not(.weekly) { order: 5; } /* objectifs 
 /* Ordinateur : la place de la barre de défilement est toujours réservée, la page ne se décale plus
    quand elle devient assez longue pour défiler (par ex. en plantant au jardin commun). */
 html { scrollbar-gutter: stable; }
+/* Compteur discret d'un bac (plante mûre depuis longtemps, escargot gardé) : indice des succès cachés */
+.plot .plot-age { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 3; padding: 1px 7px; border-radius: 99px;
+  background: rgba(255,255,255,.88); color: #6b5a4a; font-size: .62rem; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.15); }

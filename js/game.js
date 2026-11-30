@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.59" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.60" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1038,7 +1038,20 @@ function ringValues(p, st, t) {
   return { g: (100 - grow * 100).toFixed(1), w: (100 - water * 100).toFixed(1) };
 }
 /* Une seule pastille par parcelle : le légume au centre, l'anneau vert = pousse, l'anneau bleu = eau. */
+/* Petit compteur discret sur ses propres bacs, indice des succès cachés : plante mûre gardée plus de 10 h
+   (« Patience » à 24 h), escargot gardé plus de 20 min jeu ouvert (« Escargot de compagnie » à 1 h). */
+function plotAge(p, t) {
+  if (!S.plots.includes(p) || !p.seed) return "";
+  const st = plotState(p, t);
+  if (st === "ripe" && p.ripeAt && t - p.ripeAt >= 10 * 3600e3) return `⏳ ${Math.floor((t - p.ripeAt) / 3600e3)} h`;
+  if (st === "weed" && p.weedKind === "snail" && (p.snailTime || 0) >= 20 * 60e3) return `⏳ ${Math.floor(p.snailTime / 60e3)} min`;
+  return "";
+}
 function plotHTML(p, i, t) {
+  const age = plotAge(p, t); if (age) return plotHTML0(p, i, t) + `<span class="plot-age">${age}</span>`;
+  return plotHTML0(p, i, t);
+}
+function plotHTML0(p, i, t) {
   const st = plotState(p, t);
   if (st === "empty") return `<span><b>+</b>Planter</span>`;
   const d = PLANTS[p.seed];
@@ -1090,7 +1103,7 @@ function updateGarden(t) {
   document.querySelectorAll("[data-plot]").forEach(el => {
     const i = +el.dataset.plot, p = S.plots[i]; if (!p) return;
     const st = plotState(p, t);
-    const sig = st + (p.seed || "") + (p.seed ? plotStage(p) : "");
+    const sig = st + (p.seed || "") + (p.seed ? plotStage(p) : "") + plotAge(p, t);
     if (el.dataset.sig !== sig) {
       el.dataset.sig = sig; el.className = "plot " + st; el.innerHTML = plotHTML(p, i, t);
       el.setAttribute("aria-label", plotLabel(p, t));
