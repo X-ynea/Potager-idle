@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.61
+- Discussion du jardin commun : deux nouveaux messages adressés à un jardinier, avec le choix de son pseudo : « Hé … ! 👋 » et « …, tu peux récolter pour avoir ta part de la commande ? 🧺 ». Un message qui t’est adressé est entouré (à activer en relançant docs/jardin-commun.sql dans Supabase).
+
 ### 4.0.60
 - Jardin : une petite étiquette ⏳ apparaît sur un bac quand une plante y reste mûre plus de 10 h (en heures), ou qu’un escargot y reste plus de 20 min jeu ouvert (en minutes). Un petit indice…
 

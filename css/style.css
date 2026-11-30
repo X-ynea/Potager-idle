@@ -2279,3 +2279,6 @@ html { scrollbar-gutter: stable; }
 /* Compteur discret d'un bac (plante mûre depuis longtemps, escargot gardé) : indice des succès cachés */
 .plot .plot-age { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 3; padding: 1px 7px; border-radius: 99px;
   background: rgba(255,255,255,.88); color: #6b5a4a; font-size: .62rem; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+/* Tchat du jardin commun : choix d'un jardinier, et message qui m'est adressé */
+.sg-say-who .fr-av { width: 22px; height: 22px; margin-right: 4px; }
+.sg-msg.to-me .sg-bubble { box-shadow: 0 0 0 2px var(--peach, #f4a36c); }
