@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.58" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.59" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -176,9 +176,7 @@ function tick(t) {
     if (!p.ripeAt) p.ripeAt = t; // plante mûre sans date connue (ancienne sauvegarde) : on compte à partir de maintenant
     if (t - p.ripeAt > 24 * 3600000) S.stats.patience = 1;
   }
-  // Succès cachés : escargot gardé plus d'une heure (jeu ouvert ou fermé, débloqué sans avoir à le retirer),
-  // tous les bacs plantés de la même plante.
-  for (const q of S.plots) if (q.weed && q.weedKind === "snail") { if (!q.weedAt) q.weedAt = t; if (t - q.weedAt >= 3600e3) S.stats.petSnail = 1; }
+  // Succès cachés : tous les bacs plantés de la même plante (l'escargot de compagnie est compté dans la boucle du jeu).
   if (S.plots.length >= 6 && S.plots.every(p => p.seed && p.seed === S.plots[0].seed)) S.stats.monoculture = 1;
   S.stats.maxCoins = Math.max(st("maxCoins"), S.coins);
   S.orders = S.orders.filter(o => Object.keys(o.items).every(k => (PLANTS[k] || RECIPES[k]) && knownItem(k)));
@@ -1652,6 +1650,8 @@ function start() {
   setInterval(() => {
     const t = now(); tick(t);
     if (!document.hidden && tab === "garden" && t >= nextButterfly && !tutoLocked()) { spawnButterfly(); nextButterfly = t + rand(90, 200) * 1000; }
+    // « Escargot de compagnie » : seul le temps passé jeu ouvert compte (pas la nuit, jeu fermé) ; débloqué sans avoir à le retirer.
+    if (!document.hidden) for (const q of S.plots) if (q.weed && q.weedKind === "snail") { q.snailTime = (q.snailTime || 0) + 1000; if (q.snailTime >= 3600e3) S.stats.petSnail = 1; }
     if (t >= nextWeed && !tutoLocked()) {
       const cand = S.plots.filter(p => p.seed && !p.weed && plotState(p, t) !== "ripe" && p.grown > 0);
       if (cand.length && !guardOn()) { const q = pick(cand); q.weed = true; q.weedAt = t; q.weedKind = PEST().key; q.snailTime = 0; }

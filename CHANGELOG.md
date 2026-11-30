@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.59
+- Succès caché « Escargot de compagnie » : retour à la règle d’avant, seule l’heure passée jeu ouvert compte (le succès se débloque toujours sans avoir à retirer l’escargot).
+
 ### 4.0.58
 - Succès caché « Escargot de compagnie » : l’heure compte aussi jeu fermé, et le succès se débloque dès qu’elle est passée, sans avoir à retirer l’escargot.
 
