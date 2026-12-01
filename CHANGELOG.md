@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.71
+- Sons : fini le « woosh ». Planter (et poser une déco, acheter une parcelle) fait un petit pop et deux notes de kalimba ; déloger un escargot ou un caillou de la cueillette fait un petit « boing ». À la ruche, chaque fleur butinée joue une note au hasard de la gamme, comme une petite mélodie.
+
 ### 4.0.70
 - Fiche de l’objectif de tous les joueurs : la part de toi et de tes amis, comme pour l’objectif entre amis (ceux sous le quart de part sont grisés). docs/objectifs.sql à relancer.
 

@@ -512,7 +512,7 @@ const GAME_IMPL = {
       const pop = document.createElement("span"); pop.className = "g-pop" + (v > 1 ? " gold" : ""); pop.textContent = "+" + v;
       pop.style.left = (br.left + br.width / 2 - fr.left) + "px"; pop.style.top = (br.top - fr.top) + "px"; field.appendChild(pop);
       g.timers.push(setTimeout(() => pop.remove(), 800));
-      SFX.play(v > 1 ? "coin" : "plant"); buzz(8);
+      SFX.play(v > 1 ? "coin" : "flower"); buzz(8);
     },
     frame(g, e) {
       const bar = g.el.querySelector(".g-time i"); bar.style.width = Math.max(0, 100 - e / RUCHE_T * 100).toFixed(1) + "%";
