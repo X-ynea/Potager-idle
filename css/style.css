@@ -2284,3 +2284,6 @@ html { scrollbar-gutter: stable; }
 .sg-msg.to-me .sg-bubble { box-shadow: 0 0 0 2px var(--peach, #f4a36c); }
 /* Objectif entre amis : ami pas venu cette semaine (ne compte pas dans la cible) */
 .goal-m.away { opacity: .5; }
+/* Objectif entre amis : pas encore participé (moins d'un quart de sa part) */
+.quest.wk.locked { filter: grayscale(.85); opacity: .75; }
+.wk-cond { display: block; margin-top: 4px; font-size: .74rem; font-weight: 800; color: var(--ink); }

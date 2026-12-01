@@ -195,6 +195,11 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.68
+- Objectif entre amis, nouvelle règle : un ami compte dans la cible dès qu’il a fait un quart de sa part dans la semaine (se connecter ne suffit plus), et chacun peut apporter jusqu’à 2 parts pour compenser ceux qui jouent peu. « Ta part » reste d’une part.
+- Tant que tu n’as pas fait ton quart de part, la carte de l’objectif entre amis est grisée avec la condition pour participer, et sa récompense n’est pas donnée.
+- Plus besoin de relancer docs/objectifs.sql pour cette règle (le calcul se fait dans le jeu).
+
 ### 4.0.67
 - Objectif entre amis : seuls les amis actifs cette semaine (venus jouer depuis lundi, ou qui ont déjà participé) comptent dans la cible. Les amis absents n’empêchent plus de réussir ; ils apparaissent grisés, « absent », dans la fiche (docs/objectifs.sql à relancer).
 

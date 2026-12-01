@@ -53,9 +53,7 @@ begin
     select case when f.a = me then f.b else f.a end from friendships f
       where f.status = 'accepted' and me in (f.a, f.b) and not is_blocked(f.a, f.b)
   )
-  -- active : a joué depuis le début de la semaine (ou déjà participé) ; seuls les actifs comptent dans la cible entre amis.
-  select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(p.name, 'Moi'), 'avatar', p.avatar, 'n', coalesce(w.f, 0), 'me', c.uid = me,
-           'active', c.uid = me or coalesce(w.f, 0) > 0 or p.last_seen >= p_week::timestamp at time zone 'Europe/Paris')
+  select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(p.name, 'Moi'), 'avatar', p.avatar, 'n', coalesce(w.f, 0), 'me', c.uid = me)
            order by coalesce(w.f, 0) desc), '[]'::jsonb),
          coalesce(sum(least(coalesce(w.f, 0), cap_f)), 0)
     into members, ftotal
