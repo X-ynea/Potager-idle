@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.67
+- Objectif entre amis : seuls les amis actifs cette semaine (venus jouer depuis lundi, ou qui ont déjà participé) comptent dans la cible. Les amis absents n’empêchent plus de réussir ; ils apparaissent grisés, « absent », dans la fiche (docs/objectifs.sql à relancer).
+
 ### 4.0.66
 - Courgette cerise : plus de fond blanc entre les tiges des plants.
 

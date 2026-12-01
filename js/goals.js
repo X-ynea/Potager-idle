@@ -35,10 +35,13 @@ const weekSeason = wk => seasonAt(Date.parse(wk + "T12:00:00Z")); // saison d'un
 // Entre amis : 1,25 part (3.0.26, avant 1,5) : la cible (une part par personne) demande que tout le monde s'y mette,
 // avec un peu de marge si quelqu'un joue moins.
 const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * (which === "g" ? 1 : 1.25));
+// Entre amis : seuls les amis actifs comptent dans la cible (ceux qui ont joué depuis le début de la semaine ou déjà participé).
+// Un ami absent ne rend plus l'objectif impossible. (Ancien serveur sans « active » : tout le monde compte.)
+const goalActive = d => (d?.members || []).filter(m => m.me || m.active !== false);
 function goalTarget(which) {
   const base = GOAL_KINDS[goalKind(which)].base, d = GOALS.data;
   // Entre amis : une fois atteint, l'objectif ne bouge plus (un ami ajouté le dimanche ne le « défait » pas).
-  if (which === "f") return weekly().fReach || base * Math.min(8, Math.max(1, d?.members?.length || 1));
+  if (which === "f") return weekly().fReach || base * Math.min(8, Math.max(1, goalActive(d).length || 1));
   return Math.max(50, Math.round(base * Math.max(5, d?.players_last || 0) * .6 / 10) * 10);
 }
 function weekly() {
@@ -144,7 +147,8 @@ function goalCard(which) {
   const kind = goalKind(which), K = GOAL_KINDS[kind], target = goalTarget(which), total = Math.min(goalTotal(which), target), W = weekly();
   const pct = total / target * 100, done = goalDone(which);
   const ready = (which === "f" ? !W.cf && total >= target : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p)) || partReady(which);
-  const sub = which === "f" ? `${GOALS.data?.members?.length > 1 ? `Toi et ${GOALS.data.members.length - 1} ami${GOALS.data.members.length > 2 ? "s" : ""}` : "Toi et tes amis"}` : GOALS.data?.players_now ? `${fmt(GOALS.data.players_now)} participant${GOALS.data.players_now > 1 ? "s" : ""}` : "Tout le monde ensemble";
+  const nAct = goalActive(GOALS.data).length;
+  const sub = which === "f" ? `${nAct > 1 ? `Toi et ${nAct - 1} ami${nAct > 2 ? "s" : ""} actif${nAct > 2 ? "s" : ""}` : "Toi et tes amis"}` : GOALS.data?.players_now ? `${fmt(GOALS.data.players_now)} participant${GOALS.data.players_now > 1 ? "s" : ""}` : "Tout le monde ensemble";
   const ticks = which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total);
   return `<div class="quest wk ${done && !partReady(which) ? "claimed" : total >= target ? "ready" : ""}" data-act="openGoal" data-arg="${which}" role="button" tabindex="0" aria-label="Voir l’objectif et ses récompenses">
     <div class="q-ico">${K.icon()}</div>
@@ -181,7 +185,8 @@ function viewGoal(which) {
         <span class="goal-rw-r">${t.r.deco ? `<img src="assets/img/decos/deco-${t.r.deco}.webp" alt="">` : ""}${rewardText(t.r)}${t.r.deco ? `<small>Première réussite de la saison</small>` : ""}</span>
         ${t.got ? `<span class="q-done">✓</span>` : ok ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:${i}">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, total / (target * t.p)) * 100)} %</span>`}</div>`; }).join("")}</div>
     ${which === "g" ? `<p class="small muted" style="margin:0">Graines d’hybrides : si tu n’as pas encore découvert l’hybride, elles sont mises de côté et t’attendent jusqu’à sa découverte à la Serre${mysteryCount() ? ` (${mysteryCount()} graine${mysteryCount() > 1 ? "s" : ""} mystère en attente)` : ""}.` : `<p class="small muted" style="margin:0">La première réussite de chaque saison donne sa déco exclusive. Ensuite, des graines de saison.</p>`}
-    ${members.length ? `<h3 class="cat-title">Participants</h3><div class="goal-members">${members.map(m => `<div class="goal-m${m.me ? " me" : ""}"><span class="fr-av">${m.me ? `<img src="${esc(CLOUD.user?.avatar || "assets/img/interface/xp-leaf.webp")}" alt="">` : friendAvatar(m.avatar)}</span><b>${m.me ? "Toi" : esc(m.name)}</b><span class="num">${fmt(Math.min(m.n, cap))}</span></div>`).join("")}</div>` : ""}
+    ${members.length ? `<h3 class="cat-title">Participants</h3><div class="goal-members">${members.map(m => `<div class="goal-m${m.me ? " me" : ""}${m.active === false && !m.me ? " away" : ""}"${m.active === false && !m.me ? ` title="Pas encore venu cette semaine : ne compte pas dans l’objectif"` : ""}><span class="fr-av">${m.me ? `<img src="${esc(CLOUD.user?.avatar || "assets/img/interface/xp-leaf.webp")}" alt="">` : friendAvatar(m.avatar)}</span><b>${m.me ? "Toi" : esc(m.name)}</b><span class="num">${m.active === false && !m.me ? "absent" : fmt(Math.min(m.n, cap))}</span></div>`).join("")}</div>
+      ${members.some(m => m.active === false && !m.me) ? `<p class="small muted" style="margin:0">Les amis qui ne sont pas venus cette semaine ne comptent pas dans l’objectif.</p>` : ""}` : ""}
   </div>`;
 }
 /* ---------- Bilan du lundi ----------
@@ -205,7 +210,7 @@ async function settleWeeks() {
       const wk = W.week, sz = weekSeason(wk), capF = goalCap("f", wk), capG = goalCap("g", wk);
       const d = await CLOUD.rpc("week_goals", { p_week: wk, cap_f: capF, cap_g: capG });
       if (!d || typeof d !== "object") continue;
-      const tF = W.fReach || GOAL_KINDS[goalKind("f", wk)].base * Math.min(8, Math.max(1, d.members?.length || 1));
+      const tF = W.fReach || GOAL_KINDS[goalKind("f", wk)].base * Math.min(8, Math.max(1, goalActive(d).length || 1));
       const tG = Math.max(50, Math.round(GOAL_KINDS[goalKind("g", wk)].base * Math.max(5, d.players_last || 0) * .6 / 10) * 10);
       const totF = Math.max(+d.ftotal || 0, Math.min(+W.f || 0, capF)), totG = Math.max(+d.gtotal || 0, Math.min(+W.g || 0, capG));
       const goals = [];

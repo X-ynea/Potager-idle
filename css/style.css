@@ -2282,3 +2282,5 @@ html { scrollbar-gutter: stable; }
 /* Tchat du jardin commun : choix d'un jardinier, et message qui m'est adressé */
 .sg-say-who .fr-av { width: 22px; height: 22px; margin-right: 4px; }
 .sg-msg.to-me .sg-bubble { box-shadow: 0 0 0 2px var(--peach, #f4a36c); }
+/* Objectif entre amis : ami pas venu cette semaine (ne compte pas dans la cible) */
+.goal-m.away { opacity: .5; }
