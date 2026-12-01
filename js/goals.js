@@ -181,7 +181,8 @@ const weeklySig = () => goalsOn() ? JSON.stringify([weekly(), GOALS.data, GOALS.
 function viewGoal(which) {
   const kind = goalKind(which), K = GOAL_KINDS[kind], target = goalTarget(which), total = Math.min(goalTotal(which), target), W = weekly(), cap = goalCap(which);
   const tiers = which === "f" ? [{ p: 1, r: W.noRewardF ? { xp: 0, none: true } : goalRewards.f(), got: W.cf }] : GOAL_TIERS.map((p, i) => ({ p, r: goalRewards.g(i), got: W.cg[i] }));
-  const members = which === "f" ? (GOALS.data?.members || []) : [];
+  // Tous les joueurs : la part de toi et de tes amis (le serveur la renvoie depuis 4.0.70 ; sinon, pas de liste).
+  const members = which === "f" ? (GOALS.data?.members || []) : (GOALS.data?.members || []).filter(m => m.g != null).map(m => ({ ...m, n: m.me ? Math.max(+m.g || 0, +W.g || 0) : +m.g || 0 })).sort((a, b) => b.n - a.n);
   const left = seasonDaysLeft();
   return `<div class="sheet tall goal-sheet" role="dialog" aria-modal="true" aria-label="Objectif de la semaine">
     <div class="sheet-head"><div><h2>${which === "f" ? "Objectif entre amis" : "Objectif de tous les joueurs"}</h2><span class="small muted">Encore ${left} jour${left > 1 ? "s" : ""} · ${SEASONS[season()].name}</span></div>${SHEET_X}</div>
@@ -196,8 +197,9 @@ function viewGoal(which) {
         <span class="goal-rw-r">${t.r.deco ? `<img src="assets/img/decos/deco-${t.r.deco}.webp" alt="">` : ""}${rewardText(t.r)}${t.r.deco ? `<small>Première réussite de la saison</small>` : ""}</span>
         ${t.got ? `<span class="q-done">✓</span>` : ok ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:${i}">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, total / (target * t.p)) * 100)} %</span>`}</div>`; }).join("")}</div>
     ${which === "g" ? `<p class="small muted" style="margin:0">Graines d’hybrides : si tu n’as pas encore découvert l’hybride, elles sont mises de côté et t’attendent jusqu’à sa découverte à la Serre${mysteryCount() ? ` (${mysteryCount()} graine${mysteryCount() > 1 ? "s" : ""} mystère en attente)` : ""}.` : `<p class="small muted" style="margin:0">La première réussite de chaque saison donne sa déco exclusive. Ensuite, des graines de saison.</p>`}
-    ${members.length ? `<h3 class="cat-title">Participants</h3><div class="goal-members">${members.map(m => `<div class="goal-m${m.me ? " me" : ""}${memberActive(m) ? "" : " away"}"${memberActive(m) ? "" : ` title="Moins d’un quart de sa part : ne compte pas dans l’objectif"`}><span class="fr-av">${m.me ? `<img src="${esc(CLOUD.user?.avatar || "assets/img/interface/xp-leaf.webp")}" alt="">` : friendAvatar(m.avatar)}</span><b>${m.me ? "Toi" : esc(m.name)}</b><span class="num">${fmt(Math.min(m.n, cap))}</span></div>`).join("")}</div>
-      <p class="small muted" style="margin:0">Un ami compte dans l’objectif dès qu’il a fait un quart de sa part (${fmt(Math.ceil(goalPart("f") / 4))}). Chacun peut apporter jusqu’à 2 parts pour aider le groupe.</p>` : ""}
+    ${members.length ? `<h3 class="cat-title">${which === "f" ? "Participants" : "Toi et tes amis"}</h3><div class="goal-members">${members.map(m => { const on = which === "f" ? memberActive(m) : m.me || m.n >= goalQuarter(undefined, "g");
+        return `<div class="goal-m${m.me ? " me" : ""}${on ? "" : " away"}"${on ? "" : ` title="Moins d’un quart de sa part${which === "f" ? " : ne compte pas dans l’objectif" : ""}"`}><span class="fr-av">${m.me ? `<img src="${esc(CLOUD.user?.avatar || "assets/img/interface/xp-leaf.webp")}" alt="">` : friendAvatar(m.avatar)}</span><b>${m.me ? "Toi" : esc(m.name)}</b><span class="num">${fmt(Math.min(m.n, cap))}</span></div>`; }).join("")}</div>
+      <p class="small muted" style="margin:0">${which === "f" ? `Un ami compte dans l’objectif dès qu’il a fait un quart de sa part (${fmt(goalQuarter())}). Chacun peut apporter jusqu’à 2 parts pour aider le groupe.` : `La part de chacun pour l’objectif de tous les joueurs (${fmt(cap)} au plus).`}</p>` : ""}
   </div>`;
 }
 /* ---------- Bilan du lundi ----------

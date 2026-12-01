@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.70
+- Fiche de l’objectif de tous les joueurs : la part de toi et de tes amis, comme pour l’objectif entre amis (ceux sous le quart de part sont grisés). docs/objectifs.sql à relancer.
+
 ### 4.0.69
 - Objectif de tous les joueurs : même condition que entre amis. Tant que tu n’as pas fait un quart de ta part, la carte est grisée avec la condition pour participer, et ses paliers ne te sont pas donnés.
 

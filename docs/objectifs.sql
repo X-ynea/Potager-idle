@@ -53,7 +53,7 @@ begin
     select case when f.a = me then f.b else f.a end from friendships f
       where f.status = 'accepted' and me in (f.a, f.b) and not is_blocked(f.a, f.b)
   )
-  select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(p.name, 'Moi'), 'avatar', p.avatar, 'n', coalesce(w.f, 0), 'me', c.uid = me)
+  select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(p.name, 'Moi'), 'avatar', p.avatar, 'n', coalesce(w.f, 0), 'g', coalesce(w.g, 0), 'me', c.uid = me)
            order by coalesce(w.f, 0) desc), '[]'::jsonb),
          coalesce(sum(least(coalesce(w.f, 0), cap_f)), 0)
     into members, ftotal
