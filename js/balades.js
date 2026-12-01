@@ -226,7 +226,7 @@ const BUSH = () => `<img class="bush-svg" src="assets/img/balades/bush-${season(
 const TREES = () => `<div class="forest-bg" style="background-image:url('assets/img/balades/foret-${season()}.webp')"></div>`;
 // Vitesse de défilement (px par ms) : la même sur grand écran que sur un téléphone (sinon tout file),
 // et un peu plus calme qu'avant (4.0.6).
-const foretSpeed = W => Math.min(W, 480) * FORET_SPAN / FORET_CROSS * .95; // 4.0.29 : un peu plus vif qu’en 4.0.11 (.8)
+const foretSpeed = W => Math.min(W, 480) * FORET_SPAN / FORET_CROSS * 1.15; // 4.0.73 : encore un peu plus vif (4.0.29 : .95, 4.0.11 : .8)
 const FORET_DEPTH = .5; // la lisière défile deux fois moins vite que le chemin : effet de profondeur
 function foretPick() { const m = foretMain(); return Math.random() < .55 ? m : pick(FORET_ITEMS.filter(k => k !== m)); }
 
@@ -389,7 +389,7 @@ const GAME_IMPL = {
         const el = document.createElement("button"); el.className = "bush lane" + lane + (item ? " has" : ""); el.setAttribute("aria-label", "Buisson");
         el.style.setProperty("--d", (Math.random() * -1.4).toFixed(2) + "s"); el.innerHTML = BUSH();
         field.appendChild(el); g.bushes.push({ el, t: e, item });
-        g.next = e + rand(650, 1100);
+        g.next = e + rand(560, 950); // 4.0.73 : un peu plus souvent, comme le défilement est plus rapide
       }
       g.bushes = g.bushes.filter(b => {
         const x = W * 1.1 - (e - b.t) * foretSpeed(W);

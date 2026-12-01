@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.73
+- Balade en forêt : le chemin défile environ 20 % plus vite, et les buissons arrivent un peu plus souvent.
+
 ### 4.0.72
 - Pêche : un « plouf » quand le bouchon tombe dans l’eau, une petite goutte quand un poisson mordille, un petit signal quand le « ! » apparaît, et des éclaboussures quand on retire la ligne.
 - Tous les jeux : le compte à rebours a ses notes (3, 2, 1 qui montent, puis un petit carillon au départ).
