@@ -42,9 +42,11 @@ const goalPart = (which, wk) => which === "g" ? goalCap("g", wk) : GOAL_KINDS[go
 // (se connecter ne suffit pas). Un ami absent ou presque ne rend plus l'objectif impossible.
 // Toi, tu comptes toujours dans la cible ; mais tant que tu n'as pas fait ce quart, la carte reste grisée
 // et tu ne reçois pas la récompense de l'objectif.
-const goalQuarter = wk => Math.ceil(GOAL_KINDS[goalKind("f", wk)].base / 4);
+const goalQuarter = (wk, which = "f") => Math.ceil(goalPart(which, wk) / 4);
 const memberActive = (m, wk) => !!m.me || (+m.n || 0) >= goalQuarter(wk);
-const fJoined = () => (+weekly().f || 0) >= goalQuarter();
+// Même règle pour l'objectif de tous les joueurs : un quart de ta part pour participer et recevoir ses paliers.
+const goalJoined = which => (+weekly()[which] || 0) >= goalQuarter(undefined, which);
+const fJoined = () => goalJoined("f");
 const goalActive = (d, wk) => (d?.members || []).filter(m => memberActive(m, wk));
 function goalTarget(which) {
   const base = GOAL_KINDS[goalKind(which)].base, d = GOALS.data;
@@ -154,15 +156,15 @@ function goalCard(which) {
   if (!GOALS.data) return goalCardWait(which);
   const kind = goalKind(which), K = GOAL_KINDS[kind], target = goalTarget(which), total = Math.min(goalTotal(which), target), W = weekly();
   const pct = total / target * 100, done = goalDone(which);
-  const locked = which === "f" && !fJoined();
-  const ready = (which === "f" ? !locked && !W.cf && total >= target : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p)) || partReady(which);
+  const locked = !goalJoined(which);
+  const ready = (!locked && (which === "f" ? !W.cf && total >= target : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p))) || partReady(which);
   const nAct = goalActive(GOALS.data).length;
   const sub = which === "f" ? `${nAct > 1 ? `Toi et ${nAct - 1} ami${nAct > 2 ? "s" : ""} actif${nAct > 2 ? "s" : ""}` : "Toi et tes amis"}` : GOALS.data?.players_now ? `${fmt(GOALS.data.players_now)} participant${GOALS.data.players_now > 1 ? "s" : ""}` : "Tout le monde ensemble";
   const ticks = which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total);
   return `<div class="quest wk ${locked ? "locked" : done && !partReady(which) ? "claimed" : total >= target ? "ready" : ""}" data-act="openGoal" data-arg="${which}" role="button" tabindex="0" aria-label="Voir l’objectif et ses récompenses">
     <div class="q-ico">${K.icon()}</div>
     <div class="q-txt"><small class="wk-who">${which === "f" ? "Entre amis" : "Tous les joueurs"} · ${sub}</small><b>${K.text(target)}</b><div class="pbar wk-bar"><i style="width:${pct.toFixed(1)}%"></i>${ticks}</div>
-      <span class="small muted num">${fmt(total)} / ${fmt(target)}${which === "g" ? ` · palier ${GOAL_TIERS.filter(p => total >= target * p).length}/3` : ""}</span>${locked ? `<span class="wk-cond">Pour participer : fais au moins ${fmt(goalQuarter())} (un quart de ta part)</span>` : ""}${partBar(which)}</div>
+      <span class="small muted num">${fmt(total)} / ${fmt(target)}${which === "g" ? ` · palier ${GOAL_TIERS.filter(p => total >= target * p).length}/3` : ""}</span>${locked ? `<span class="wk-cond">Pour participer : fais au moins ${fmt(goalQuarter(undefined, which))} (un quart de ta part)</span>` : ""}${partBar(which)}</div>
     ${done && !partReady(which) ? `<span class="q-done">✓</span>` : `<span class="wk-more" aria-hidden="true">›</span>`}
   </div>`;
 }
@@ -185,11 +187,11 @@ function viewGoal(which) {
     <div class="sheet-head"><div><h2>${which === "f" ? "Objectif entre amis" : "Objectif de tous les joueurs"}</h2><span class="small muted">Encore ${left} jour${left > 1 ? "s" : ""} · ${SEASONS[season()].name}</span></div>${SHEET_X}</div>
     <div class="goal-head"><div class="q-ico">${K.icon()}</div><div><b>${K.text(target)}</b><div class="pbar wk-bar big"><i style="width:${(total / target * 100).toFixed(1)}%"></i>${which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total)}</div>
       <span class="small muted num">${fmt(total)} / ${fmt(target)}</span>${partBar(which, true)}</div></div>
-    <p class="small muted" style="margin:0">${which === "f" ? `Toi et tes amis avancez ensemble : la cible compte une part (${fmt(goalPart("f"))}) par jardinier qui participe, et chacun peut apporter jusqu’à ${fmt(cap)} pour aider le groupe. <b>Pour participer et recevoir la récompense, fais au moins ${fmt(goalQuarter())} (un quart de ta part).</b>` : `Tous les jardiniers avancent ensemble. Chacun compte pour ${fmt(cap)} au plus.`}${kind === "harvest" ? ` Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.` : ""}</p>
+    <p class="small muted" style="margin:0">${which === "f" ? `Toi et tes amis avancez ensemble : la cible compte une part (${fmt(goalPart("f"))}) par jardinier qui participe, et chacun peut apporter jusqu’à ${fmt(cap)} pour aider le groupe. <b>Pour participer et recevoir la récompense, fais au moins ${fmt(goalQuarter())} (un quart de ta part).</b>` : `Tous les jardiniers avancent ensemble. Chacun compte pour ${fmt(cap)} au plus. <b>Pour participer et recevoir les paliers, fais au moins ${fmt(goalQuarter(undefined, "g"))} (un quart de ta part).</b>`}${kind === "harvest" ? ` Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.` : ""}</p>
     <h3 class="cat-title">Récompenses</h3>
     <div class="goal-rewards"><div class="goal-rw${W[partKey(which)] ? " got" : partDone(which) ? " ready" : ""}"><span class="goal-rw-p">Ta part complète · ${fmt(goalPart(which))}</span>
         <span class="goal-rw-r">${rewardText(partReward())}<small>Pour toi, même si l’objectif n’est pas atteint</small></span>
-        ${W[partKey(which)] ? `<span class="q-done">✓</span>` : partDone(which) ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:part">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, (+W[which] || 0) / goalPart(which)) * 100)} %</span>`}</div>${tiers.map((t, i) => { const reached = total >= target * t.p, ok = reached && !t.got && (which !== "f" || fJoined());
+        ${W[partKey(which)] ? `<span class="q-done">✓</span>` : partDone(which) ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:part">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, (+W[which] || 0) / goalPart(which)) * 100)} %</span>`}</div>${tiers.map((t, i) => { const reached = total >= target * t.p, ok = reached && !t.got && goalJoined(which);
       return `<div class="goal-rw${t.got ? " got" : ok ? " ready" : ""}"><span class="goal-rw-p">${which === "g" ? `Palier ${i + 1} · ${Math.round(t.p * 100)} %` : "Objectif atteint"}</span>
         <span class="goal-rw-r">${t.r.deco ? `<img src="assets/img/decos/deco-${t.r.deco}.webp" alt="">` : ""}${rewardText(t.r)}${t.r.deco ? `<small>Première réussite de la saison</small>` : ""}</span>
         ${t.got ? `<span class="q-done">✓</span>` : ok ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:${i}">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, total / (target * t.p)) * 100)} %</span>`}</div>`; }).join("")}</div>
@@ -228,7 +230,7 @@ async function settleWeeks() {
         if (!mine && total < target * (which === "f" ? 1 : GOAL_TIERS[0])) { goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items: [], xp: 0 }); continue; }
         let items = [], xp = 0; const add = g => { items.push(...g.items); xp += g.xp; };
         if (which === "f") { if (!W.cf && total >= target && (+W.f || 0) >= goalQuarter(wk)) { W.cf = true; S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.f(sz))); } }
-        else GOAL_TIERS.forEach((p, i) => { if (!W.cg[i] && total >= target * p) { W.cg[i] = true; if (i === 2) S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.g(i, sz))); } });
+        else if (mine >= goalQuarter(wk, "g")) GOAL_TIERS.forEach((p, i) => { if (!W.cg[i] && total >= target * p) { W.cg[i] = true; if (i === 2) S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.g(i, sz))); } });
         const pk = which === "f" ? "pf" : "pg"; let part = false;
         if (!W[pk] && mine >= goalPart(which, wk)) { W[pk] = true; part = true; add(giveGoalReward(partReward())); }
         goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items, xp, part, tiers: which === "g" ? GOAL_TIERS.filter(p => total >= target * p).length : 0 });
@@ -273,7 +275,7 @@ const GOAL_ACTS = {
       W[partKey(w)] = true; const r = partReward(), got = seasonSeedPick(r.seeds); for (const [k, q] of Object.entries(got)) S.seeds[k] = cnt(S.seeds, k) + q;
       addXp(r.xp); SFX.play("success"); toast(`🌱 Tu as fait toute ta part : ${r.seeds} graines de saison · +${r.xp} XP`, 4500); commit(); return;
     }
-    if (which === "f" && !fJoined()) { toast(`Pour recevoir la récompense, fais d’abord au moins ${fmt(goalQuarter())} (un quart de ta part).`); return; }
+    if (!goalJoined(which)) { toast(`Pour recevoir la récompense, fais d’abord au moins ${fmt(goalQuarter(undefined, which))} (un quart de ta part).`); return; }
     const W = weekly(), target = goalTarget(which), total = goalTotal(which);
     let r;
     if (which === "f" && W.noRewardF) { if (W.cf || total < target) return; W.cf = true; SFX.play("success"); toast("🎉 Objectif entre amis terminé ! (récompense déjà reçue cette semaine)"); commit(); return; }

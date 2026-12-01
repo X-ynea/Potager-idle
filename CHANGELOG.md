@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.69
+- Objectif de tous les joueurs : même condition que entre amis. Tant que tu n’as pas fait un quart de ta part, la carte est grisée avec la condition pour participer, et ses paliers ne te sont pas donnés.
+
 ### 4.0.68
 - Objectif entre amis, nouvelle règle : un ami compte dans la cible dès qu’il a fait un quart de sa part dans la semaine (se connecter ne suffit plus), et chacun peut apporter jusqu’à 2 parts pour compenser ceux qui jouent peu. « Ta part » reste d’une part.
 - Tant que tu n’as pas fait ton quart de part, la carte de l’objectif entre amis est grisée avec la condition pour participer, et sa récompense n’est pas donnée.
