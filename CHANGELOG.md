@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.72
+- Pêche : un « plouf » quand le bouchon tombe dans l’eau, une petite goutte quand un poisson mordille, un petit signal quand le « ! » apparaît, et des éclaboussures quand on retire la ligne.
+- Tous les jeux : le compte à rebours a ses notes (3, 2, 1 qui montent, puis un petit carillon au départ).
+
 ### 4.0.71
 - Sons : fini le « woosh ». Planter (et poser une déco, acheter une parcelle) fait un petit pop et deux notes de kalimba ; déloger un escargot ou un caillou de la cueillette fait un petit « boing ». À la ruche, chaque fleur butinée joue une note au hasard de la gamme, comme une petite mélodie.
 

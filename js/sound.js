@@ -91,12 +91,20 @@ const SFX = (() => {
     level: () => { [N.C4 / 2, N.E4 / 2, N.G4 / 2, N.C4].forEach((f, i) => pluck(f, i * .1, .28, 1.1)); [N.E4, N.G4].forEach((f, i) => bell(f, .45 + i * .12, .1, 2.2)); },
     discover: () => { [N.C4, N.D4, N.E4, N.G4, N.A4, N.C5].forEach((f, i) => bell(f, i * .1, .09, 2)); hush(0, 1.2, 1400, .4, .03); },
     click: () => wood(N.G4 / 2, 0, .14),
+    // Pêche : le bouchon tombe dans l'eau (plouf), il ressort (petites gouttes), un poisson mordille, ça mord (« ! »).
+    plouf: () => { hush(0, .32, 520, .6, .16, "lowpass"); glide(340, 150, 0, .16, .2); drop(520, .12, .08); drop(640, .2, .06); },
+    splash: () => { hush(0, .28, 900, .7, .1); [0, .05, .11, .18].forEach((t, i) => drop(560 + i * 90 + Math.random() * 40, t, .09)); },
+    nibble: () => drop(480 + Math.random() * 80, 0, .09),
+    bite: () => { glide(300, 140, 0, .14, .18); pluck(N.E5, .05, .2, .4, .2); pluck(N.A5, .13, .18, .5, .2); },
+    // Compte à rebours des jeux : 3, 2, 1 qui montent, puis « c'est parti ».
+    count: n => pluck([N.C4, N.E4, N.G4][3 - n] || N.C4, 0, .22, .45, .14),
+    go: () => { pluck(N.C5, 0, .24, .7, .16); bell(N.C5, .02, .07, 1.2); bell(N.G5, .09, .04, 1.2); },
   };
 
   return {
-    play(name) {
+    play(name, arg) {
       if (!S?.settings?.sound || !SOUNDS[name]) return;
-      try { if (ensure()) SOUNDS[name](); } catch (e) {}
+      try { if (ensure()) SOUNDS[name](arg); } catch (e) {}
     },
     unlock() { try { if (S?.settings?.sound) ensure(); } catch (e) {} },
   };
