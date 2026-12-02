@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.86
+- Réglage d’une déco : deux boutons pour la faire passer devant ou derrière les autres décos (sinon, la plus basse passe devant). Tous les boutons tiennent sur une ligne.
+
 ### 4.0.85
 - Réglage d’une déco : un bouton corbeille à côté des tailles pour la retirer du jardin (à la place du bouton tout en bas).
 

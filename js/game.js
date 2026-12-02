@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.85" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.86" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -638,6 +638,11 @@ const A = {
   decoFlip(i) { const o = S.decos[+i]; if (!o) return; o.f = !o.f; SFX.play("click"); save(); decoRefresh(+i); },
   decoNudge(arg) {
     const [i, dir] = arg.split(":"), o = S.decos[+i]; if (!o) return;
+    if (dir === "front" || dir === "back") { // passer devant / derrière toutes les autres décos
+      const others = S.decos.filter((_, k) => k !== +i).map(x => x.z || 0);
+      o.z = dir === "front" ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1;
+      SFX.play("click"); save(); const g = document.querySelector(`.garden .deco-free[data-deco="${+i}"]`); if (g) g.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`); return;
+    }
     if (dir === "reset") o.s = 0;
     else o.s = Math.max(-DECO_SMIN, Math.min(DECO_SMAX, (o.s || 0) + (dir === "bigger" ? 1 : -1)));
     SFX.play("click"); save(); decoRefresh(+i);
@@ -1022,7 +1027,8 @@ function decoShowGarden() {
 // Une place pour une nouvelle déco : sur le pourtour du jardin, la plus loin des décos déjà posées.
 const DECO_SPOTS = [[6, 30], [94, 30], [6, 65], [94, 65], [6, 99], [94, 99], [30, 100], [70, 100], [50, 100], [30, 22], [70, 22], [50, 22]];
 const decoFreeSpot = () => DECO_SPOTS.map(p => [p, Math.min(999, ...S.decos.map(o => Math.hypot(o.x - p[0], (o.y - p[1]) * .7)))]).sort((a, b) => b[1] - a[1])[0][0];
-const decoPos = o => `--x:${o.x}%;--y:${o.y}%;z-index:${Math.max(1, 5 + Math.round(o.y))};${decoBoxStyle(o)}`; // plus bas = devant
+// Ordre d'affichage : plus bas = devant, sauf si on a choisi « devant / derrière » (o.z, un rang qui l'emporte sur la hauteur).
+const decoPos = o => `--x:${o.x}%;--y:${o.y}%;z-index:${Math.max(1, 1000 + (o.z || 0) * 200 + Math.round(o.y))};${decoBoxStyle(o)}`;
 function decoRowHTML(list = S.decos, edit = UI.editDeco, tag = "button") {
   if (!edit && !list.length) return "";
   return `<div class="deco-row free">${list.map((o, i) => `<${tag} class="deco-free" ${tag === "button" ? `data-deco="${i}" aria-label="${DECOS[o.d]}"` : ""} style="${decoPos(o)};${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt="${tag === "button" ? "" : DECOS[o.d]}" draggable="false"></${tag}>`).join("")}</div>`;
@@ -1036,7 +1042,7 @@ function decoRefresh(i) {
 function decoAdjustHTML(i) {
   const o = S.decos[i];
   return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt=""></span></div>
-    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMIN ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button><button class="btn ghost d-ico d-del" data-act="decoPlace" data-arg="${i}:" aria-label="Retirer du jardin" title="Retirer du jardin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11v6M13.5 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`;
+    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMIN ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:front" aria-label="Passer devant les autres décos" title="Passer devant"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".45"/><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg></button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:back" aria-label="Passer derrière les autres décos" title="Passer derrière"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" fill="currentColor"/><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" fill="var(--panel)" stroke="currentColor" stroke-width="1.8"/></svg></button><button class="btn ghost d-ico d-del" data-act="decoPlace" data-arg="${i}:" aria-label="Retirer du jardin" title="Retirer du jardin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11v6M13.5 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`;
 }
 const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), placed = S.decos.some(o => o.d === d);
   return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok && !placed ? `data-act="decoPlace" data-arg="${act}:${d}"` : "disabled"}>

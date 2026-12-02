@@ -2300,7 +2300,7 @@ html { scrollbar-gutter: stable; }
   object-fit: contain; pointer-events: none; transform: scaleX(var(--fx, 1));
   filter: drop-shadow(0 5px 4px rgba(30,60,10,.45)) drop-shadow(0 1px 1px rgba(30,60,10,.3)); }
 .garden.editing .deco-row.free .deco-free { pointer-events: auto; cursor: grab; outline: 2px dashed rgba(255,255,255,.9); outline-offset: 2px; border-radius: 14px; }
-.garden.editing .deco-row.free .deco-free.dragging { cursor: grabbing; outline-color: var(--sun, #f4c03e); z-index: 200 !important; }
+.garden.editing .deco-row.free .deco-free.dragging { cursor: grabbing; outline-color: var(--sun, #f4c03e); z-index: 99999 !important; }
 .garden.editing .deco-row.free .deco-free.dragging img { filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
 .garden-zone > .deco-add { position: absolute; top: 2px; left: 118px; z-index: 3; height: 28px; padding: 0 12px; border: 0; border-radius: 99px;
   background: var(--leaf, #5fae4a); color: #fff; font-weight: 800; font-size: .8rem; white-space: nowrap; }
@@ -2323,3 +2323,9 @@ html { scrollbar-gutter: stable; }
 .deco-adjust .deco-prev .deco-slot { outline: none; } /* l’aperçu n’a pas besoin du cadre pointillé */
 .deco-adjust .d-size .d-del { color: #c9563f; }
 .deco-adjust .d-size .d-del svg { width: 22px; height: 22px; }
+
+.deco-adjust .d-size .d-ico svg { width: 22px; height: 22px; }
+.deco-adjust .d-size { gap: 5px; }
+.deco-adjust .d-size .d-ico { width: 38px; height: 38px; font-size: 1.15rem; border-radius: 12px; }
+.deco-adjust .d-size .d-ico svg { width: 19px; height: 19px; }
+.deco-adjust .d-size { flex-wrap: nowrap; }

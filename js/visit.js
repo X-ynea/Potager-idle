@@ -26,7 +26,7 @@ function visitState(d) {
     decoOff: Array.isArray(d.decoOff) ? d.decoOff : [], decoFlip: Array.isArray(d.decoFlip) ? d.decoFlip : [],
     // Décos libres (4.0.78) ; sinon, les 3 anciens emplacements convertis comme dans migrate().
     decos: (Array.isArray(d.decos) ? d.decos : decosFromSlots(slots, d.decoOff, d.decoFlip))
-      .filter(o => o && DECOS[DECO_RENAME[o.d] || o.d]).slice(0, 12).map(o => ({ d: DECO_RENAME[o.d] || o.d, x: Math.max(0, Math.min(100, +o.x || 0)), y: Math.max(0, Math.min(105, +o.y || 0)), s: Math.max(-6, Math.min(25, +o.s || 0)), f: !!o.f })),
+      .filter(o => o && DECOS[DECO_RENAME[o.d] || o.d]).slice(0, 12).map(o => ({ d: DECO_RENAME[o.d] || o.d, x: Math.max(0, Math.min(100, +o.x || 0)), y: Math.max(0, Math.min(105, +o.y || 0)), s: Math.max(-6, Math.min(25, +o.s || 0)), f: !!o.f, z: Math.max(-20, Math.min(20, Math.round(+o.z || 0))) })),
     upg: { water: lvl(d.upg?.water, UPG.water.values.length - 1), fert: lvl(d.upg?.fert, UPG.fert.values.length - 1), auto: lvl(d.upg?.auto, 1) },
     discovered: list(d.discovered), hybrids: list(d.hybrids), goldenFound: list(d.goldenFound), level: Math.max(1, +d.level || 1),
     friendWater: (Array.isArray(d.waterings) ? d.waterings : []).map(w => ({ id: w.id, at: Math.min(t, Date.parse(w.at) || t), name: w.name || "Un ami", avatar: w.avatar || null, mine: !!w.mine })).sort((a, b) => a.at - b.at),
