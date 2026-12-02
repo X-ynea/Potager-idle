@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.85
+- Réglage d’une déco : un bouton corbeille à côté des tailles pour la retirer du jardin (à la place du bouton tout en bas).
+
 ### 4.0.84
 - Décos : tailles beaucoup plus libres, de 28 % de la taille normale jusqu’à 4 fois plus grande (au lieu de ±36 %).
 

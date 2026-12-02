@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.84" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.85" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1036,7 +1036,7 @@ function decoRefresh(i) {
 function decoAdjustHTML(i) {
   const o = S.decos[i];
   return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt=""></span></div>
-    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMIN ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button></div></div>`;
+    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMIN ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button><button class="btn ghost d-ico d-del" data-act="decoPlace" data-arg="${i}:" aria-label="Retirer du jardin" title="Retirer du jardin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11v6M13.5 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`;
 }
 const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), placed = S.decos.some(o => o.d === d);
   return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok && !placed ? `data-act="decoPlace" data-arg="${act}:${d}"` : "disabled"}>
@@ -1049,7 +1049,6 @@ function viewDecoPick(i) {
     ${decoAdjustHTML(i)}
     <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">Pour la déplacer, fais-la glisser dans le jardin. Ou remplace-la :</p>
     ${decoGrid(i, o.d)}
-    <div class="d-acts"><button class="btn ghost" data-act="decoPlace" data-arg="${i}:">Retirer du jardin</button></div>
   </div>`;
 }
 // Panneau des décos (mode Décorer) : glisser une déco dans le jardin (ou la toucher pour la poser sur une place libre) ;

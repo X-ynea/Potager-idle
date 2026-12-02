@@ -2321,3 +2321,5 @@ html { scrollbar-gutter: stable; }
 .garden.decorated, .garden.decorated:has(> .mailbox), .garden.decorated:has(> .sg-portal) { overflow-clip-margin: 90px; }
 .deco-adjust .d-size .d-ico { width: 46px; height: 46px; min-height: 0; padding: 0; font-size: 1.35rem; line-height: 1; display: inline-grid; place-items: center; }
 .deco-adjust .deco-prev .deco-slot { outline: none; } /* l’aperçu n’a pas besoin du cadre pointillé */
+.deco-adjust .d-size .d-del { color: #c9563f; }
+.deco-adjust .d-size .d-del svg { width: 22px; height: 22px; }
