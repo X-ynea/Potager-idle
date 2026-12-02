@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.91
+- Herbier, Marché et inventaire : l’icône de saison s’affiche sur toutes les plantes, en couleur pour la saison en cours et en grisé pour les autres.
+
 ### 4.0.90
 - Jardin commun : les graines à planter sont rangées par ordre alphabétique.
 
