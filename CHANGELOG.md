@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.87
+- Onglets collés en haut : plus de bande de couleur qui dépasse au-dessus de la barre d’onglets quand on n’a pas fait défiler ; l’ombre n’apparaît que quand ils sont vraiment collés.
+
 ### 4.0.86
 - Réglage d’une déco : deux boutons pour la faire passer devant ou derrière les autres décos (sinon, la plus basse passe devant). Tous les boutons tiennent sur une ligne.
 

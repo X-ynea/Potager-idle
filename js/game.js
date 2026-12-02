@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.86" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.87" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1809,7 +1809,16 @@ function stickTabs() {
     el.classList.add("stuck-tab"); el.classList.toggle("in-sheet", !!sheet); el.style.top = top + "px";
     stuck.push({ el, sheet, top });
   }
+  tabsStuckNow();
 }
+// L'ombre (et la bande qui cache ce qui défile dessous) seulement quand la rangée est vraiment collée en haut.
+function tabsStuckNow() {
+  for (const el of document.querySelectorAll(".subtabs.stuck-tab")) {
+    const sheet = el.closest(".sheet"), ref = sheet ? sheet.getBoundingClientRect().top : 0;
+    el.classList.toggle("is-stuck", el.getBoundingClientRect().top - ref <= parseFloat(el.style.top || 0) + 1 && (sheet ? sheet.scrollTop > 0 : scrollY > 0));
+  }
+}
+addEventListener("scroll", () => requestAnimationFrame(tabsStuckNow), { passive: true, capture: true });
 { let q = 0; const kick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; stickTabs(); }); };
   new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); addEventListener("resize", kick); }
 { const top = document.querySelector(".top"); if (top && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px")).observe(top); }
