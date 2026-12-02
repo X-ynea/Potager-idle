@@ -2340,7 +2340,7 @@ html { scrollbar-gutter: stable; }
 .garden-zone:has(> .garden > .sg-portal) > .deco-count { top: calc(var(--pt) - 40px); }
 .sz-badge.off { filter: grayscale(1); opacity: .55; box-shadow: 0 1px 2px rgba(0,0,0,.12); } /* plante d’une autre saison */
 /* Plantes seulement en vente à leur saison : anneau de la couleur de la saison */
-.sz-badge.only { width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--szc, #999), 0 1px 3px rgba(0,0,0,.2); }
+.sz-badge.only { padding: 3.5px; box-shadow: inset 0 0 0 2px var(--szc, #999), 0 1px 3px rgba(0,0,0,.18); } /* même taille que les autres : l’anneau est à l’intérieur */
 .sz-badge.only.sz-printemps { --szc: #e86fa0; } .sz-badge.only.sz-ete { --szc: #f2a93b; } .sz-badge.only.sz-automne { --szc: #e8742c; } .sz-badge.only.sz-hiver { --szc: #5aa7e6; }
 .sz-badge.only.off { opacity: .75; }
 /* hors saison : l'icône grisée mais l'anneau garde sa couleur, pour bien les repérer */

@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.93
+- Icône des plantes de saison exclusives : l’anneau est à l’intérieur, elle fait la même taille que les autres icônes.
+
 ### 4.0.92
 - Les plantes qu’on ne peut acheter qu’à leur saison ont un anneau de la couleur de leur saison autour de l’icône (même hors saison), pour les repérer d’un coup d’œil.
 
