@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.76" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.77" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1696,6 +1696,22 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 }
 navigator.storage?.persist?.().catch(() => {});
 // Hauteur de la barre du haut, pour coller les onglets Cuisine / Serre juste dessous
+/* Onglets (Plantes / Hybrides, Graines / Recettes / Vendre…, Récoltes / Balades / Plats…) : collés en haut quand on fait
+   défiler, sous la barre du haut dans la page, sous le titre dans une fenêtre. Deux rangées d'onglets l'une dans l'autre s'empilent. */
+function stickTabs() {
+  const topH = document.querySelector(".top")?.offsetHeight || 0, stuck = [];
+  for (const el of document.querySelectorAll(".subtabs")) {
+    if (!el.offsetParent || el.closest(".game, .sg-chat-panel")) continue;
+    const sheet = el.closest(".sheet"), head = sheet?.querySelector(":scope > .sheet-head");
+    let top = sheet ? (head && getComputedStyle(head).position === "sticky" ? head.offsetHeight - 10 : -10) : topH;
+    // empilées : une rangée d'onglets encore collée au-dessus (son bloc contient celle-ci)
+    for (const p of stuck) if (p.sheet === sheet && p.el.parentElement.contains(el)) top = Math.max(top, p.top + p.el.offsetHeight + 4);
+    el.classList.add("stuck-tab"); el.classList.toggle("in-sheet", !!sheet); el.style.top = top + "px";
+    stuck.push({ el, sheet, top });
+  }
+}
+{ let q = 0; const kick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; stickTabs(); }); };
+  new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); addEventListener("resize", kick); }
 { const top = document.querySelector(".top"); if (top && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px")).observe(top); }
 
 start();

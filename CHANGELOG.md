@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.77
+- Tous les onglets restent collés en haut quand on fait défiler : Plantes / Hybrides dans « Que planter ? », les onglets du Marché, Récoltes / Balades / Plats, Cuisine / Serre… Dans une fenêtre, ils restent sous le titre ; deux rangées d’onglets s’empilent.
+
 ### 4.0.76
 - Encore moins de bandeaux : plus de « Recette apprise », plus de « Objectif terminé » quand l’Arroseur ou le Hérisson termine un objectif, plus de « Bon retour ! » à l’ouverture.
 
