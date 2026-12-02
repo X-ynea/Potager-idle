@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.79" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.80" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1001,11 +1001,16 @@ const DECO_SMAX = 3, DECO_SSTEP = .12;
 const decoMax = () => UPG.decoCap.values[S.upg.decoCap || 0];
 // Les anciens emplacements restent remplis (3 premières décos) pour les amis qui ont une ancienne version.
 const decoSync = () => { S.decoSlots = [0, 1, 2].map(k => S.decos[k]?.d || null); };
+// Partie visible de chaque image de déco (l, t, r, b en fraction de l'image carrée) : le cadre suit la déco, pas l'image entière.
+const DECO_BOX = {"bench":[0.028,0.287,0.969,0.969],"birdbath":[0.066,0.031,0.931,0.969],"birdhouse":[0.163,0.028,0.838,0.969],"boat":[0.0,0.2,1.0,0.8],"f_automne":[0.031,0.35,0.969,0.969],"f_ete":[0.031,0.237,0.969,0.969],"f_hiver":[0.081,0.031,0.919,0.969],"f_printemps":[0.031,0.159,0.969,0.969],"fence":[0.028,0.3,0.969,0.969],"forage_basket":[0.0,0.084,1.0,0.912],"friend_bench":[0.0,0.25,1.0,0.75],"g_automne":[0.109,0.031,0.891,0.969],"g_ete":[0.031,0.084,0.969,0.969],"g_hiver":[0.138,0.031,0.859,0.969],"g_printemps":[0.031,0.244,0.969,0.969],"glasshouse":[0.031,0.159,0.969,0.963],"gnome":[0.091,0.028,0.906,0.969],"hive":[0.028,0.181,0.969,0.969],"insect_hotel":[0.034,0.0,0.963,1.0],"lantern":[0.156,0.028,0.841,0.969],"pumpkin":[0.031,0.072,0.969,0.969],"rabbit":[0.044,0.028,0.953,0.969],"scarecrow":[0.081,0.028,0.916,0.969],"signpost":[0.031,0.163,0.969,0.969],"sundial":[0.031,0.216,0.969,0.959],"toolshed":[0.031,0.278,0.969,0.963],"well":[0.028,0.062,0.969,0.969],"wheelbarrow":[0.028,0.278,0.969,0.969]};
+// Position d'une déco posée : l'image (carré de côté --S) a son bas-milieu en (x, y) ; le bouton n'entoure que sa partie visible.
+const decoBoxStyle = o => { const [l, t, r, b] = DECO_BOX[o.d] || [0, 0, 1, 1], L = o.f ? 1 - r : l;
+  return `--l:${L};--t:${t};--w:${(r - l).toFixed(3)};--h:${(b - t).toFixed(3)}`; };
 const decoStyle = (d, o = {}) => `--ds:${((DECO_SCALE[d] || 1) * (1 + (o.s || 0) * DECO_SSTEP)).toFixed(3)};--fx:${o.f ? -1 : 1}`;
 // Une place pour une nouvelle déco : sur le pourtour du jardin, la plus loin des décos déjà posées.
 const DECO_SPOTS = [[6, 30], [94, 30], [6, 65], [94, 65], [6, 99], [94, 99], [30, 100], [70, 100], [50, 100], [30, 22], [70, 22], [50, 22]];
 const decoFreeSpot = () => DECO_SPOTS.map(p => [p, Math.min(999, ...S.decos.map(o => Math.hypot(o.x - p[0], (o.y - p[1]) * .7)))]).sort((a, b) => b[1] - a[1])[0][0];
-const decoPos = o => `left:${o.x}%;top:${o.y}%;z-index:${5 + Math.round(o.y)}`; // plus bas = devant
+const decoPos = o => `--x:${o.x}%;--y:${o.y}%;z-index:${Math.max(1, 5 + Math.round(o.y))};${decoBoxStyle(o)}`; // plus bas = devant
 function decoRowHTML(list = S.decos, edit = UI.editDeco, tag = "button") {
   if (!edit && !list.length) return "";
   return `<div class="deco-row free">${list.map((o, i) => `<${tag} class="deco-free" ${tag === "button" ? `data-deco="${i}" aria-label="${DECOS[o.d]}"` : ""} style="${decoPos(o)};${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt="${tag === "button" ? "" : DECOS[o.d]}" draggable="false"></${tag}>`).join("")}</div>`;
@@ -1077,7 +1082,7 @@ function viewDecoAdd() {
     const g = document.querySelector(".garden")?.getBoundingClientRect();
     if (!g || ev.clientX < g.left || ev.clientX > g.right || ev.clientY < g.top || ev.clientY > g.bottom + 20) return;
     const gw = g.width * .16 * 18.5 / 16; // hauteur d'une déco : on la pose les pieds un peu sous le pointeur
-    A.decoPlace("at:" + d, null, [+Math.max(0, Math.min(100, (ev.clientX - g.left) / g.width * 100)).toFixed(1), +Math.max(12, Math.min(102, (ev.clientY + gw * .35 - g.top) / g.height * 100)).toFixed(1)]);
+    A.decoPlace("at:" + d, null, [+Math.max(-8, Math.min(108, (ev.clientX - g.left) / g.width * 100)).toFixed(1), +Math.max(8, Math.min(118, (ev.clientY + gw * .35 - g.top) / g.height * 100)).toFixed(1)]);
   };
   addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
@@ -1090,16 +1095,17 @@ const decoSig = () => DECO_DRAG ? DECO_SIG : (DECO_SIG = JSON.stringify([S.decos
     const el = ev.target.closest?.(".garden.editing .deco-free"); if (!el) return;
     const i = +el.dataset.deco, o = S.decos[i]; if (!o) return;
     ev.preventDefault(); el.setPointerCapture?.(ev.pointerId);
-    const g = el.closest(".garden").getBoundingClientRect(), r = el.getBoundingClientRect();
-    drag = { el, i, g, sx: ev.clientX, sy: ev.clientY, dx: ev.clientX - (r.left + r.width / 2), dy: ev.clientY - r.bottom, moved: false };
+    const g = el.closest(".garden").getBoundingClientRect();
+    drag = { el, i, g, sx: ev.clientX, sy: ev.clientY, x0: o.x, y0: o.y, moved: false };
     el.classList.add("dragging"); DECO_DRAG = drag;
   });
   addEventListener("pointermove", ev => {
     if (!drag) return; const { el, i, g } = drag, o = S.decos[i];
     if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 6) return;
     drag.moved = true;
-    o.x = +Math.max(0, Math.min(100, (ev.clientX - drag.dx - g.left) / g.width * 100)).toFixed(1);
-    o.y = +Math.max(12, Math.min(102, (ev.clientY - drag.dy - g.top) / g.height * 100)).toFixed(1);
+    // Elle peut dépasser du jardin de tous les côtés (un peu).
+    o.x = +Math.max(-8, Math.min(108, drag.x0 + (ev.clientX - drag.sx) / g.width * 100)).toFixed(1);
+    o.y = +Math.max(8, Math.min(118, drag.y0 + (ev.clientY - drag.sy) / g.height * 100)).toFixed(1);
     el.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);
   });
   const end = () => {

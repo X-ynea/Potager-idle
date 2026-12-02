@@ -2291,10 +2291,13 @@ html { scrollbar-gutter: stable; }
 .wk-cond { display: block; margin-top: 4px; font-size: .74rem; font-weight: 800; color: var(--ink); }
 /* ---------- Décos posées librement (4.0.78) ---------- */
 .garden .deco-row.free { position: absolute; inset: 0; display: block; margin: 0; pointer-events: none; z-index: 4; }
-.garden .deco-row.free .deco-free { position: absolute; width: 16%; aspect-ratio: 16 / 18.5; padding: 0; border: 0; background: none; transform: translate(-50%, -100%);
-  pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; display: grid; place-items: end center; }
-.garden .deco-row.free .deco-free img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; pointer-events: none;
-  transform: scale(calc(var(--ds, 1) * var(--fx, 1)), var(--ds, 1)); transform-origin: 50% 100%;
+/* --S = côté de l'image carrée ; le bouton ne couvre que la partie visible (--l, --t, --w, --h). */
+.garden .deco-row.free .deco-free { --S: calc(16cqw * var(--ds, 1)); position: absolute; padding: 0; border: 0; background: none;
+  left: calc(var(--x) - var(--S) / 2 + var(--S) * var(--l)); top: calc(var(--y) - var(--S) + var(--S) * var(--t));
+  width: calc(var(--S) * var(--w)); height: calc(var(--S) * var(--h));
+  pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.garden .deco-row.free .deco-free img { position: absolute; width: var(--S); height: var(--S); max-width: none; left: calc(var(--S) * var(--l) * -1); top: calc(var(--S) * var(--t) * -1);
+  object-fit: contain; pointer-events: none; transform: scaleX(var(--fx, 1));
   filter: drop-shadow(0 5px 4px rgba(30,60,10,.45)) drop-shadow(0 1px 1px rgba(30,60,10,.3)); }
 .garden.editing .deco-row.free .deco-free { pointer-events: auto; cursor: grab; outline: 2px dashed rgba(255,255,255,.9); outline-offset: 2px; border-radius: 14px; }
 .garden.editing .deco-row.free .deco-free.dragging { cursor: grabbing; outline-color: var(--sun, #f4c03e); z-index: 200 !important; }
@@ -2314,3 +2317,5 @@ html { scrollbar-gutter: stable; }
 .deco-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -80%) scale(1.05); opacity: .75; transition: opacity .1s; }
 .deco-ghost.ok { opacity: 1; }
 .deco-ghost img { width: 100%; filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
+/* Les décos peuvent dépasser du jardin de tous les côtés */
+.garden.decorated, .garden.decorated:has(> .mailbox), .garden.decorated:has(> .sg-portal) { overflow-clip-margin: 90px; }

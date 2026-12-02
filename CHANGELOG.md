@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.80
+- Décos : le cadre pointillé (et la zone à toucher) suit la forme de chaque déco au lieu d’une grande case, et les décos peuvent dépasser du jardin de tous les côtés, y compris en bas.
+
 ### 4.0.79
 - « Décorer » ouvre directement le panneau des décos (sur le côté sur ordinateur, en bas sur téléphone). On fait glisser une déco du panneau vers le jardin, ou on la touche pour la poser sur une place libre. Le jardin reste utilisable : on y déplace les décos, et les toucher ouvre leur réglage. « ✓ Terminé » ferme le tout.
 
