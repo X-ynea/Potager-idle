@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.81
+- Réglage d’une déco : boutons en icônes seules (− plus petite, ＋ plus grande, ⇋ retourner), sans cadre pointillé sur l’aperçu.
+
 ### 4.0.80
 - Décos : le cadre pointillé (et la zone à toucher) suit la forme de chaque déco au lieu d’une grande case, et les décos peuvent dépasser du jardin de tous les côtés, y compris en bas.
 

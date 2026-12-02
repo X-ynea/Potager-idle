@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.80" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.81" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1024,7 +1024,7 @@ function decoRefresh(i) {
 function decoAdjustHTML(i) {
   const o = S.decos[i];
   return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt=""></span></div>
-    <div class="d-size"><button class="btn ghost sm" data-act="decoNudge" data-arg="${i}:smaller" ${(o.s || 0) <= -DECO_SMAX ? "disabled" : ""}>− Plus petite</button><button class="btn ghost sm" data-act="decoNudge" data-arg="${i}:bigger" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋ Plus grande</button><button class="btn ghost sm" data-act="decoFlip" data-arg="${i}">⇋ Retourner</button></div></div>`;
+    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMAX ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button></div></div>`;
 }
 const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), placed = S.decos.some(o => o.d === d);
   return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok && !placed ? `data-act="decoPlace" data-arg="${act}:${d}"` : "disabled"}>

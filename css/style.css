@@ -2319,3 +2319,5 @@ html { scrollbar-gutter: stable; }
 .deco-ghost img { width: 100%; filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
 /* Les décos peuvent dépasser du jardin de tous les côtés */
 .garden.decorated, .garden.decorated:has(> .mailbox), .garden.decorated:has(> .sg-portal) { overflow-clip-margin: 90px; }
+.deco-adjust .d-size .d-ico { width: 46px; height: 46px; min-height: 0; padding: 0; font-size: 1.35rem; line-height: 1; display: inline-grid; place-items: center; }
+.deco-adjust .deco-prev .deco-slot { outline: none; } /* l’aperçu n’a pas besoin du cadre pointillé */
