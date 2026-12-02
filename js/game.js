@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.88" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.89" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -976,7 +976,7 @@ function views_garden() {
     <div class="garden${UI.editDeco ? " editing" : ""}${UI.editDeco || S.decos.length ? " decorated" : ""}" data-season="${season()}">${seasonFxHTML(season())}
       <div class="plots">
       ${S.plots.map((p, i) => `<button class="plot" data-act="plot" data-arg="${i}" data-plot="${i}"></button>`).join("")}
-    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div></div>
+    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div>${decoCountHTML()}</div>
   </section></div>
   <div class="col col-side${qLate ? " q-late" : ""}">${questsHTML()}${weeklyHTML()}</div>
   <section class="panel inv-panel">
@@ -1033,6 +1033,8 @@ function decoRowHTML(list = S.decos, edit = UI.editDeco, tag = "button") {
   if (!edit && !list.length) return "";
   return `<div class="deco-row free">${list.map((o, i) => `<${tag} class="deco-free" ${tag === "button" ? `data-deco="${i}" aria-label="${DECOS[o.d]}"` : ""} style="${decoPos(o)};${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt="${tag === "button" ? "" : DECOS[o.d]}" draggable="false"></${tag}>`).join("")}</div>`;
 }
+// Mode Décorer : le compte des décos à côté de « Terminé » (le toucher rouvre le panneau s'il a été fermé).
+const decoCountHTML = () => UI.editDeco ? `<button class="deco-count${S.decos.length >= decoMax() ? " full" : ""}" data-act="decoAdd" aria-label="Décos dans le jardin : ${S.decos.length} sur ${decoMax()}">${S.decos.length}/${decoMax()}</button>` : "";
 function decoRefresh(i) {
   const o = S.decos[i], g = document.querySelector(`.garden .deco-free[data-deco="${i}"]`);
   if (g && o) g.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);

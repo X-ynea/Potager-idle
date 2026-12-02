@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.89
+- Décorer : le compte des décos (« 5/5 ») revient à côté de « Terminé », en rouge quand le jardin est plein ; le toucher rouvre le panneau des décos.
+
 ### 4.0.88
 - Réglage d’une déco : les boutons sur deux colonnes (taille, devant / derrière, retourner / retirer).
 

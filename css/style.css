@@ -2333,3 +2333,8 @@ html { scrollbar-gutter: stable; }
 .deco-adjust .d-size { flex-wrap: nowrap; }
 /* Réglage d'une déco : boutons sur deux colonnes (taille, devant/derrière, retourner/retirer) */
 .deco-adjust .d-size { display: grid; grid-template-columns: repeat(2, 38px); gap: 6px; }
+/* Compte des décos à côté de « Terminé » */
+.garden-zone > .deco-count { position: absolute; top: 2px; left: 112px; z-index: 3; height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font-weight: 800; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.garden-zone > .deco-count.full { color: #c9563f; border-color: #e8b4a8; }
+.garden-zone:has(> .garden > .sg-portal) > .deco-count { top: calc(var(--pt) - 40px); }
