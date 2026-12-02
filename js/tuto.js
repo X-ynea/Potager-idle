@@ -174,7 +174,7 @@ const TUTO = [
   { id: "deco", tab: "garden", hl: ".deco-edit",
     when: () => typeof decoUnlocked === "function" && DECO_ORDER.some(decoUnlocked),
     text: "Quelle jolie récompense ! Touche « Décorer », juste au-dessus du jardin, pour installer ta décoration.",
-    done: () => S.decoSlots.some(Boolean) || !!UI.editDeco },
+    done: () => (S.decos || []).length > 0 || !!UI.editDeco },
   { id: "visit", free: true, tab: "friends", hl: '.fr-act[data-act="frVisit"]',
     when: () => tutoFriends() && tutoFriendCount() > 0 && !visitOpen(),
     text: "Touche la petite pousse pour aller voir le jardin de ton ami.",

@@ -24,6 +24,9 @@ function visitState(d) {
   return {
     plots, decoSlots: [0, 1, 2].map(i => { const d = DECO_RENAME[slots[i]] || slots[i]; return DECOS[d] ? d : null; }),
     decoOff: Array.isArray(d.decoOff) ? d.decoOff : [], decoFlip: Array.isArray(d.decoFlip) ? d.decoFlip : [],
+    // Décos libres (4.0.78) ; sinon, les 3 anciens emplacements convertis comme dans migrate().
+    decos: (Array.isArray(d.decos) ? d.decos : decosFromSlots(slots, d.decoOff, d.decoFlip))
+      .filter(o => o && DECOS[DECO_RENAME[o.d] || o.d]).slice(0, 12).map(o => ({ d: DECO_RENAME[o.d] || o.d, x: Math.max(0, Math.min(100, +o.x || 0)), y: Math.max(0, Math.min(105, +o.y || 0)), s: Math.max(-3, Math.min(3, +o.s || 0)), f: !!o.f })),
     upg: { water: lvl(d.upg?.water, UPG.water.values.length - 1), fert: lvl(d.upg?.fert, UPG.fert.values.length - 1), auto: lvl(d.upg?.auto, 1) },
     discovered: list(d.discovered), hybrids: list(d.hybrids), goldenFound: list(d.goldenFound), level: Math.max(1, +d.level || 1),
     friendWater: (Array.isArray(d.waterings) ? d.waterings : []).map(w => ({ id: w.id, at: Math.min(t, Date.parse(w.at) || t), name: w.name || "Un ami", avatar: w.avatar || null, mine: !!w.mine })).sort((a, b) => a.at - b.at),
@@ -60,7 +63,7 @@ function visitGardenHTML(t, f) {
     const ripe = n("ripe"), dry = n("dry"), weed = n("weed"), grow = n("growing");
     const bits = [ripe && `<span>${STAR} ${ripe} prête${ripe > 1 ? "s" : ""}</span>`, grow && `<span>${grow} en train de pousser</span>`,
       dry && `<span>${DROP} ${dry} ${dry > 1 ? "ont" : "a"} soif</span>`, weed && `<span>${weed} envahi${weed > 1 ? "s" : ""}</span>`].filter(Boolean);
-    const deco = S.decoSlots.some(Boolean) ? `<div class="deco-row">${S.decoSlots.map((d, i) => d ? `<span class="deco-slot full s${i}" style="${decoStyle(d, i)}"><img src="assets/img/decos/deco-${d}.webp" alt="${DECOS[d]}"></span>` : "").join("")}</div>` : "";
+    const deco = decoRowHTML(S.decos || [], false, "span");
     const ago = VISIT.updated ? Math.round((Date.now() - Date.parse(VISIT.updated)) / 60000) : null;
     return `<div class="visit-bar"><p class="visit-sum">${bits.length ? bits.join("") : "<span>Aucune plante en ce moment</span>"}</p>
         <p class="garden-hint">${S.upg.auto ? "Arroseur automatique actif" : `L’eau tient ${UPG.water.values[S.upg.water]} min`}${S.upg.fert ? ` · <span style="white-space:nowrap">Compost : +${Math.round((speed() - 1) * 100)} %</span>` : ""}</p></div>

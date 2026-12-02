@@ -2289,3 +2289,19 @@ html { scrollbar-gutter: stable; }
 /* Objectif entre amis : pas encore participé (moins d'un quart de sa part) */
 .quest.wk.locked { filter: grayscale(.85); opacity: .75; }
 .wk-cond { display: block; margin-top: 4px; font-size: .74rem; font-weight: 800; color: var(--ink); }
+/* ---------- Décos posées librement (4.0.78) ---------- */
+.garden .deco-row.free { position: absolute; inset: 0; display: block; margin: 0; pointer-events: none; z-index: 4; }
+.garden .deco-row.free .deco-free { position: absolute; width: 16%; aspect-ratio: 16 / 18.5; padding: 0; border: 0; background: none; transform: translate(-50%, -100%);
+  pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; display: grid; place-items: end center; }
+.garden .deco-row.free .deco-free img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; pointer-events: none;
+  transform: scale(calc(var(--ds, 1) * var(--fx, 1)), var(--ds, 1)); transform-origin: 50% 100%;
+  filter: drop-shadow(0 5px 4px rgba(30,60,10,.45)) drop-shadow(0 1px 1px rgba(30,60,10,.3)); }
+.garden.editing .deco-row.free .deco-free { pointer-events: auto; cursor: grab; outline: 2px dashed rgba(255,255,255,.9); outline-offset: 2px; border-radius: 14px; }
+.garden.editing .deco-row.free .deco-free.dragging { cursor: grabbing; outline-color: var(--sun, #f4c03e); z-index: 200 !important; }
+.garden.editing .deco-row.free .deco-free.dragging img { filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
+.garden-zone > .deco-add { position: absolute; top: 2px; left: 118px; z-index: 3; height: 28px; padding: 0 12px; border: 0; border-radius: 99px;
+  background: var(--leaf, #5fae4a); color: #fff; font-weight: 800; font-size: .8rem; white-space: nowrap; }
+.garden-zone > .deco-add .num { opacity: .85; margin-left: 4px; }
+.garden-zone > .deco-add:disabled { background: var(--line); color: var(--muted); }
+.garden-zone:has(> .garden > .sg-portal) > .deco-add { top: calc(var(--pt) - 40px); }
+.deco-adjust .d-size { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.77" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.78" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -69,8 +69,8 @@ function fresh() {
   const s = {
     v: 1, xpCurve2: true, xpCurve3: true, xpCurve4: true, xpCurve5: true, coins: 25, xp: 0, level: 1, settings: { theme: "light", vibrate: true, sound: true, volume: .6, notif: false },
     plots: Array.from({ length: 6 }, P),
-    seeds: { radis: 3, laitue: 2 }, crops: {}, dishes: {}, wild: {}, games: {}, recipes: [], discovered: [], hybrids: [], golden: {}, goldenFound: [], decoSlots: [null, null, null], friendWater: [],
-    upg: { water: 0, basket: 0, hose: 0, gloves: 0, fert: 0, stove: 0, auto: 0, village: 0, guard: 0 },
+    seeds: { radis: 3, laitue: 2 }, crops: {}, dishes: {}, wild: {}, games: {}, recipes: [], discovered: [], hybrids: [], golden: {}, goldenFound: [], decoSlots: [null, null, null], decos: [], friendWater: [],
+    upg: { water: 0, basket: 0, hose: 0, gloves: 0, fert: 0, stove: 0, auto: 0, village: 0, guard: 0, decoCap: 0 },
     cooking: [], lab: null, orders: [], nextOrderAt: t + 45000,
     stats: { harvest: 0, butterflies: 0, cooked: 0, orders: 0, weeds: 0 }, last: t, lastPick: "radis",
   };
@@ -83,6 +83,12 @@ function fresh() {
 function load() {
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) {}
   return null;
+}
+// 4.0.78 : les 3 anciens emplacements de déco → positions libres (bas-milieu, en % du jardin).
+function decosFromSlots(slots, off, flip) {
+  const at = [[5.3, 28.3], [94.7, 64.5], [5.3, 99.1]];
+  return (slots || []).slice(0, 3).map((d, i) => { d = DECO_RENAME[d] || d; if (!d) return null; const o = (off || [])[i] || {};
+    return { d, x: +(at[i][0] + (o.x || 0) * 1.6).toFixed(1), y: +(at[i][1] + (o.y || 0) * 3).toFixed(1), s: o.s || 0, f: !!(flip || [])[i] }; }).filter(Boolean);
 }
 function migrate(s) {
   // Hybrides remplacés (0.19.0) : on convertit graines, récoltes, découvertes et parcelles.
@@ -100,6 +106,8 @@ function migrate(s) {
   // Panier et gants sont à acheter pour tout le monde : on retire ceux offerts par la version 0.17.0.
   if (!s.decoSlots) s.decoSlots = [null, null, null];
   s.decoSlots = s.decoSlots.map(d => DECO_RENAME[d] || d);
+  // 4.0.78 : décos posées librement dans le jardin. Les 3 anciens emplacements deviennent des positions (en % du jardin).
+  if (!Array.isArray(s.decos)) s.decos = decosFromSlots(s.decoSlots, s.decoOff, s.decoFlip);
   // 2.9.5 : recettes apprises alors que leur hybride n'était pas découvert → retirées et remboursées.
   if (!s.hybRefund && Array.isArray(s.recipes)) {
     const bad = s.recipes.filter(r => RECIPES[r] && Object.keys(RECIPES[r].need).some(k => PLANTS[k]?.hybrid && !(s.hybrids || []).includes(k)));
@@ -626,16 +634,13 @@ const A = {
   },
   dismiss(id) { S.stats.refused = st("refused") + 1; S.orders = S.orders.filter(o => o.id !== id); S.nextOrderAt = now() + 60000; commit(); },
   close() { closeModal(); },
-  decoFlip(i) { S.decoFlip = S.decoFlip || [false, false, false]; S.decoFlip[+i] = !S.decoFlip[+i]; SFX.play("click"); save(); decoRefresh(+i); },
+  // Décos libres : i = index dans S.decos
+  decoFlip(i) { const o = S.decos[+i]; if (!o) return; o.f = !o.f; SFX.play("click"); save(); decoRefresh(+i); },
   decoNudge(arg) {
-    const [i, dir] = arg.split(":"); S.decoOff = S.decoOff || [null, null, null];
-    const o = { ...decoOff(+i) }, cl = v => Math.max(-DECO_MAX, Math.min(DECO_MAX, v));
-    if (dir === "reset") { o.x = 0; o.y = 0; o.s = 0; }
-    else if (dir === "bigger" || dir === "smaller") o.s = Math.max(-DECO_SMAX, Math.min(DECO_SMAX, o.s + (dir === "bigger" ? 1 : -1)));
-    else { o.x = cl(o.x + (dir === "left" ? -1 : dir === "right" ? 1 : 0)); o.y = cl(o.y + (dir === "up" ? -1 : dir === "down" ? 1 : 0)); }
-    S.decoOff[+i] = o.x || o.y || o.s ? o : null; SFX.play("click"); save();
-    // Mise à jour sur place : pas de re-rendu de la fenêtre (évite le clignotement).
-    decoRefresh(+i);
+    const [i, dir] = arg.split(":"), o = S.decos[+i]; if (!o) return;
+    if (dir === "reset") o.s = 0;
+    else o.s = Math.max(-DECO_SMAX, Math.min(DECO_SMAX, (o.s || 0) + (dir === "bigger" ? 1 : -1)));
+    SFX.play("click"); save(); decoRefresh(+i);
   },
   openSeason() { tutoFlag("season_opened"); modalView = () => viewSeason(false); $("#modal").innerHTML = modalView(); openModal(); },
   toggleLab() { UI.labOpen = !UI.labOpen; render(true); },
@@ -643,23 +648,22 @@ const A = {
   setSort(arg) { const [c, m] = arg.split(":"); const cur = (S.settings.sort || {})[c]; S.settings.sort = { ...(S.settings.sort || {}), [c]: cur === m ? "none" : m }; commit(); },
   hideInstall() { S.settings.hideInstall = true; commit(); toast("D’accord ! Tu pourras toujours l’installer depuis les réglages."); },
   toggleDecoEdit() { UI.editDeco = !UI.editDeco; render(true); },
-  decoPick(i) {
-    if (!UI.editDeco && !S.decoSlots[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal();
-    // Garder le jardin visible au-dessus de la fenêtre.
-    $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" });
-  },
-  decoSlots(d) { modalView = () => viewDecoSlots(d); $("#modal").innerHTML = modalView(); openModal(); },
+  // Toucher une déco posée (en mode Décorer) : sa fiche (taille, sens, remplacer, retirer).
+  decoPick(i) { if (!S.decos[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); },
+  // Ajouter une déco : la liste de celles qu'on a.
+  decoAdd() { modalView = () => viewDecoAdd(); $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); },
+  // Depuis l'inventaire : déjà posée → sa fiche ; sinon on la pose au milieu du jardin.
+  decoSlots(d) { const i = S.decos.findIndex(o => o.d === d); if (i >= 0) { UI.editDeco = true; render(true); return A.decoPick(i); } A.decoPlace("new:" + d); },
   decoPlace(arg) {
-    // arg = "emplacement:déco[:keep]" ; keep = depuis la fenêtre de choix, qui reste ouverte.
-    const [i, d, keep] = arg.split(":"); const slot = +i;
-    if (d && S.decoSlots[slot] === d) return;
-    // Nouvelle déco : position, taille et sens repartent de zéro.
-    const fresh = j => { if (S.decoOff) S.decoOff[j] = null; if (S.decoFlip) S.decoFlip[j] = false; };
-    S.decoSlots.forEach((x, j) => { if (d && x === d && j !== slot) { S.decoSlots[j] = null; fresh(j); } }); // une déco n'occupe qu'un emplacement
-    S.decoSlots[slot] = d || null; fresh(slot);
-    SFX.play("plant");
-    if (!keep || !d) { closeModal(); }
-    commit();
+    // arg = "new:déco" (ajouter) ou "index:déco" (remplacer) ou "index:" (retirer)
+    const [i, d] = arg.split(":");
+    if (i === "new") {
+      if (!d || S.decos.some(o => o.d === d)) return;
+      if (S.decos.length >= decoMax()) { toast(`Ton jardin a déjà ${decoMax()} décorations. Agrandis la place au Marché (Bonus) !`); return; }
+      const [x, y] = decoFreeSpot(); S.decos.push({ d, x, y, s: 0, f: false }); UI.editDeco = true; closeModal();
+    } else if (!d) { S.decos.splice(+i, 1); closeModal(); }
+    else { const o = S.decos[+i]; if (!o || S.decos.some(x => x.d === d)) return; o.d = d; o.s = 0; o.f = false; closeModal(); }
+    decoSync(); SFX.play("plant"); commit();
   },
   claimQuest(i, ev) {
     const q = dailyQuests().list[+i]; if (!q || q.claimed || q.prog < q.n) return;
@@ -957,15 +961,15 @@ function views_garden() {
     </div>
     <div class="garden-bar"><p class="garden-hint">${S.upg.auto ? "Arroseur automatique actif" : `L’eau tient ${UPG.water.values[S.upg.water]} min`}${S.upg.fert ? ` · <span style="white-space:nowrap">Compost : +${Math.round((speed() - 1) * 100)} %</span>` : ""}</p>${fwLineHTML(t)}</div>
     <div class="garden-zone"><button class="deco-edit${UI.editDeco ? " on" : ""}" data-act="toggleDecoEdit" aria-label="${UI.editDeco ? "Terminer" : "Décorer le jardin"}">${UI.editDeco ? "✓ Terminé" : PENCIL + " Décorer"}</button>
-    <div class="garden${UI.editDeco ? " editing" : ""}${UI.editDeco || S.decoSlots.some(Boolean) ? " decorated" : ""}" data-season="${season()}">${seasonFxHTML(season())}
+    <div class="garden${UI.editDeco ? " editing" : ""}${UI.editDeco || S.decos.length ? " decorated" : ""}" data-season="${season()}">${seasonFxHTML(season())}
       <div class="plots">
       ${S.plots.map((p, i) => `<button class="plot" data-act="plot" data-arg="${i}" data-plot="${i}"></button>`).join("")}
-    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div></div>
+    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div>${decoAddHTML()}</div>
   </section></div>
   <div class="col col-side${qLate ? " q-late" : ""}">${questsHTML()}${weeklyHTML()}</div>
   <section class="panel inv-panel">
     <h2>Inventaire</h2>
-    ${cropKeys.length || wildKeys.length || dishKeys.length || seedKeys.length || goldKeys.length || decoKeys.length ? `<div class="inv-cats">${goldKeys.length ? `<div class="inv-cat" style="--k:${goldKeys.length}"><h3 class="cat-title">Récoltes dorées</h3>${miniTiles(goldKeys)}</div>` : ""}${seedKeys.length ? `<div class="inv-cat" style="--k:${seedKeys.length}"><h3 class="cat-title">Graines</h3>${seedTiles(seedKeys)}</div>` : ""}${cropKeys.length ? `<div class="inv-cat" style="--k:${cropKeys.length}"><h3 class="cat-title">Ingrédients</h3>${miniTiles(cropKeys)}</div>` : ""}${wildKeys.length ? `<div class="inv-cat" style="--k:${wildKeys.length}"><h3 class="cat-title">Trouvailles de balade</h3>${miniTiles(wildKeys)}</div>` : ""}${dishKeys.length ? `<div class="inv-cat" style="--k:${dishKeys.length}"><h3 class="cat-title">Plats</h3>${miniTiles(dishKeys)}</div>` : ""}${decoKeys.length ? `<div class="inv-cat" style="--k:${decoKeys.length}"><h3 class="cat-title">Décorations</h3><div class="tiles mini">${decoKeys.map(d => tile(imgSvg(`assets/img/decos/deco-${d}.webp`), { act: "decoSlots", arg: d, label: DECOS[d], check: S.decoSlots.includes(d) })).join("")}</div></div>` : ""}</div>` : `<p class="muted small" style="margin:0">Ton inventaire est vide. Récolte tes premiers radis !</p>`}
+    ${cropKeys.length || wildKeys.length || dishKeys.length || seedKeys.length || goldKeys.length || decoKeys.length ? `<div class="inv-cats">${goldKeys.length ? `<div class="inv-cat" style="--k:${goldKeys.length}"><h3 class="cat-title">Récoltes dorées</h3>${miniTiles(goldKeys)}</div>` : ""}${seedKeys.length ? `<div class="inv-cat" style="--k:${seedKeys.length}"><h3 class="cat-title">Graines</h3>${seedTiles(seedKeys)}</div>` : ""}${cropKeys.length ? `<div class="inv-cat" style="--k:${cropKeys.length}"><h3 class="cat-title">Ingrédients</h3>${miniTiles(cropKeys)}</div>` : ""}${wildKeys.length ? `<div class="inv-cat" style="--k:${wildKeys.length}"><h3 class="cat-title">Trouvailles de balade</h3>${miniTiles(wildKeys)}</div>` : ""}${dishKeys.length ? `<div class="inv-cat" style="--k:${dishKeys.length}"><h3 class="cat-title">Plats</h3>${miniTiles(dishKeys)}</div>` : ""}${decoKeys.length ? `<div class="inv-cat" style="--k:${decoKeys.length}"><h3 class="cat-title">Décorations</h3><div class="tiles mini">${decoKeys.map(d => tile(imgSvg(`assets/img/decos/deco-${d}.webp`), { act: "decoSlots", arg: d, label: DECOS[d], check: S.decos.some(o => o.d === d) })).join("")}</div></div>` : ""}</div>` : `<p class="muted small" style="margin:0">Ton inventaire est vide. Récolte tes premiers radis !</p>`}
   </section></div>
 `;
 }
@@ -987,49 +991,89 @@ function watchNotifs(t) {
   if (snap.cook > p.cook) NOTIF.show("cook", "C’est prêt !", "Un plat t’attend en cuisine.");
   if (snap.lab > p.lab) NOTIF.show("lab", "Croisement terminé", "Viens voir ce qui a poussé dans la serre…");
 }
-/* ---------------- Décorations du jardin : 3 emplacements fixes ---------------- */
+/* ---------------- Décorations du jardin : posées librement (4.0.78) ----------------
+   S.decos = [{ d, x, y, s, f }] : x, y = bas-milieu de la déco, en % du jardin ; s = taille (pas de 12 %) ; f = retournée.
+   Le nombre de décos est limité (3 au départ), à agrandir au Marché (amélioration « Coin déco »). */
 const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="currentColor"/><path d="M14.5 6.5l3 3" stroke="var(--panel)" stroke-width="1.4"/></svg>`;
-/* Décalage d'une déco dans son emplacement : pas de 10 % de sa taille, ±5 pas. */
-const DECO_STEP = 10, DECO_MAX = 5, DECO_SMAX = 3, DECO_SSTEP = .12;
-const decoOff = i => ({ x: 0, y: 0, s: 0, ...((S.decoOff || [])[i] || {}) });
-const decoStyle = (d, i) => { const o = decoOff(i); return `--ds:${((DECO_SCALE[d] || 1) * (1 + o.s * DECO_SSTEP)).toFixed(3)};--fx:${(S.decoFlip || [])[i] ? -1 : 1};--ox:${o.x * DECO_STEP}%;--oy:${o.y * DECO_STEP}%`; };
-function decoRowHTML() {
-  const slots = S.decoSlots || [null, null, null];
-  if (!UI.editDeco && slots.every(d => !d)) return "";
-  return `<div class="deco-row">${slots.map((d, i) => d
-    ? `<button class="deco-slot full s${i}" data-act="decoPick" data-arg="${i}" aria-label="${DECOS[d]}" style="${decoStyle(d, i)}"><img src="assets/img/decos/deco-${d}.webp" alt=""></button>`
-    : `<button class="deco-slot empty s${i}" data-act="decoPick" data-arg="${i}" aria-label="Emplacement libre"${UI.editDeco ? "" : " hidden"}><span>+</span></button>`).join("")}</div>`;
+const DECO_SMAX = 3, DECO_SSTEP = .12;
+const decoMax = () => UPG.decoCap.values[S.upg.decoCap || 0];
+// Les anciens emplacements restent remplis (3 premières décos) pour les amis qui ont une ancienne version.
+const decoSync = () => { S.decoSlots = [0, 1, 2].map(k => S.decos[k]?.d || null); };
+const decoStyle = (d, o = {}) => `--ds:${((DECO_SCALE[d] || 1) * (1 + (o.s || 0) * DECO_SSTEP)).toFixed(3)};--fx:${o.f ? -1 : 1}`;
+// Une place pour une nouvelle déco : sur le pourtour du jardin, la plus loin des décos déjà posées.
+const DECO_SPOTS = [[6, 30], [94, 30], [6, 65], [94, 65], [6, 99], [94, 99], [30, 100], [70, 100], [50, 100], [30, 22], [70, 22], [50, 22]];
+const decoFreeSpot = () => DECO_SPOTS.map(p => [p, Math.min(999, ...S.decos.map(o => Math.hypot(o.x - p[0], (o.y - p[1]) * .7)))]).sort((a, b) => b[1] - a[1])[0][0];
+const decoPos = o => `left:${o.x}%;top:${o.y}%;z-index:${5 + Math.round(o.y)}`; // plus bas = devant
+function decoRowHTML(list = S.decos, edit = UI.editDeco, tag = "button") {
+  if (!edit && !list.length) return "";
+  return `<div class="deco-row free">${list.map((o, i) => `<${tag} class="deco-free" ${tag === "button" ? `data-deco="${i}" aria-label="${DECOS[o.d]}"` : ""} style="${decoPos(o)};${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt="${tag === "button" ? "" : DECOS[o.d]}" draggable="false"></${tag}>`).join("")}</div>`;
+}
+// Mode Décorer : un bouton pour ajouter, avec le compte.
+function decoAddHTML() {
+  if (!UI.editDeco) return "";
+  const n = S.decos.length, max = decoMax();
+  return `<button class="deco-add" data-act="decoAdd"${n >= max ? " disabled" : ""}>＋ Ajouter <span class="num">${n}/${max}</span></button>`;
 }
 function decoRefresh(i) {
-  const d = S.decoSlots[i], g = document.querySelector(`.garden .deco-slot.s${i}`);
-  if (g && d) g.setAttribute("style", decoStyle(d, i));
+  const o = S.decos[i], g = document.querySelector(`.garden .deco-free[data-deco="${i}"]`);
+  if (g && o) g.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);
   const a = document.querySelector("#modal .deco-adjust"); if (a) a.outerHTML = decoAdjustHTML(i);
 }
-// Aperçu + flèches + taille, mis à jour sur place (sans redessiner la fenêtre).
-function decoAdjustHTML(slot) {
-  const cur = S.decoSlots[slot], o = decoOff(slot);
-  return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(cur, slot)}"><img src="assets/img/decos/deco-${cur}.webp" alt=""></span></div><div class="dpad"><button class="dp up" data-act="decoNudge" data-arg="${slot}:up" aria-label="Monter" ${o.y <= -DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp left" data-act="decoNudge" data-arg="${slot}:left" aria-label="Vers la gauche" ${o.x <= -DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp mid" data-act="decoNudge" data-arg="${slot}:reset" aria-label="Réinitialiser" ${o.x || o.y || o.s ? "" : "disabled"}>⟲</button><button class="dp right" data-act="decoNudge" data-arg="${slot}:right" aria-label="Vers la droite" ${o.x >= DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp down" data-act="decoNudge" data-arg="${slot}:down" aria-label="Descendre" ${o.y >= DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp flip${(S.decoFlip || [])[slot] ? " on" : ""}" data-act="decoFlip" data-arg="${slot}" aria-label="Retourner l’image" title="Retourner l’image"><svg viewBox="0 0 24 24"><path d="M11 4v16L3 17z" fill="currentColor"/><path d="M13 4v16l8-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div><div class="dsize"><button class="dp" data-act="decoNudge" data-arg="${slot}:bigger" aria-label="Plus grande" ${o.s >= DECO_SMAX ? "disabled" : ""}>+</button><small>Taille</small><button class="dp" data-act="decoNudge" data-arg="${slot}:smaller" aria-label="Plus petite" ${o.s <= -DECO_SMAX ? "disabled" : ""}>−</button></div></div>`;
+// Aperçu + taille + sens, mis à jour sur place (sans redessiner la fenêtre). La position se règle en faisant glisser la déco.
+function decoAdjustHTML(i) {
+  const o = S.decos[i];
+  return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt=""></span></div>
+    <div class="d-size"><button class="btn ghost sm" data-act="decoNudge" data-arg="${i}:smaller" ${(o.s || 0) <= -DECO_SMAX ? "disabled" : ""}>− Plus petite</button><button class="btn ghost sm" data-act="decoNudge" data-arg="${i}:bigger" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋ Plus grande</button><button class="btn ghost sm" data-act="decoFlip" data-arg="${i}">⇋ Retourner</button></div></div>`;
 }
-// Choisir la décoration d'un emplacement.
-function viewDecoPick(slot) {
-  const cur = S.decoSlots[slot];
-  return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Décorations" data-deco-sheet>
-    <div class="sheet-head"><h2>Emplacement ${slot + 1}</h2>${SHEET_X}</div>
-    ${cur ? decoAdjustHTML(slot) : ""}
-    <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">Choisis une décoration. Elle remplace celle déjà en place.</p>
-    <div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d);
-      return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok ? `data-act="decoPlace" data-arg="${slot}:${d}:keep"` : "disabled"}>
-        <img src="assets/img/decos/deco-${d}.webp" alt=""><b>${ok ? DECOS[d] : "???"}</b><span>${ok ? (S.decoSlots.includes(d) && cur !== d ? "Déjà placée" : "") : src ? `Succès « ${src.ach.name}${src.ach.tiers.length > 1 ? " " + ROMAN[src.i + 1] : ""} »` : GOAL_DECO_SRC(d)}</span></button>`; }).join("")}</div>
-    ${cur ? `<div class="d-acts"><button class="btn ghost" data-act="decoPlace" data-arg="${slot}:">Retirer</button></div>` : ""}
+const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), placed = S.decos.some(o => o.d === d);
+  return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok && !placed ? `data-act="decoPlace" data-arg="${act}:${d}"` : "disabled"}>
+    <img src="assets/img/decos/deco-${d}.webp" alt=""><b>${ok ? DECOS[d] : "???"}</b><span>${ok ? (placed ? "Déjà dans le jardin" : "") : src ? `Succès « ${src.ach.name}${src.ach.tiers.length > 1 ? " " + ROMAN[src.i + 1] : ""} »` : GOAL_DECO_SRC(d)}</span></button>`; }).join("")}</div>`;
+// Fiche d'une déco posée.
+function viewDecoPick(i) {
+  const o = S.decos[i]; if (!o) return "";
+  return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Décoration" data-deco-sheet>
+    <div class="sheet-head"><h2>${DECOS[o.d]}</h2>${SHEET_X}</div>
+    ${decoAdjustHTML(i)}
+    <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">Pour la déplacer, fais-la glisser dans le jardin. Ou remplace-la :</p>
+    ${decoGrid(i, o.d)}
+    <div class="d-acts"><button class="btn ghost" data-act="decoPlace" data-arg="${i}:">Retirer du jardin</button></div>
   </div>`;
 }
-// Choisir l'emplacement d'une décoration (depuis l'inventaire).
-function viewDecoSlots(d) {
-  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${DECOS[d]}">
-    <div class="sheet-head"><h2>${DECOS[d]}</h2>${SHEET_X}</div>
-    <p class="small muted" style="margin:0">Où la placer dans le jardin ?</p>
-    <div class="deco-slots-pick">${S.decoSlots.map((c, i) => `<button class="deco-slot ${c ? "full" : "empty"}${c === d ? " sel" : ""}" data-act="decoPlace" data-arg="${i}:${d}">${c ? `<img src="assets/img/decos/deco-${c}.webp" alt="">` : "<span>+</span>"}<small>Emplacement ${i + 1}</small></button>`).join("")}</div>
+// Ajouter une déco.
+function viewDecoAdd() {
+  const n = S.decos.length, max = decoMax();
+  return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Ajouter une décoration" data-deco-sheet>
+    <div class="sheet-head"><div><h2>Ajouter une déco</h2><span class="small muted num">${n} / ${max} dans le jardin</span></div>${SHEET_X}</div>
+    ${n >= max ? `<p class="small" style="margin:0">Ton jardin est plein. Retire une déco, ou agrandis la place au Marché (Bonus › Coin déco).</p>` : `<p class="small muted" style="margin:0">Elle arrive au milieu du jardin : fais-la ensuite glisser où tu veux.</p>`}
+    ${n >= max ? "" : decoGrid("new")}
   </div>`;
+}
+/* Glisser une déco (mode Décorer). Un appui sans glisser ouvre sa fiche.
+   Pendant le glissé, la signature du jardin ne change pas (sinon il serait redessiné sous le doigt). */
+let DECO_DRAG = null, DECO_SIG = "";
+const decoSig = () => DECO_DRAG ? DECO_SIG : (DECO_SIG = JSON.stringify([S.decos, decoMax()]));
+{ let drag = null;
+  addEventListener("pointerdown", ev => {
+    const el = ev.target.closest?.(".garden.editing .deco-free"); if (!el) return;
+    const i = +el.dataset.deco, o = S.decos[i]; if (!o) return;
+    ev.preventDefault(); el.setPointerCapture?.(ev.pointerId);
+    const g = el.closest(".garden").getBoundingClientRect(), r = el.getBoundingClientRect();
+    drag = { el, i, g, sx: ev.clientX, sy: ev.clientY, dx: ev.clientX - (r.left + r.width / 2), dy: ev.clientY - r.bottom, moved: false };
+    el.classList.add("dragging"); DECO_DRAG = drag;
+  });
+  addEventListener("pointermove", ev => {
+    if (!drag) return; const { el, i, g } = drag, o = S.decos[i];
+    if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 6) return;
+    drag.moved = true;
+    o.x = +Math.max(0, Math.min(100, (ev.clientX - drag.dx - g.left) / g.width * 100)).toFixed(1);
+    o.y = +Math.max(12, Math.min(102, (ev.clientY - drag.dy - g.top) / g.height * 100)).toFixed(1);
+    el.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);
+  });
+  const end = () => {
+    if (!drag) return; const { el, i, moved } = drag; drag = null; DECO_DRAG = null; el.classList.remove("dragging");
+    if (moved) { SFX.play("click"); save(); } else A.decoPick(i);
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 function ringValues(p, st, t) {
   const grow = Math.min(1, p.grown / (PLANTS[p.seed].time * 1000));
@@ -1373,7 +1417,7 @@ let lastSig = "";
 function sig(t) {
   const base = [tab, season(), S.coins, S.level, msub, labSel.join(","), JSON.stringify(UI)].join("|");
   switch (tab) {
-    case "garden": return base + weeklySig() + JSON.stringify([sgPortalHTML(), sgKnown(), mailCount(), typeof tutoBusy === "function" && tutoBusy(), CLOUD.signedIn, fwActive(t).map(w => w.id), S.decoSlots, S.quests && S.quests.list.map(q => [q.prog, q.claimed]), S.quests && S.quests.bonus, S.plots.length, S.upg, S.crops, S.wild, S.dishes, S.plots.filter(p => !p.seed).length, S.plots.filter(p => plotState(p, t) === "weed").length, S.plots.filter(p => plotState(p, t) === "ripe").length, S.plots.filter(p => plotState(p, t) === "dry").length]);
+    case "garden": return base + weeklySig() + JSON.stringify([sgPortalHTML(), sgKnown(), mailCount(), typeof tutoBusy === "function" && tutoBusy(), CLOUD.signedIn, fwActive(t).map(w => w.id), decoSig(), S.quests && S.quests.list.map(q => [q.prog, q.claimed]), S.quests && S.quests.bonus, S.plots.length, S.upg, S.crops, S.wild, S.dishes, S.plots.filter(p => !p.seed).length, S.plots.filter(p => plotState(p, t) === "weed").length, S.plots.filter(p => plotState(p, t) === "ripe").length, S.plots.filter(p => plotState(p, t) === "dry").length]);
     case "market": return base + JSON.stringify([S.seeds, S.crops, S.wild, S.dishes, S.recipes, S.upg, S.plots.length, S.hybrids]);
     case "kitchen": return base + JSON.stringify([S.recipes, S.crops, S.wild, S.dishes, S.cooking.map(c => c.r + (c.end <= t)), S.orders.map(o => o.id)]);
     case "lab": return base + JSON.stringify([S.crops, S.lab && (S.lab.a + S.lab.b + (S.lab.end <= t)), S.hybrids, S.discovered]);
@@ -1405,11 +1449,11 @@ function render(force) {
     if (oldGarden && freshGarden && freshGarden.querySelectorAll("[data-plot]").length === oldGarden.querySelectorAll("[data-plot]").length) {
       // Le jardin n'est jamais retiré de la page : sinon les animations (halo, goutte, étoile)
       // repartent de zéro. On remplace seulement ce qui l'entoure.
-      for (const sel of [".deco-row", ".mailbox", ".sg-portal"]) { const o = oldGarden.querySelector(sel), n = freshGarden.querySelector(sel); if (o && n) o.replaceWith(n); else if (n) oldGarden.appendChild(n); else if (o) o.remove(); }
+      for (const sel of [".deco-row", ".deco-add", ".mailbox", ".sg-portal"]) { const o = oldGarden.querySelector(sel), n = freshGarden.querySelector(sel); if (o && n) o.replaceWith(n); else if (n) oldGarden.appendChild(n); else if (o) o.remove(); }
       oldGarden.classList.toggle("editing", !!UI.editDeco);
       // Saison : on ne remplace les particules que si la saison a changé (sinon leur animation repartirait).
       if (oldGarden.dataset.season !== season()) { oldGarden.dataset.season = season(); oldGarden.querySelector(".season-fx")?.replaceWith(freshGarden.querySelector(".season-fx")); }
-      oldGarden.classList.toggle("decorated", !!UI.editDeco || S.decoSlots.some(Boolean));
+      oldGarden.classList.toggle("decorated", !!UI.editDeco || S.decos.length > 0);
       // On remonte jusqu'à la vue en remplaçant, à chaque niveau, tout sauf l'élément qui contient le jardin.
       let keep = oldGarden, fresh = freshGarden;
       while (keep.parentElement !== $("#view")) { swapAround(keep.parentElement, fresh.parentElement, keep, fresh); keep = keep.parentElement; fresh = fresh.parentElement; }

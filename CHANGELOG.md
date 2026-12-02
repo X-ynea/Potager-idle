@@ -195,6 +195,11 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.78
+- Décorations du jardin, nouveau système : plus d’emplacements fixes, on pose les décos où on veut en les faisant glisser (mode « Décorer »). Toucher une déco ouvre sa fiche : taille, retourner, remplacer ou retirer. Le bouton « ＋ Ajouter » montre combien on en a.
+- Nouvelle amélioration au Marché, « Coin déco » : 3 décos au départ, puis 4 (niv. 6), 5 (niv. 12), 6 (niv. 18), 8 (niv. 24) et 10 (niv. 30).
+- Les décos déjà posées gardent leur place. Les amis voient tes décos là où tu les as mises (docs/visites.sql à relancer).
+
 ### 4.0.77
 - Tous les onglets restent collés en haut quand on fait défiler : Plantes / Hybrides dans « Que planter ? », les onglets du Marché, Récoltes / Balades / Plats, Cuisine / Serre… Dans une fenêtre, ils restent sous le titre ; deux rangées d’onglets s’empilent.
 
