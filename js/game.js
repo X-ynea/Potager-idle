@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.75" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.76" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -555,13 +555,12 @@ const A = {
     if (tot) questProgress("sell", tot);
     if (tot) { const { x, y } = pos(ev); earn(tot, x, y); } commit();
   },
-  buyRecipe(r) { const d = RECIPES[r]; if (S.coins < d.price || S.recipes.includes(r) || d.lvl > S.level || missingHyb(r).length) return; S.coins -= d.price; S.recipes.push(r); toast(`Recette apprise : <b>${d.name}</b>. Direction la Cuisine !`); commit(); },
+  buyRecipe(r) { const d = RECIPES[r]; if (S.coins < d.price || S.recipes.includes(r) || d.lvl > S.level || missingHyb(r).length) return; S.coins -= d.price; S.recipes.push(r); commit(); },
   buyUpg(u) {
     S.upgBought017 = true; const step = UPG[u].steps[S.upg[u]]; if (!step || S.coins < step.cost || S.level < step.lvl) return; S.coins -= step.cost; S.upg[u]++; if (u === "guard") S.plots.forEach(p => { p.weed = false; });
     // Un objectif du jour devenu inutile (arroser, chasser les embêtements) : terminé et récompensé tout de suite.
     for (const q of (S.quests && S.quests.day === dayKey() ? S.quests.list : [])) { const t = QUEST_TYPES.find(x => x.id === q.type); if (q.claimed || !t?.skip?.()) continue;
-      q.prog = q.n; q.claimed = true; S.stats.quests = (S.stats.quests || 0) + 1; earn(q.coins, null, null, q.xp);
-      toast(`Objectif terminé : <b>${q.text}</b> · +${fmt(q.coins)} pièces, +${q.xp} XP`); }
+      q.prog = q.n; q.claimed = true; S.stats.quests = (S.stats.quests || 0) + 1; earn(q.coins, null, null, q.xp); }
     SFX.play("success"); commit(); },
   buyPlot() {
     const step = PLOT_STEPS[S.plots.length - 6]; if (!step || S.coins < step.cost || S.level < step.lvl) return;
@@ -1649,11 +1648,8 @@ function start() {
   if (!loaded) S.orders = [genOrder(), genOrder()];
   applyTheme();
   const t = now(), away = t - (S.last || t);
-  const before = S.plots.filter(p => plotState(p, t - away) === "ripe").length;
   tick(t);
-  const ready = S.plots.filter(p => plotState(p, t) === "ripe").length;
   if (away > 8 * 3600000 && loaded) S.stats.comeback = 1;
-  if (away > 120000 && loaded) toast(`Bon retour ! Absent ${dur(away)}${ready > before ? `, ${ready - before} plante${ready - before > 1 ? "s" : ""} ${ready - before > 1 ? "ont" : "a"} mûri` : ""}.`, 5000);
   if (S.hybRefundMsg) { const m = S.hybRefundMsg; delete S.hybRefundMsg; toast(`Recette${m.length > 1 ? "s" : ""} remboursée${m.length > 1 ? "s" : ""} : <b>${m.join(", ")}</b>. Découvre d’abord l’hybride à la Serre pour l’apprendre.`, 7000); save(); }
   CLOUD.sync(); // compte en ligne : récupère ou envoie la partie
   showGate(); // sans compte : écran de connexion

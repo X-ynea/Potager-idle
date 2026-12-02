@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.76
+- Encore moins de bandeaux : plus de « Recette apprise », plus de « Objectif terminé » quand l’Arroseur ou le Hérisson termine un objectif, plus de « Bon retour ! » à l’ouverture.
+
 ### 4.0.75
 - Moins de bandeaux :
   - Serre : les graines mystère d’un hybride découvert s’affichent dans la fenêtre du croisement (« +5 graines, dont 3 mystère ») au lieu d’un bandeau en plus.
