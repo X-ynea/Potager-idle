@@ -2331,3 +2331,5 @@ html { scrollbar-gutter: stable; }
 .deco-adjust .d-size .d-ico { width: 38px; height: 38px; font-size: 1.15rem; border-radius: 12px; }
 .deco-adjust .d-size .d-ico svg { width: 19px; height: 19px; }
 .deco-adjust .d-size { flex-wrap: nowrap; }
+/* Réglage d'une déco : boutons sur deux colonnes (taille, devant/derrière, retourner/retirer) */
+.deco-adjust .d-size { display: grid; grid-template-columns: repeat(2, 38px); gap: 6px; }
