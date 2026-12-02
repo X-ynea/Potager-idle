@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.82" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.83" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -724,10 +724,15 @@ const A = {
   async checkUpdate() {
     const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
     if (!reg) { toast("Mises à jour automatiques indisponibles ici. Recharge la page."); return; }
-    toast("Recherche d’une mise à jour…");
+    // On compare directement avec la version en ligne (sw.js lu sans cache) : plus fiable que reg.update() seul.
+    const mine = +((document.querySelector('link[rel="stylesheet"][href*="?v="]')?.getAttribute("href") || "").match(/\?v=(\d+)/)?.[1] || 0);
+    let online = 0;
+    try { online = +((await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text()).match(/potager-v(\d+)/)?.[1] || 0); } catch (e) {}
     try { await reg.update(); } catch (e) {}
-    if (reg.installing || reg.waiting) toast("Nouvelle version trouvée, le jeu va redémarrer.");
-    else { toast(`Tu as la dernière version (${APP_VERSION}).`); }
+    if (reg.installing || reg.waiting || (online && mine && online > mine)) {
+      toast("Nouvelle version trouvée, le jeu va redémarrer.");
+      setTimeout(() => { save(); location.reload(); }, 2500); // au cas où le nouveau service worker tarde à prendre la main
+    } else toast(`Tu as la dernière version (${APP_VERSION}).`);
   },
   sel(arg) {
     const i = arg.indexOf(":"), ctx = arg.slice(0, i); UI.sel[ctx] = arg.slice(i + 1); render(true);

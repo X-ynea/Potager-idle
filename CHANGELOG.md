@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.83
+- « Rechercher une mise à jour » : plus de bandeau « Recherche… », directement le résultat. La vérification compare avec la version en ligne, et recharge le jeu si une nouvelle version est trouvée.
+
 ### 4.0.82
 - Décorer : toucher une déco ne fait plus défiler la page. Sur ordinateur, le panneau ne la fait jamais défiler ; sur téléphone, seulement à l’ouverture et si le jardin est caché sous le panneau.
 
