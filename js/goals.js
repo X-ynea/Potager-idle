@@ -124,7 +124,7 @@ function hybridSeeds(n) { // graines d'hybrides ; celles d'un hybride inconnu so
 function releaseMysterySeeds(h) {
   const q = S.hybSeeds?.[h]; if (!q) return;
   S.seeds[h] = cnt(S.seeds, h) + q; delete S.hybSeeds[h];
-  setTimeout(() => toast(`🎁 Tes ${q} graine${q > 1 ? "s" : ""} mystère ${q > 1 ? "étaient" : "était"} des graines de <b>${PLANTS[h].name}</b> !`, 5000), 1500);
+  return q; // affiché dans la fenêtre du croisement (plus de bandeau en plus)
 }
 const mysteryCount = () => Object.values(S.hybSeeds || {}).reduce((a, b) => a + b, 0);
 // Ce que rapporte chaque récompense (pour l'affichage) ; xp en fonction du niveau.

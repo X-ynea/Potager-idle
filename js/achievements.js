@@ -163,14 +163,24 @@ function checkAch() {
   if (ACH_QUEUE.length) showAchToasts();
 }
 const ACH_QUEUE = [];
+// Pas de bandeau de succès par-dessus une fenêtre de récompenses (niveau, cadeau du jour, bilan, croisement) :
+// ils attendent qu'elle soit fermée, puis arrivent un par un.
+const achBlocked = () => LEVEL_QUEUE.length > 0 || !!document.querySelector("#modal:not([hidden]) .levelup, #modal:not([hidden]) .reveal");
+let ACH_SHOWING = false;
 function showAchToasts() {
-  while (ACH_QUEUE.length) {
+  if (ACH_SHOWING || !ACH_QUEUE.length) return;
+  if (achBlocked()) { setTimeout(showAchToasts, 800); return; }
+  ACH_SHOWING = true;
+  const next = () => {
+    if (!ACH_QUEUE.length || achBlocked()) { ACH_SHOWING = false; if (ACH_QUEUE.length) setTimeout(showAchToasts, 800); return; }
     const { a, lv, t } = ACH_QUEUE.shift();
     const name = a.name + (a.tiers.length > 1 ? " " + ROMAN[lv] : "");
     const rew = [t.c ? `+${fmt(t.c)} pièces` : "", t.x ? `+${t.x} XP` : "", t.title ? `titre « ${t.title} »` : "", t.bonus ? BONUS_TEXT[t.bonus] : "", t.deco && !DECO_PENDING.has(t.deco) ? `déco « ${DECOS[t.deco]} »` : ""].filter(Boolean).join(" · ");
     toast(`<button class="ach-toast" data-act="achGo" data-arg="${a.id}" aria-label="Voir le succès ${name}">${TROPHY}<span><b>Succès : ${name}</b><br>${rew}</span></button>`, 5500);
     buzz([10, 40, 10]); SFX.play("success");
-  }
+    setTimeout(next, 900);
+  };
+  next();
 }
 const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 13h4l-.5 4h-3z" fill="currentColor"/><rect x="7.5" y="17" width="9" height="3" rx="1" fill="currentColor"/></svg>`;
 

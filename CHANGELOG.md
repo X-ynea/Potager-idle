@@ -195,6 +195,12 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.75
+- Moins de bandeaux :
+  - Serre : les graines mystère d’un hybride découvert s’affichent dans la fenêtre du croisement (« +5 graines, dont 3 mystère ») au lieu d’un bandeau en plus.
+  - Succès : leurs bandeaux attendent que la fenêtre de niveau, du cadeau du jour, du bilan ou du croisement soit fermée, puis arrivent un par un.
+  - Jardin commun : une livraison affiche juste « Commande commune livrée » (le détail est dans les nouvelles), et un seul bandeau quand c’est toi qui livres.
+
 ### 4.0.74
 - Objectif entre amis : le petit trait sur la barre devient un vrai palier à 50 % (4 graines de saison et de l’XP), en plus de l’objectif atteint et de la récompense de ta part. La carte indique « palier x/2 ».
 

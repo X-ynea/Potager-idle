@@ -48,8 +48,9 @@ async function claimSG() {
     if (r.wild && WILD[r.wild]) S.wild[r.wild] = cnt(S.wild, r.wild) + 1;
     if (r.deco && DECOS[r.deco]) S.goalDecos = [...new Set([...(S.goalDecos || []), r.deco])];
     S.stats.sgOrders = (S.stats.sgOrders || 0) + 1;
-    toast(`🧺 Commande livrée au jardin « ${esc(r.garden || "commun")} » : ${coin}${fmt(+r.coins || 0)} · +${+r.xp || 0} XP${r.wild && WILD[r.wild] ? ` · 1 ${WILD[r.wild].name.toLowerCase()}` : ""}${r.deco ? ` · déco ${DECOS[r.deco]} !` : ""}`, 5000);
   }
+  // Le détail est dans les nouvelles : un seul petit bandeau (et rien si c'est moi qui viens de livrer).
+  if (Date.now() - (SG.deliveredAt || 0) > 15000) toast(`🧺 Commande commune livrée`);
   SFX.play("success"); save();
 }
 // Nouvelles (quelqu'un a rejoint ton jardin, tu as été retiré, le jardin a été supprimé) : rangées dans la boîte aux lettres,
@@ -353,7 +354,7 @@ const SG_ACTS = {
     const growing = b !== "1" && o.bonus ? sgG().plots.some(p => p?.seed && o.bonus[p.seed] && sgPlot(p).st !== "ripe") : false;
     if (growing && !ok) { SG.confirm = "deliver:" + i; render(true); return; }
     SG.confirm = null;
-    sgCall("sg_deliver", { idx: +i, with_bonus: b === "1" }, n => { SFX.play("success"); toast(`🧺 Commande livrée ! ${+n ? `${n} jardinier${n > 1 ? "s" : ""} récompensé${n > 1 ? "s" : ""}.` : "Personne n’avait planté assez de graines cette fois."}`); }); },
+    sgCall("sg_deliver", { idx: +i, with_bonus: b === "1" }, n => { SG.deliveredAt = Date.now(); SFX.play("success"); toast("🧺 Commande commune livrée"); }); },
   sgInviteOpen() { SG.invite = true; if (typeof loadFriends === "function") loadFriends(); render(true); },
   sgInvite(id) { sgCall("sg_invite", { target: id }, () => { SFX.play("click"); toast("Invitation envoyée 🌱"); }); },
   sgUninvite(id) { sgCall("sg_uninvite", { target: id }); },

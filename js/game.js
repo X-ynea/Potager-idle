@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.74" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.75" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -603,7 +603,7 @@ const A = {
     const h = HYBRID_BY_PAIR[pairKey(L.a, L.b)];
     if (h) {
       S.seeds[h] = cnt(S.seeds, h) + 2;
-      if (!S.hybrids.includes(h)) { S.hybrids.push(h); addXp(25); openReveal(h, true); releaseMysterySeeds(h); }
+      if (!S.hybrids.includes(h)) { S.hybrids.push(h); addXp(25); const myst = releaseMysterySeeds(h) || 0; openReveal(h, true, myst); }
       else { addXp(6); openReveal(h, false); }
     } else if (L.a === L.b) {
       S.seeds[L.a] = cnt(S.seeds, L.a) + 1; addXp(1); S.stats.selfCross = (S.stats.selfCross || 0) + 1;
@@ -1544,7 +1544,7 @@ function openPlantInfo(k) {
     ${SHEET_X}</div>`;
   $("#modal").innerHTML = modalView(); openModal();
 }
-function openReveal(h, isNew) {
+function openReveal(h, isNew, mystery = 0) {
   const d = PLANTS[h];
   const [pa, pb] = d.parents;
   const uses = RORDER.filter(r => RECIPES[r].need[h]).map(r => RECIPES[r].name);
@@ -1555,7 +1555,7 @@ function openReveal(h, isNew) {
     <div class="rv-cross"><span>${cropArt(pa)}${PLANTS[pa].name}</span><b>+</b><span>${cropArt(pb)}${PLANTS[pb].name}</span></div>
     <p class="rv-desc">«&nbsp;${d.desc}&nbsp;»</p>
     <div class="rv-rewards">
-      <div class="rv-reward"><div class="lv-art">${seedArt(h)}</div><b class="num">+2</b><span>graines</span></div>
+      <div class="rv-reward"><div class="lv-art">${seedArt(h)}</div><b class="num">+${2 + mystery}</b><span>graines${mystery ? ` (dont ${mystery} mystère)` : ""}</span></div>
       <div class="rv-reward"><div class="lv-art"><img src="assets/img/interface/xp-leaf.webp" alt=""></div><b class="num">+${isNew ? 25 : 6}</b><span>XP</span></div>
       ${isNew ? `<div class="rv-reward"><div class="lv-art rv-shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" fill="currentColor"/><path d="M5 13v7h14v-7" stroke="currentColor" stroke-width="2" fill="none"/></svg></div><b>Marché</b><span>graines en vente</span></div>` : ""}
     </div>
@@ -1578,6 +1578,7 @@ function closeModal(fromBack) {
   if (!fromBack && history.state && history.state.modal) history.back();
   if (LEVEL_QUEUE.length) setTimeout(showLevelUp, 250);
   else setTimeout(showDaily, 400);
+  if (typeof ACH_QUEUE !== "undefined" && ACH_QUEUE.length) setTimeout(showAchToasts, 700); // succès mis en attente pendant la fenêtre
 }
 addEventListener("popstate", () => closeModal(true));
 function toast(html, ms = 3500) {
