@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.92
+- Les plantes qu’on ne peut acheter qu’à leur saison ont un anneau de la couleur de leur saison autour de l’icône (même hors saison), pour les repérer d’un coup d’œil.
+
 ### 4.0.91
 - Herbier, Marché et inventaire : l’icône de saison s’affiche sur toutes les plantes, en couleur pour la saison en cours et en grisé pour les autres.
 

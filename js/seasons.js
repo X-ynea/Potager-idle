@@ -73,8 +73,11 @@ const SEASON_ICON = {
 const seasonIcon = (s, cls = "") => `<span class="sz-ico sz-${s} ${cls}" title="Saison : ${SEASONS[s].name.toLowerCase()}">${SEASON_ICON[s]}</span>`;
 // Petite icône posée sur la vignette d'une plante de saison (herbier, graines, marché…).
 // En couleur pour la saison en cours, en grisé pour les autres saisons (4.0.91).
-const seasonBadge = k => !PLANTS[k]?.season ? "" : inSeason(k) ? seasonIcon(PLANTS[k].season, "sz-badge")
-  : seasonIcon(PLANTS[k].season, "sz-badge off").replace(/title="([^"]*)"/, 'title="$1 (pas en ce moment)"');
+// Plantes qu'on ne trouve qu'à leur saison (« only ») : un anneau de la couleur de la saison autour de l'icône.
+const seasonBadge = k => { const d = PLANTS[k]; if (!d?.season) return "";
+  const cls = "sz-badge" + (inSeason(k) ? "" : " off") + (d.only ? " only" : "");
+  const note = d.only ? " · seulement à sa saison" : "", off = inSeason(k) ? "" : " (pas en ce moment)";
+  return seasonIcon(d.season, cls).replace(/title="([^"]*)"/, `title="$1${off}${note}"`); };
 
 /* Ce qui bloque un bac : même mécanique, élément différent selon la saison. */
 const PEST_SVG = {
