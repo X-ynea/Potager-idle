@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.78" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.79" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -647,23 +647,25 @@ const A = {
   // Toucher le tri actif le retire : retour à l’ordre de base.
   setSort(arg) { const [c, m] = arg.split(":"); const cur = (S.settings.sort || {})[c]; S.settings.sort = { ...(S.settings.sort || {}), [c]: cur === m ? "none" : m }; commit(); },
   hideInstall() { S.settings.hideInstall = true; commit(); toast("D’accord ! Tu pourras toujours l’installer depuis les réglages."); },
-  toggleDecoEdit() { UI.editDeco = !UI.editDeco; render(true); },
+  // « Décorer » ouvre directement le panneau des décos (glisser-déposer) ; « Terminé » le ferme.
+  toggleDecoEdit() { UI.editDeco = !UI.editDeco; if (UI.editDeco) A.decoAdd(); else if (modalView === viewDecoAdd || $("#modal [data-deco-sheet]")) closeModal(); render(true); },
   // Toucher une déco posée (en mode Décorer) : sa fiche (taille, sens, remplacer, retirer).
   decoPick(i) { if (!S.decos[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); },
   // Ajouter une déco : la liste de celles qu'on a.
-  decoAdd() { modalView = () => viewDecoAdd(); $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); },
+  decoAdd() { UI.editDeco = true; modalView = viewDecoAdd; $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); render(true); },
   // Depuis l'inventaire : déjà posée → sa fiche ; sinon on la pose au milieu du jardin.
   decoSlots(d) { const i = S.decos.findIndex(o => o.d === d); if (i >= 0) { UI.editDeco = true; render(true); return A.decoPick(i); } A.decoPlace("new:" + d); },
-  decoPlace(arg) {
+  decoPlace(arg, ev, pos) {
     // arg = "new:déco" (ajouter) ou "index:déco" (remplacer) ou "index:" (retirer)
     const [i, d] = arg.split(":");
-    if (i === "new") {
+    if (i === "new" || i === "at") {
       if (!d || S.decos.some(o => o.d === d)) return;
       if (S.decos.length >= decoMax()) { toast(`Ton jardin a déjà ${decoMax()} décorations. Agrandis la place au Marché (Bonus) !`); return; }
-      const [x, y] = decoFreeSpot(); S.decos.push({ d, x, y, s: 0, f: false }); UI.editDeco = true; closeModal();
-    } else if (!d) { S.decos.splice(+i, 1); closeModal(); }
-    else { const o = S.decos[+i]; if (!o || S.decos.some(x => x.d === d)) return; o.d = d; o.s = 0; o.f = false; closeModal(); }
+      const [x, y] = i === "at" && pos ? pos : decoFreeSpot(); S.decos.push({ d, x, y, s: 0, f: false }); UI.editDeco = true;
+    } else if (!d) S.decos.splice(+i, 1);
+    else { const o = S.decos[+i]; if (!o || S.decos.some(x => x.d === d)) return; o.d = d; o.s = 0; o.f = false; }
     decoSync(); SFX.play("plant"); commit();
+    A.decoAdd(); // on revient au panneau des décos (il reste ouvert pendant qu'on décore)
   },
   claimQuest(i, ev) {
     const q = dailyQuests().list[+i]; if (!q || q.claimed || q.prog < q.n) return;
@@ -964,7 +966,7 @@ function views_garden() {
     <div class="garden${UI.editDeco ? " editing" : ""}${UI.editDeco || S.decos.length ? " decorated" : ""}" data-season="${season()}">${seasonFxHTML(season())}
       <div class="plots">
       ${S.plots.map((p, i) => `<button class="plot" data-act="plot" data-arg="${i}" data-plot="${i}"></button>`).join("")}
-    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div>${decoAddHTML()}</div>
+    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div></div>
   </section></div>
   <div class="col col-side${qLate ? " q-late" : ""}">${questsHTML()}${weeklyHTML()}</div>
   <section class="panel inv-panel">
@@ -1008,12 +1010,6 @@ function decoRowHTML(list = S.decos, edit = UI.editDeco, tag = "button") {
   if (!edit && !list.length) return "";
   return `<div class="deco-row free">${list.map((o, i) => `<${tag} class="deco-free" ${tag === "button" ? `data-deco="${i}" aria-label="${DECOS[o.d]}"` : ""} style="${decoPos(o)};${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt="${tag === "button" ? "" : DECOS[o.d]}" draggable="false"></${tag}>`).join("")}</div>`;
 }
-// Mode Décorer : un bouton pour ajouter, avec le compte.
-function decoAddHTML() {
-  if (!UI.editDeco) return "";
-  const n = S.decos.length, max = decoMax();
-  return `<button class="deco-add" data-act="decoAdd"${n >= max ? " disabled" : ""}>＋ Ajouter <span class="num">${n}/${max}</span></button>`;
-}
 function decoRefresh(i) {
   const o = S.decos[i], g = document.querySelector(`.garden .deco-free[data-deco="${i}"]`);
   if (g && o) g.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);
@@ -1032,21 +1028,58 @@ const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER]
 function viewDecoPick(i) {
   const o = S.decos[i]; if (!o) return "";
   return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Décoration" data-deco-sheet>
-    <div class="sheet-head"><h2>${DECOS[o.d]}</h2>${SHEET_X}</div>
+    <div class="sheet-head"><h2>${DECOS[o.d]}</h2><button class="btn sm" data-act="decoAdd">✓ OK</button></div>
     ${decoAdjustHTML(i)}
     <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">Pour la déplacer, fais-la glisser dans le jardin. Ou remplace-la :</p>
     ${decoGrid(i, o.d)}
     <div class="d-acts"><button class="btn ghost" data-act="decoPlace" data-arg="${i}:">Retirer du jardin</button></div>
   </div>`;
 }
-// Ajouter une déco.
+// Panneau des décos (mode Décorer) : glisser une déco dans le jardin (ou la toucher pour la poser sur une place libre) ;
+// celles déjà posées ouvrent leur fiche.
 function viewDecoAdd() {
-  const n = S.decos.length, max = decoMax();
-  return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Ajouter une décoration" data-deco-sheet>
-    <div class="sheet-head"><div><h2>Ajouter une déco</h2><span class="small muted num">${n} / ${max} dans le jardin</span></div>${SHEET_X}</div>
-    ${n >= max ? `<p class="small" style="margin:0">Ton jardin est plein. Retire une déco, ou agrandis la place au Marché (Bonus › Coin déco).</p>` : `<p class="small muted" style="margin:0">Elle arrive au milieu du jardin : fais-la ensuite glisser où tu veux.</p>`}
-    ${n >= max ? "" : decoGrid("new")}
+  const n = S.decos.length, max = decoMax(), full = n >= max;
+  return `<div class="sheet deco-sheet" role="dialog" aria-modal="false" aria-label="Décorer le jardin" data-deco-sheet>
+    <div class="sheet-head"><div><h2>Décorer</h2><span class="small muted num">${n} / ${max} dans le jardin</span></div><button class="btn sm" data-act="toggleDecoEdit">✓ Terminé</button></div>
+    <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">${full ? "Ton jardin est plein : retire une déco, ou agrandis la place au Marché (Bonus › Coin déco)." : "Fais glisser une déco dans le jardin, ou touche-la pour la poser. Dans le jardin, fais glisser une déco pour la déplacer, touche-la pour la régler."}</p>
+    <div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), at = S.decos.findIndex(o => o.d === d);
+      return at >= 0 ? `<button class="deco-card placed" data-act="decoPick" data-arg="${at}"><img src="assets/img/decos/deco-${d}.webp" alt=""><b>${DECOS[d]}</b><span>Dans le jardin</span></button>`
+        : ok ? `<button class="deco-card${full ? " full" : " drag"}" data-new="${d}"${full ? " disabled" : ""}><img src="assets/img/decos/deco-${d}.webp" alt="" draggable="false"><b>${DECOS[d]}</b><span></span></button>`
+        : `<button class="deco-card locked" disabled><img src="assets/img/decos/deco-${d}.webp" alt=""><b>???</b><span>${src ? `Succès « ${src.ach.name}${src.ach.tiers.length > 1 ? " " + ROMAN[src.i + 1] : ""} »` : GOAL_DECO_SRC(d)}</span></button>`; }).join("")}</div>
   </div>`;
+}
+/* Depuis le panneau : glisser une déco vers le jardin (souris ou doigt), ou la toucher pour la poser sur une place libre. */
+{ let nd = null;
+  addEventListener("pointerdown", ev => {
+    const c = ev.target.closest?.("#modal .deco-card.drag[data-new]"); if (!c) return;
+    nd = { d: c.dataset.new, sx: ev.clientX, sy: ev.clientY, ghost: null, touch: ev.pointerType === "touch", c };
+  });
+  addEventListener("pointermove", ev => {
+    if (!nd) return;
+    const dx = ev.clientX - nd.sx, dy = ev.clientY - nd.sy;
+    if (!nd.ghost) {
+      if (Math.hypot(dx, dy) < 8) return;
+      // Au doigt, un geste surtout vertical vers le bas fait défiler la liste ; vers le haut (le jardin), on attrape la déco.
+      if (nd.touch && !(dy < -8 && Math.abs(dy) > Math.abs(dx) * .6)) { nd = null; return; }
+      const gw = document.querySelector(".garden")?.getBoundingClientRect().width || 300;
+      nd.ghost = document.createElement("div"); nd.ghost.className = "deco-ghost"; nd.ghost.style.width = (gw * .16) + "px";
+      nd.ghost.innerHTML = `<img src="assets/img/decos/deco-${nd.d}.webp" alt="">`; document.body.appendChild(nd.ghost);
+    }
+    ev.preventDefault();
+    nd.ghost.style.left = ev.clientX + "px"; nd.ghost.style.top = ev.clientY + "px";
+    const g = document.querySelector(".garden")?.getBoundingClientRect();
+    nd.ghost.classList.toggle("ok", !!g && ev.clientX > g.left && ev.clientX < g.right && ev.clientY > g.top && ev.clientY < g.bottom + 20);
+  }, { passive: false });
+  const end = ev => {
+    if (!nd) return; const { d, ghost } = nd; nd = null;
+    if (!ghost) { if (ev.type === "pointerup") A.decoPlace("new:" + d); return; } // simple toucher : place libre
+    ghost.remove();
+    const g = document.querySelector(".garden")?.getBoundingClientRect();
+    if (!g || ev.clientX < g.left || ev.clientX > g.right || ev.clientY < g.top || ev.clientY > g.bottom + 20) return;
+    const gw = g.width * .16 * 18.5 / 16; // hauteur d'une déco : on la pose les pieds un peu sous le pointeur
+    A.decoPlace("at:" + d, null, [+Math.max(0, Math.min(100, (ev.clientX - g.left) / g.width * 100)).toFixed(1), +Math.max(12, Math.min(102, (ev.clientY + gw * .35 - g.top) / g.height * 100)).toFixed(1)]);
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 /* Glisser une déco (mode Décorer). Un appui sans glisser ouvre sa fiche.
    Pendant le glissé, la signature du jardin ne change pas (sinon il serait redessiné sous le doigt). */

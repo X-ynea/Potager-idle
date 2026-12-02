@@ -2305,3 +2305,12 @@ html { scrollbar-gutter: stable; }
 .garden-zone > .deco-add:disabled { background: var(--line); color: var(--muted); }
 .garden-zone:has(> .garden > .sg-portal) > .deco-add { top: calc(var(--pt) - 40px); }
 .deco-adjust .d-size { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* Mode Décorer : le panneau des décos laisse le jardin utilisable (glisser-déposer) */
+#modal:has(.deco-sheet) { pointer-events: none; background: transparent; }
+#modal:has(.deco-sheet) .sheet { pointer-events: auto; }
+.deco-card.drag { cursor: grab; touch-action: pan-y; }
+.deco-card.placed { opacity: .7; }
+.deco-card.placed span { color: var(--leaf-deep); font-weight: 800; }
+.deco-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -80%) scale(1.05); opacity: .75; transition: opacity .1s; }
+.deco-ghost.ok { opacity: 1; }
+.deco-ghost img { width: 100%; filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
