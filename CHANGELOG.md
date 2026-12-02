@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.84
+- Décos : tailles beaucoup plus libres, de 28 % de la taille normale jusqu’à 4 fois plus grande (au lieu de ±36 %).
+
 ### 4.0.83
 - « Rechercher une mise à jour » : plus de bandeau « Recherche… », directement le résultat. La vérification compare avec la version en ligne, et recharge le jeu si une nouvelle version est trouvée.
 

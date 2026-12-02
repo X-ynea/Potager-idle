@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.83" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.84" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -639,7 +639,7 @@ const A = {
   decoNudge(arg) {
     const [i, dir] = arg.split(":"), o = S.decos[+i]; if (!o) return;
     if (dir === "reset") o.s = 0;
-    else o.s = Math.max(-DECO_SMAX, Math.min(DECO_SMAX, (o.s || 0) + (dir === "bigger" ? 1 : -1)));
+    else o.s = Math.max(-DECO_SMIN, Math.min(DECO_SMAX, (o.s || 0) + (dir === "bigger" ? 1 : -1)));
     SFX.play("click"); save(); decoRefresh(+i);
   },
   openSeason() { tutoFlag("season_opened"); modalView = () => viewSeason(false); $("#modal").innerHTML = modalView(); openModal(); },
@@ -1002,7 +1002,8 @@ function watchNotifs(t) {
    S.decos = [{ d, x, y, s, f }] : x, y = bas-milieu de la déco, en % du jardin ; s = taille (pas de 12 %) ; f = retournée.
    Le nombre de décos est limité (3 au départ), à agrandir au Marché (amélioration « Coin déco »). */
 const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="currentColor"/><path d="M14.5 6.5l3 3" stroke="var(--panel)" stroke-width="1.4"/></svg>`;
-const DECO_SMAX = 3, DECO_SSTEP = .12;
+// Taille : pas de 12 % ; de 28 % (−6 pas) à 4 fois la taille normale (+25 pas).
+const DECO_SMIN = 6, DECO_SMAX = 25, DECO_SSTEP = .12;
 const decoMax = () => UPG.decoCap.values[S.upg.decoCap || 0];
 // Les anciens emplacements restent remplis (3 premières décos) pour les amis qui ont une ancienne version.
 const decoSync = () => { S.decoSlots = [0, 1, 2].map(k => S.decos[k]?.d || null); };
@@ -1035,7 +1036,7 @@ function decoRefresh(i) {
 function decoAdjustHTML(i) {
   const o = S.decos[i];
   return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt=""></span></div>
-    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMAX ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button></div></div>`;
+    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMIN ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button></div></div>`;
 }
 const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), placed = S.decos.some(o => o.d === d);
   return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok && !placed ? `data-act="decoPlace" data-arg="${act}:${d}"` : "disabled"}>
