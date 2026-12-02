@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.90
+- Jardin commun : les graines à planter sont rangées par ordre alphabétique.
+
 ### 4.0.89
 - Décorer : le compte des décos (« 5/5 ») revient à côté de « Terminé », en rouge quand le jardin est plein ; le toucher rouvre le panneau des décos.
 

@@ -244,7 +244,8 @@ function viewSG(embed) {
   if (!g) return `<div class="sheet tall visit-sheet sg-sheet" role="dialog" aria-modal="true" aria-label="Jardin commun"><div class="sheet-head"><h2>Jardin commun</h2>${SHEET_X}</div>
     <p class="small muted" style="margin:0">${SG.error ? esc(SG.error) : "Tu ne fais plus partie de ce jardin."}</p></div>`;
   const me = sgMe(), members = SG.data.members || [], owner = me?.owner, planted = me?.planted || 0, leftSeeds = Math.max(0, SG_PLANTS_DAY - planted);
-  const allowed = (SG.data.allowed || []).filter(k => PLANTS[k]);
+  // Graines à planter : par ordre alphabétique.
+  const allowed = (SG.data.allowed || []).filter(k => PLANTS[k]).sort((a, b) => PLANTS[a].name.localeCompare(PLANTS[b].name, "fr"));
   const basket = Object.entries(g.basket || {}).filter(([k, q]) => PLANTS[k] && +q > 0);
   const picker = SG.pick != null ? `<div class="sg-pick"><div class="row spread"><b>Planter dans le bac ${SG.pick + 1}</b><button class="btn ghost sm" data-act="sgPick" data-arg="">Annuler</button></div>
       <p class="small muted" style="margin:0">${leftSeeds ? `Encore ${leftSeeds} graine${leftSeeds > 1 ? "s" : ""} gratuite${leftSeeds > 1 ? "s" : ""} aujourd’hui` : "Plus de graine aujourd’hui, reviens demain !"}</p>
