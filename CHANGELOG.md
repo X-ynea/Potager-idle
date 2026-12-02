@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.82
+- Décorer : toucher une déco ne fait plus défiler la page. Sur ordinateur, le panneau ne la fait jamais défiler ; sur téléphone, seulement à l’ouverture et si le jardin est caché sous le panneau.
+
 ### 4.0.81
 - Réglage d’une déco : boutons en icônes seules (− plus petite, ＋ plus grande, ⇋ retourner), sans cadre pointillé sur l’aperçu.
 

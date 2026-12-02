@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.81" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.82" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -650,9 +650,9 @@ const A = {
   // « Décorer » ouvre directement le panneau des décos (glisser-déposer) ; « Terminé » le ferme.
   toggleDecoEdit() { UI.editDeco = !UI.editDeco; if (UI.editDeco) A.decoAdd(); else if (modalView === viewDecoAdd || $("#modal [data-deco-sheet]")) closeModal(); render(true); },
   // Toucher une déco posée (en mode Décorer) : sa fiche (taille, sens, remplacer, retirer).
-  decoPick(i) { if (!S.decos[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); },
+  decoPick(i) { if (!S.decos[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal(); }, // le jardin est déjà sous les yeux : pas de défilement
   // Ajouter une déco : la liste de celles qu'on a.
-  decoAdd() { UI.editDeco = true; modalView = viewDecoAdd; $("#modal").innerHTML = modalView(); openModal(); $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" }); render(true); },
+  decoAdd() { UI.editDeco = true; modalView = viewDecoAdd; $("#modal").innerHTML = modalView(); openModal(); decoShowGarden(); render(true); },
   // Depuis l'inventaire : déjà posée → sa fiche ; sinon on la pose au milieu du jardin.
   decoSlots(d) { const i = S.decos.findIndex(o => o.d === d); if (i >= 0) { UI.editDeco = true; render(true); return A.decoPick(i); } A.decoPlace("new:" + d); },
   decoPlace(arg, ev, pos) {
@@ -1007,6 +1007,12 @@ const DECO_BOX = {"bench":[0.028,0.287,0.969,0.969],"birdbath":[0.066,0.031,0.93
 const decoBoxStyle = o => { const [l, t, r, b] = DECO_BOX[o.d] || [0, 0, 1, 1], L = o.f ? 1 - r : l;
   return `--l:${L};--t:${t};--w:${(r - l).toFixed(3)};--h:${(b - t).toFixed(3)}`; };
 const decoStyle = (d, o = {}) => `--ds:${((DECO_SCALE[d] || 1) * (1 + (o.s || 0) * DECO_SSTEP)).toFixed(3)};--fx:${o.f ? -1 : 1}`;
+// Sur téléphone, le panneau des décos couvre le bas de l'écran : on remonte le jardin s'il est caché dessous (jamais sur ordinateur).
+function decoShowGarden() {
+  if (matchMedia("(min-width: 1000px)").matches) return; const g = $(".garden"); if (!g) return; // panneau sur le côté dès 1000 px
+  const r = g.getBoundingClientRect(), top = document.querySelector(".top")?.offsetHeight || 0, sheet = $("#modal .sheet")?.getBoundingClientRect().top || innerHeight;
+  if (r.top < top || r.bottom > sheet) g.scrollIntoView({ block: "start", behavior: "smooth" });
+}
 // Une place pour une nouvelle déco : sur le pourtour du jardin, la plus loin des décos déjà posées.
 const DECO_SPOTS = [[6, 30], [94, 30], [6, 65], [94, 65], [6, 99], [94, 99], [30, 100], [70, 100], [50, 100], [30, 22], [70, 22], [50, 22]];
 const decoFreeSpot = () => DECO_SPOTS.map(p => [p, Math.min(999, ...S.decos.map(o => Math.hypot(o.x - p[0], (o.y - p[1]) * .7)))]).sort((a, b) => b[1] - a[1])[0][0];
