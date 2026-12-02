@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.74
+- Objectif entre amis : le petit trait sur la barre devient un vrai palier à 50 % (4 graines de saison et de l’XP), en plus de l’objectif atteint et de la récompense de ta part. La carte indique « palier x/2 ».
+
 ### 4.0.73
 - Balade en forêt : le chemin défile environ 20 % plus vite, et les buissons arrivent un peu plus souvent.
 

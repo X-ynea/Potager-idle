@@ -129,6 +129,8 @@ function releaseMysterySeeds(h) {
 const mysteryCount = () => Object.values(S.hybSeeds || {}).reduce((a, b) => a + b, 0);
 // Ce que rapporte chaque récompense (pour l'affichage) ; xp en fonction du niveau.
 const goalRewards = {
+  // Entre amis : un palier à mi-chemin (4.0.74), puis l'objectif atteint.
+  fHalf: () => ({ seeds: 4, xp: 15 + S.level }),
   f: sz => goalDecoDone("f", sz) ? { seeds: 6, xp: 20 + S.level * 2 } : { deco: goalDecoKey("f", sz), xp: 60 + S.level * 5 },
   g: (i, sz) => i < 2 ? { hyb: i ? 4 : 2, xp: (i ? 40 : 20) + S.level * 2 } : goalDecoDone("g", sz) ? { hyb: 6, xp: 60 + S.level * 3 } : { deco: goalDecoKey("g", sz), xp: 100 + S.level * 6 },
 };
@@ -139,8 +141,8 @@ const partDone = which => (+weekly()[which] || 0) >= goalPart(which);
 const partReady = which => partDone(which) && !weekly()[partKey(which)];
 const partBar = (which, big) => { const cap = goalPart(which), mine = Math.min(+weekly()[which] || 0, cap), got = weekly()[partKey(which)];
   return `<div class="wk-part${got ? " got" : ""}"><span class="wk-part-l">Ta part</span><div class="pbar wk-part-bar${big ? " big" : ""}"><i style="width:${(mine / cap * 100).toFixed(1)}%"></i></div><span class="num">${got ? "✓" : `${fmt(mine)} / ${fmt(cap)}`}</span>${mine >= cap ? `<span class="wk-part-star" title="Ta part est complète">★</span>` : ""}</div>`; };
-// Objectif entre amis : un repère sur la barre à la hauteur d'une part (ce que chacun peut apporter).
-const partTick = (target, total) => { const c = goalPart("f"); return c < target ? `<span class="wk-tick part${total >= c ? " on" : ""}" style="left:${(c / target * 100).toFixed(1)}%" title="Une part : ${fmt(c)}"></span>` : ""; };
+// Objectif entre amis : le repère du palier à mi-chemin (50 %).
+const partTick = (target, total) => `<span class="wk-tick${total >= target * .5 ? " on" : ""}" style="left:50%" title="Palier 50 %"></span>`;
 const rewardText = r => r.none ? "Récompense déjà reçue cette semaine" : [r.deco ? `Déco « ${GOAL_DECOS[r.deco]} »` : "", r.seeds ? `${r.seeds} graines de saison` : "", r.hyb ? `${r.hyb} graines d’hybrides` : "", `+${r.xp} XP`].filter(Boolean).join(" · ");
 
 /* ---------- Écran d'accueil ---------- */
@@ -157,14 +159,14 @@ function goalCard(which) {
   const kind = goalKind(which), K = GOAL_KINDS[kind], target = goalTarget(which), total = Math.min(goalTotal(which), target), W = weekly();
   const pct = total / target * 100, done = goalDone(which);
   const locked = !goalJoined(which);
-  const ready = (!locked && (which === "f" ? !W.cf && total >= target : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p))) || partReady(which);
+  const ready = (!locked && (which === "f" ? (!W.ch && total >= target * .5) || (!W.cf && total >= target) : GOAL_TIERS.some((p, i) => !W.cg[i] && total >= target * p))) || partReady(which);
   const nAct = goalActive(GOALS.data).length;
   const sub = which === "f" ? `${nAct > 1 ? `Toi et ${nAct - 1} ami${nAct > 2 ? "s" : ""} actif${nAct > 2 ? "s" : ""}` : "Toi et tes amis"}` : GOALS.data?.players_now ? `${fmt(GOALS.data.players_now)} participant${GOALS.data.players_now > 1 ? "s" : ""}` : "Tout le monde ensemble";
   const ticks = which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total);
   return `<div class="quest wk ${locked ? "locked" : done && !partReady(which) ? "claimed" : total >= target ? "ready" : ""}" data-act="openGoal" data-arg="${which}" role="button" tabindex="0" aria-label="Voir l’objectif et ses récompenses">
     <div class="q-ico">${K.icon()}</div>
     <div class="q-txt"><small class="wk-who">${which === "f" ? "Entre amis" : "Tous les joueurs"} · ${sub}</small><b>${K.text(target)}</b><div class="pbar wk-bar"><i style="width:${pct.toFixed(1)}%"></i>${ticks}</div>
-      <span class="small muted num">${fmt(total)} / ${fmt(target)}${which === "g" ? ` · palier ${GOAL_TIERS.filter(p => total >= target * p).length}/3` : ""}</span>${locked ? `<span class="wk-cond">Pour participer : fais au moins ${fmt(goalQuarter(undefined, which))} (un quart de ta part)</span>` : ""}${partBar(which)}</div>
+      <span class="small muted num">${fmt(total)} / ${fmt(target)}${which === "g" ? ` · palier ${GOAL_TIERS.filter(p => total >= target * p).length}/3` : ` · palier ${[.5, 1].filter(p => total >= target * p).length}/2`}</span>${locked ? `<span class="wk-cond">Pour participer : fais au moins ${fmt(goalQuarter(undefined, which))} (un quart de ta part)</span>` : ""}${partBar(which)}</div>
     ${done && !partReady(which) ? `<span class="q-done">✓</span>` : `<span class="wk-more" aria-hidden="true">›</span>`}
   </div>`;
 }
@@ -180,7 +182,7 @@ const weeklySig = () => goalsOn() ? JSON.stringify([weekly(), GOALS.data, GOALS.
 /* ---------- Fiche d'un objectif ---------- */
 function viewGoal(which) {
   const kind = goalKind(which), K = GOAL_KINDS[kind], target = goalTarget(which), total = Math.min(goalTotal(which), target), W = weekly(), cap = goalCap(which);
-  const tiers = which === "f" ? [{ p: 1, r: W.noRewardF ? { xp: 0, none: true } : goalRewards.f(), got: W.cf }] : GOAL_TIERS.map((p, i) => ({ p, r: goalRewards.g(i), got: W.cg[i] }));
+  const tiers = which === "f" ? [{ p: .5, r: goalRewards.fHalf(), got: W.ch, half: true }, { p: 1, r: W.noRewardF ? { xp: 0, none: true } : goalRewards.f(), got: W.cf }] : GOAL_TIERS.map((p, i) => ({ p, r: goalRewards.g(i), got: W.cg[i] }));
   // Tous les joueurs : la part de toi et de tes amis (le serveur la renvoie depuis 4.0.70 ; sinon, pas de liste).
   const members = which === "f" ? (GOALS.data?.members || []) : (GOALS.data?.members || []).filter(m => m.g != null).map(m => ({ ...m, n: m.me ? Math.max(+m.g || 0, +W.g || 0) : +m.g || 0 })).sort((a, b) => b.n - a.n);
   const left = seasonDaysLeft();
@@ -193,7 +195,7 @@ function viewGoal(which) {
     <div class="goal-rewards"><div class="goal-rw${W[partKey(which)] ? " got" : partDone(which) ? " ready" : ""}"><span class="goal-rw-p">Ta part complète · ${fmt(goalPart(which))}</span>
         <span class="goal-rw-r">${rewardText(partReward())}<small>Pour toi, même si l’objectif n’est pas atteint</small></span>
         ${W[partKey(which)] ? `<span class="q-done">✓</span>` : partDone(which) ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:part">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, (+W[which] || 0) / goalPart(which)) * 100)} %</span>`}</div>${tiers.map((t, i) => { const reached = total >= target * t.p, ok = reached && !t.got && goalJoined(which);
-      return `<div class="goal-rw${t.got ? " got" : ok ? " ready" : ""}"><span class="goal-rw-p">${which === "g" ? `Palier ${i + 1} · ${Math.round(t.p * 100)} %` : "Objectif atteint"}</span>
+      return `<div class="goal-rw${t.got ? " got" : ok ? " ready" : ""}"><span class="goal-rw-p">${which === "g" ? `Palier ${i + 1} · ${Math.round(t.p * 100)} %` : t.half ? "Palier · 50 %" : "Objectif atteint"}</span>
         <span class="goal-rw-r">${t.r.deco ? `<img src="assets/img/decos/deco-${t.r.deco}.webp" alt="">` : ""}${rewardText(t.r)}${t.r.deco ? `<small>Première réussite de la saison</small>` : ""}</span>
         ${t.got ? `<span class="q-done">✓</span>` : ok ? `<button class="btn sm" data-act="claimGoal" data-arg="${which}:${i}">Récupérer</button>` : `<span class="small muted num">${Math.round(Math.min(1, total / (target * t.p)) * 100)} %</span>`}</div>`; }).join("")}</div>
     ${which === "g" ? `<p class="small muted" style="margin:0">Graines d’hybrides : si tu n’as pas encore découvert l’hybride, elles sont mises de côté et t’attendent jusqu’à sa découverte à la Serre${mysteryCount() ? ` (${mysteryCount()} graine${mysteryCount() > 1 ? "s" : ""} mystère en attente)` : ""}.` : `<p class="small muted" style="margin:0">La première réussite de chaque saison donne sa déco exclusive. Ensuite, des graines de saison.</p>`}
@@ -231,6 +233,7 @@ async function settleWeeks() {
         const target = which === "f" ? tF : tG, total = which === "f" ? totF : totG, cap = which === "f" ? capF : capG, mine = Math.min(+W[which] || 0, cap);
         if (!mine && total < target * (which === "f" ? 1 : GOAL_TIERS[0])) { goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items: [], xp: 0 }); continue; }
         let items = [], xp = 0; const add = g => { items.push(...g.items); xp += g.xp; };
+        if (which === "f" && !W.ch && total >= target * .5 && (+W.f || 0) >= goalQuarter(wk)) { W.ch = true; add(giveGoalReward(goalRewards.fHalf())); }
         if (which === "f") { if (!W.cf && total >= target && (+W.f || 0) >= goalQuarter(wk)) { W.cf = true; S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.f(sz))); } }
         else if (mine >= goalQuarter(wk, "g")) GOAL_TIERS.forEach((p, i) => { if (!W.cg[i] && total >= target * p) { W.cg[i] = true; if (i === 2) S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.g(i, sz))); } });
         const pk = which === "f" ? "pf" : "pg"; let part = false;
@@ -270,8 +273,8 @@ const GOAL_ACTS = {
   claimGoal(which, ev) {
     ev?.stopPropagation?.();
     if (!GOALS.data) return; // pas avant les vrais chiffres du serveur
-    let tier = null; const m = /^(g):(\d)$/.exec(which) || /^(f):0$/.exec(which); if (m) { which = m[1]; tier = m[2] != null ? +m[2] : null; }
-    if (!/:part$/.test(which) && tier == null && !(which === "f" ? !weekly().cf && goalTotal("f") >= goalTarget("f") : GOAL_TIERS.some((p, j) => !weekly().cg[j] && goalTotal("g") >= goalTarget("g") * p)) && partReady(which)) which += ":part";
+    let tier = null; const m = /^([gf]):(\d)$/.exec(which); if (m) { which = m[1]; tier = m[2] != null ? +m[2] : null; }
+    if (!/:part$/.test(which) && tier == null && !(which === "f" ? (!weekly().ch && goalTotal("f") >= goalTarget("f") * .5) || (!weekly().cf && goalTotal("f") >= goalTarget("f")) : GOAL_TIERS.some((p, j) => !weekly().cg[j] && goalTotal("g") >= goalTarget("g") * p)) && partReady(which)) which += ":part";
     if (/:part$/.test(which)) {
       const w = which.slice(0, 1), W = weekly(); if (!partReady(w)) return;
       W[partKey(w)] = true; const r = partReward(), got = seasonSeedPick(r.seeds); for (const [k, q] of Object.entries(got)) S.seeds[k] = cnt(S.seeds, k) + q;
@@ -281,7 +284,10 @@ const GOAL_ACTS = {
     const W = weekly(), target = goalTarget(which), total = goalTotal(which);
     let r;
     if (which === "f" && W.noRewardF) { if (W.cf || total < target) return; W.cf = true; SFX.play("success"); toast("🎉 Objectif entre amis terminé ! (récompense déjà reçue cette semaine)"); commit(); return; }
-    if (which === "f") { if (W.cf || total < target) return; r = goalRewards.f(); W.cf = true; W.fReach = W.fReach || target; S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; }
+    // Entre amis : palier 0 = mi-chemin, palier 1 = objectif atteint (sans précision : le premier disponible).
+    if (which === "f" && tier !== 1 && !W.ch && total >= target * .5) { r = goalRewards.fHalf(); W.ch = true; }
+    else if (which === "f" && tier === 0) return;
+    else if (which === "f") { if (W.cf || total < target) return; r = goalRewards.f(); W.cf = true; W.fReach = W.fReach || target; S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; }
     else { const i = tier != null ? (!W.cg[tier] && total >= target * GOAL_TIERS[tier] ? tier : -1) : GOAL_TIERS.findIndex((p, j) => !W.cg[j] && total >= target * p); if (i < 0) return; r = goalRewards.g(i); W.cg[i] = true; if (i === 2) S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; }
     let msg = "";
     if (r.deco) { S.goalDecos = [...new Set([...(S.goalDecos || []), r.deco])]; msg = `Nouvelle déco : <b>${GOAL_DECOS[r.deco]}</b> !`; }
