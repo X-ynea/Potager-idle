@@ -2346,3 +2346,12 @@ html { scrollbar-gutter: stable; }
 /* hors saison : l'icône grisée mais l'anneau garde sa couleur, pour bien les repérer */
 .sz-badge.only.off { filter: none; opacity: 1; }
 .sz-badge.only.off svg { filter: grayscale(1); opacity: .5; }
+/* Bonus des commandes du jardin commun lisible en mode sombre */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sg-bonus-t { color: var(--sun); }
+  :root:not([data-theme="light"]) .sg-bonus .chip { background: var(--panel); }
+  :root:not([data-theme="light"]) .sg-bonus { border-color: rgba(244,192,62,.55); }
+}
+:root[data-theme="dark"] .sg-bonus-t { color: var(--sun); }
+:root[data-theme="dark"] .sg-bonus .chip { background: var(--panel); }
+:root[data-theme="dark"] .sg-bonus { border-color: rgba(244,192,62,.55); }

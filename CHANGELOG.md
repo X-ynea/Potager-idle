@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.94
+- Jardin commun, mode sombre : le bonus des commandes se lit bien (titre en jaune, légume sur fond sombre).
+
 ### 4.0.93
 - Icône des plantes de saison exclusives : l’anneau est à l’intérieur, elle fait la même taille que les autres icônes.
 
