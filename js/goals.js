@@ -49,11 +49,14 @@ const memberActive = (m, wk) => !!m.me || (+m.n || 0) >= goalQuarter(wk);
 const goalJoined = which => (+weekly()[which] || 0) >= goalQuarter(undefined, which);
 const fJoined = () => goalJoined("f");
 const goalActive = (d, wk) => (d?.members || []).filter(m => memberActive(m, wk));
+// Tous les joueurs (4.0.96) : une part par joueur de la semaine dernière (2 au moins), comme entre amis.
+// Avant : 0,6 part par joueur, avec un minimum de 5 joueurs (3 parts même à deux joueurs).
+const goalTargetG = (base, d) => Math.max(50, Math.round(base * Math.max(2, d?.players_last || 0) / 10) * 10);
 function goalTarget(which) {
   const base = GOAL_KINDS[goalKind(which)].base, d = GOALS.data;
   // Entre amis : une fois atteint, l'objectif ne bouge plus (un ami ajouté le dimanche ne le « défait » pas).
   if (which === "f") return weekly().fReach || base * Math.min(8, Math.max(1, goalActive(d).length || 1));
-  return Math.max(50, Math.round(base * Math.max(5, d?.players_last || 0) * .6 / 10) * 10);
+  return goalTargetG(base, d);
 }
 function weekly() {
   const w = weekId();
@@ -239,7 +242,7 @@ async function settleWeeks() {
       const d = await CLOUD.rpc("week_goals", { p_week: wk, cap_f: capF, cap_g: capG });
       if (!d || typeof d !== "object") continue;
       const tF = W.fReach || GOAL_KINDS[goalKind("f", wk)].base * Math.min(8, Math.max(1, goalActive(d, wk).length || 1));
-      const tG = Math.max(50, Math.round(GOAL_KINDS[goalKind("g", wk)].base * Math.max(5, d.players_last || 0) * .6 / 10) * 10);
+      const tG = goalTargetG(GOAL_KINDS[goalKind("g", wk)].base, d);
       const totF = Math.max(+d.ftotal || 0, Math.min(+W.f || 0, capF)), totG = Math.max(+d.gtotal || 0, Math.min(+W.g || 0, capG));
       const goals = [];
       for (const which of ["f", "g"]) {

@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.96
+- Objectif de tous les joueurs : la cible compte une part par joueur de la semaine précédente (2 au moins), comme entre amis. Avant, il fallait au moins l’équivalent de 3 parts même à deux joueurs.
+
 ### 4.0.95
 - Objectif de tous les joueurs : comme entre amis, ta part = une part, et tu peux apporter jusqu’à 2 parts pour aider tout le monde.
 - Objectifs de la semaine : une ligne « Ton apport à l’objectif : 70 / 120 max » sur la carte et dans la fiche ; la barre « Ta part » garde toujours son nombre (avec ✓ une fois récupérée) ; les règles de la fiche sont en liste à puces, plus claires.
