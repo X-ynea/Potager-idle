@@ -50,9 +50,10 @@ const memberActive = (m, wk) => !!m.me || (+m.n || 0) >= goalQuarter(wk);
 const goalJoined = which => (+weekly()[which] || 0) >= goalQuarter(undefined, which);
 const fJoined = () => goalJoined("f");
 const goalActive = (d, wk) => (d?.members || []).filter(m => memberActive(m, wk));
-// Tous les joueurs (4.0.96) : une part par joueur de la semaine dernière (2 au moins), comme entre amis.
-// Avant : 0,6 part par joueur, avec un minimum de 5 joueurs (3 parts même à deux joueurs).
-const goalTargetG = (base, d) => Math.max(50, Math.round(base * Math.max(2, d?.players_last || 0) / 10) * 10);
+// Tous les joueurs (4.0.98) : une part par joueur qui participe vraiment cette semaine (au moins un quart de sa part),
+// 2 au moins — comme entre amis. La cible monte quand quelqu'un se met à participer.
+// (Serveur pas encore à jour : les joueurs qui ont fait au moins une action cette semaine.)
+const goalTargetG = (base, d) => Math.max(50, Math.round(base * Math.max(2, d?.players_q ?? d?.players_now ?? 0) / 10) * 10);
 function goalTarget(which) {
   const base = GOAL_KINDS[goalKind(which)].base, d = GOALS.data;
   // Entre amis : une fois atteint, l'objectif ne bouge plus (un ami ajouté le dimanche ne le « défait » pas).

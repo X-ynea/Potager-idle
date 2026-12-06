@@ -42,7 +42,7 @@ delete from public.week_progress w where w.is_test or exists (select 1 from publ
 -- 2. Où en sont les objectifs : mon cercle (moi et mes amis, avec la part de chacun), et tous les joueurs.
 create or replace function public.week_goals(p_week date, cap_f int, cap_g int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare me uuid := auth.uid(); t boolean; members jsonb; ftotal int; gtotal int; plast int; pnow int;
+declare me uuid := auth.uid(); t boolean; members jsonb; ftotal int; gtotal int; plast int; pnow int; pq int;
 begin
   if me is null then raise exception 'non connecté'; end if;
   select coalesce(is_test, false) into t from profiles where user_id = me;
@@ -58,9 +58,11 @@ begin
          coalesce(sum(least(coalesce(w.f, 0), cap_f)), 0)
     into members, ftotal
     from circle c left join profiles p on p.user_id = c.uid left join week_progress w on w.user_id = c.uid and w.week = p_week;
-  select coalesce(sum(least(g, cap_g)), 0), count(*) filter (where g > 0) into gtotal, pnow from week_progress where week = p_week and is_test = t;
+  -- pq : joueurs qui ont fait au moins un quart de leur part (part = 3/4 de cap_g, donc g ≥ 3/16 de cap_g) : la cible de tous les joueurs.
+  select coalesce(sum(least(g, cap_g)), 0), count(*) filter (where g > 0), count(*) filter (where g * 16 >= cap_g * 3)
+    into gtotal, pnow, pq from week_progress where week = p_week and is_test = t;
   select count(*) into plast from week_progress where week = p_week - 7 and g > 0 and is_test = t;
-  return jsonb_build_object('members', members, 'ftotal', ftotal, 'gtotal', gtotal, 'players_last', plast, 'players_now', pnow,
+  return jsonb_build_object('members', members, 'ftotal', ftotal, 'gtotal', gtotal, 'players_last', plast, 'players_now', pnow, 'players_q', pq,
     'my_g', (select coalesce(g, 0) from week_progress where user_id = me and week = p_week)); -- ma part (partie recommencée : on la retrouve)
 end $$;
 
