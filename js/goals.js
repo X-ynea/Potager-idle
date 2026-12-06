@@ -34,8 +34,9 @@ const weekSeason = wk => seasonAt(Date.parse(wk + "T12:00:00Z")); // saison d'un
 // Part maximale d'un joueur. Tous les joueurs : une part « normale » (3.0.25, avant ×2 : un ou deux joueurs suffisaient).
 // Entre amis : 1,25 part (3.0.26, avant 1,5) : la cible (une part par personne) demande que tout le monde s'y mette,
 // avec un peu de marge si quelqu'un joue moins.
-// 4.0.95 : pour les deux objectifs, une part = base, et chacun peut en apporter jusqu'à 2 (goalCap).
-const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * 2);
+// Une part = base. Entre amis, chacun peut en apporter jusqu'à 2 (pour compenser un ami qui joue peu) ;
+// pour tous les joueurs, une part et un tiers (4.0.97) : on ne peut pas finir l'objectif tout seul.
+const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * (which === "g" ? 4 / 3 : 2));
 // Entre amis (4.0.68) : une « part » = base ; chacun peut en apporter jusqu'à 2 (goalCap) pour compenser un ami qui joue peu.
 // Ta part (barre, récompense de participation) reste d'une part.
 const goalPart = (which, wk) => GOAL_KINDS[goalKind(which, wk)].base;
@@ -204,7 +205,7 @@ function viewGoal(which) {
       ] : [
         `Tous les jardiniers avancent ensemble vers la cible.`,
         `<b>Ta part</b> (${fmt(goalPart("g"))}) te donne sa propre récompense, même si les paliers ne sont pas atteints.`,
-        `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (2 parts) pour aider tout le monde.`,
+        `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (ta part et un tiers en plus) pour aider tout le monde.`,
         `<b>Pour participer</b> et recevoir les paliers, fais au moins <b>${fmt(goalQuarter(undefined, "g"))}</b> (un quart de ta part).`,
       ]).concat(kind === "harvest" ? [`Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.`] : []).map(t => `<li>${t}</li>`).join("")}</ul>
     <h3 class="cat-title">Récompenses</h3>

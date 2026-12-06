@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.97
+- Objectif de tous les joueurs : chacun peut apporter sa part et un tiers en plus (au lieu de 2 parts), pour qu’on ne puisse pas le finir tout seul.
+
 ### 4.0.96
 - Objectif de tous les joueurs : la cible compte une part par joueur de la semaine précédente (2 au moins), comme entre amis. Avant, il fallait au moins l’équivalent de 3 parts même à deux joueurs.
 
