@@ -2355,3 +2355,22 @@ html { scrollbar-gutter: stable; }
 :root[data-theme="dark"] .sg-bonus-t { color: var(--sun); }
 :root[data-theme="dark"] .sg-bonus .chip { background: var(--panel); }
 :root[data-theme="dark"] .sg-bonus { border-color: rgba(244,192,62,.55); }
+/* Objectifs de la semaine : mon apport (jusqu'à 2 parts) et règles en liste */
+.wk-mine { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; color: var(--muted); font-weight: 700; }
+.wk-mine b { color: var(--ink); }
+.goal-rules { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); }
+.goal-rules b { color: var(--ink); }
+/* Mode sombre (4.0.95) : cartes et pastilles dorées dont le texte ne se voyait plus */
+:root[data-theme="dark"] .goal-rw.ready { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
+:root[data-theme="dark"] .tile:has(.gold-art) { background: radial-gradient(circle at 50% 38%, #5a4818, #3a3018 75%); }
+:root[data-theme="dark"] .ach-sum b, :root[data-theme="dark"] .ach-rew.ok, :root[data-theme="dark"] .ach-sum .num, :root[data-theme="dark"] .wk-part.ready, :root[data-theme="dark"] .wk-part.got, :root[data-theme="dark"] .sg-warn, :root[data-theme="dark"] .g-rec, :root[data-theme="dark"] .g-tag.g-soon, :root[data-theme="dark"] .gp-val { color: #f4cf72 !important; }
+@media (prefers-color-scheme: dark) {
+:root[data-theme="system"] .goal-rw.ready { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
+:root[data-theme="system"] .tile:has(.gold-art) { background: radial-gradient(circle at 50% 38%, #5a4818, #3a3018 75%); }
+:root[data-theme="system"] .ach-sum b, :root[data-theme="system"] .ach-rew.ok, :root[data-theme="system"] .ach-sum .num, :root[data-theme="system"] .wk-part.ready, :root[data-theme="system"] .wk-part.got, :root[data-theme="system"] .sg-warn, :root[data-theme="system"] .g-rec, :root[data-theme="system"] .g-tag.g-soon, :root[data-theme="system"] .gp-val { color: #f4cf72 !important; }
+}
+:root[data-theme="dark"] .btn.water { color: #0d2a40; }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .btn.water { color: #0d2a40; } }
+/* Hérisson gardien : interrupteur actif / au repos */
+.guard-sw { display: inline-flex; align-items: center; gap: 8px; }
+.guard-sw small { font-weight: 800; color: var(--muted); min-width: 4.2em; text-align: right; }

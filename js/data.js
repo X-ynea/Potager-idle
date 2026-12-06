@@ -131,7 +131,7 @@ const UPG = {
   // 4.0.78 : nombre de décos dans le jardin (posées librement)
   decoCap: { name: "Coin déco", img: "decos/deco-wheelbarrow", steps: [{ cost: 800, lvl: 6 }, { cost: 2500, lvl: 12 }, { cost: 6000, lvl: 18 }, { cost: 12000, lvl: 24 }, { cost: 20000, lvl: 30 }],
     values: [3, 4, 5, 6, 8, 10], desc: v => `${v} décorations dans le jardin` },
-  guard: { name: "Hérisson gardien", img: "decos/deco-f_automne", steps: [{ cost: 15000, lvl: 28 }], values: [0, 1], desc: v => v ? (S.guardRest ? "Le hérisson fait la sieste : les embêtements reviennent. Réveille-le quand tu veux." : "Plus aucun bac n’est bloqué par les embêtements. Tu peux le laisser se reposer si tu les regrettes.") : "Plus aucun bac ne sera bloqué par les embêtements (escargots, herbes folles, feuilles, gel)" },
+  guard: { name: "Hérisson gardien", img: "decos/deco-f_automne", steps: [{ cost: 15000, lvl: 28 }], values: [0, 1], desc: v => v ? (S.guardRest ? "Désactivé : il dort, les embêtements (escargots, herbes folles…) peuvent revenir sur tes bacs." : "Activé : il protège tes bacs, plus aucun embêtement. Désactive-le si tu veux en revoir.") : "Plus aucun bac ne sera bloqué par les embêtements (escargots, herbes folles, feuilles, gel)" },
   auto:  { name: "Arroseur automatique", steps: [{ cost: 12000, lvl: 25 }], values: [0, 1], desc: v => v ? "Tes plantes n’ont plus jamais soif" : "Tes plantes n’auront plus jamais soif" },
 };
 const PLOT_STEPS = [{ cost: 120, lvl: 3 }, { cost: 350, lvl: 8 }, { cost: 1350, lvl: 13 }, { cost: 3000, lvl: 19 }, { cost: 6000, lvl: 25 }, { cost: 10500, lvl: 29 }];

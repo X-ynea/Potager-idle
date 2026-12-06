@@ -34,10 +34,11 @@ const weekSeason = wk => seasonAt(Date.parse(wk + "T12:00:00Z")); // saison d'un
 // Part maximale d'un joueur. Tous les joueurs : une part « normale » (3.0.25, avant ×2 : un ou deux joueurs suffisaient).
 // Entre amis : 1,25 part (3.0.26, avant 1,5) : la cible (une part par personne) demande que tout le monde s'y mette,
 // avec un peu de marge si quelqu'un joue moins.
-const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * (which === "g" ? 1 : 2));
+// 4.0.95 : pour les deux objectifs, une part = base, et chacun peut en apporter jusqu'à 2 (goalCap).
+const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * 2);
 // Entre amis (4.0.68) : une « part » = base ; chacun peut en apporter jusqu'à 2 (goalCap) pour compenser un ami qui joue peu.
 // Ta part (barre, récompense de participation) reste d'une part.
-const goalPart = (which, wk) => which === "g" ? goalCap("g", wk) : GOAL_KINDS[goalKind("f", wk)].base;
+const goalPart = (which, wk) => GOAL_KINDS[goalKind(which, wk)].base;
 // Entre amis : seuls comptent dans la cible les amis qui ont fait au moins un quart de leur part cette semaine
 // (se connecter ne suffit pas). Un ami absent ou presque ne rend plus l'objectif impossible.
 // Toi, tu comptes toujours dans la cible ; mais tant que tu n'as pas fait ce quart, la carte reste grisée
@@ -139,8 +140,9 @@ const partReward = () => ({ seeds: 3, xp: 10 + S.level });
 const partKey = which => which === "f" ? "pf" : "pg";
 const partDone = which => (+weekly()[which] || 0) >= goalPart(which);
 const partReady = which => partDone(which) && !weekly()[partKey(which)];
-const partBar = (which, big) => { const cap = goalPart(which), mine = Math.min(+weekly()[which] || 0, cap), got = weekly()[partKey(which)];
-  return `<div class="wk-part${got ? " got" : ""}"><span class="wk-part-l">Ta part</span><div class="pbar wk-part-bar${big ? " big" : ""}"><i style="width:${(mine / cap * 100).toFixed(1)}%"></i></div><span class="num">${got ? "✓" : `${fmt(mine)} / ${fmt(cap)}`}</span>${mine >= cap ? `<span class="wk-part-star" title="Ta part est complète">★</span>` : ""}</div>`; };
+const partBar = (which, big) => { const part = goalPart(which), cap = goalCap(which), raw = +weekly()[which] || 0, mine = Math.min(raw, part), got = weekly()[partKey(which)];
+  return `<div class="wk-part${got ? " got" : ""}"><span class="wk-part-l">Ta part</span><div class="pbar wk-part-bar${big ? " big" : ""}"><i style="width:${(mine / part * 100).toFixed(1)}%"></i></div><span class="num">${fmt(mine)} / ${fmt(part)}${got ? " ✓" : ""}</span>${mine >= part ? `<span class="wk-part-star" title="Ta part est complète">★</span>` : ""}</div>
+    <div class="wk-mine small"><span>Ton apport à l’objectif</span><b class="num">${fmt(Math.min(raw, cap))} / ${fmt(cap)}</b><span class="muted">max</span></div>`; };
 // Objectif entre amis : le repère du palier à mi-chemin (50 %).
 const partTick = (target, total) => `<span class="wk-tick${total >= target * .5 ? " on" : ""}" style="left:50%" title="Palier 50 %"></span>`;
 const rewardText = r => r.none ? "Récompense déjà reçue cette semaine" : [r.deco ? `Déco « ${GOAL_DECOS[r.deco]} »` : "", r.seeds ? `${r.seeds} graines de saison` : "", r.hyb ? `${r.hyb} graines d’hybrides` : "", `+${r.xp} XP`].filter(Boolean).join(" · ");
@@ -190,7 +192,18 @@ function viewGoal(which) {
     <div class="sheet-head"><div><h2>${which === "f" ? "Objectif entre amis" : "Objectif de tous les joueurs"}</h2><span class="small muted">Encore ${left} jour${left > 1 ? "s" : ""} · ${SEASONS[season()].name}</span></div>${SHEET_X}</div>
     <div class="goal-head"><div class="q-ico">${K.icon()}</div><div><b>${K.text(target)}</b><div class="pbar wk-bar big"><i style="width:${(total / target * 100).toFixed(1)}%"></i>${which === "g" ? GOAL_TIERS.slice(0, 2).map(p => `<span class="wk-tick${total >= target * p ? " on" : ""}" style="left:${p * 100}%"></span>`).join("") : partTick(target, total)}</div>
       <span class="small muted num">${fmt(total)} / ${fmt(target)}</span>${partBar(which, true)}</div></div>
-    <p class="small muted" style="margin:0">${which === "f" ? `Toi et tes amis avancez ensemble : la cible compte une part (${fmt(goalPart("f"))}) par jardinier qui participe, et chacun peut apporter jusqu’à ${fmt(cap)} pour aider le groupe. <b>Pour participer et recevoir la récompense, fais au moins ${fmt(goalQuarter())} (un quart de ta part).</b>` : `Tous les jardiniers avancent ensemble. Chacun compte pour ${fmt(cap)} au plus. <b>Pour participer et recevoir les paliers, fais au moins ${fmt(goalQuarter(undefined, "g"))} (un quart de ta part).</b>`}${kind === "harvest" ? ` Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.` : ""}</p>
+    <ul class="goal-rules small">${(which === "f" ? [
+        `Toi et tes amis avancez ensemble vers la cible.`,
+        `La cible compte <b>une part (${fmt(goalPart("f"))})</b> par ami qui participe.`,
+        `<b>Ta part</b> (${fmt(goalPart("f"))}) te donne sa propre récompense, même si l’objectif n’est pas atteint.`,
+        `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (2 parts) pour aider le groupe si un ami joue moins.`,
+        `<b>Pour participer</b> et recevoir les récompenses, fais au moins <b>${fmt(goalQuarter())}</b> (un quart de ta part).`,
+      ] : [
+        `Tous les jardiniers avancent ensemble vers la cible.`,
+        `<b>Ta part</b> (${fmt(goalPart("g"))}) te donne sa propre récompense, même si les paliers ne sont pas atteints.`,
+        `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (2 parts) pour aider tout le monde.`,
+        `<b>Pour participer</b> et recevoir les paliers, fais au moins <b>${fmt(goalQuarter(undefined, "g"))}</b> (un quart de ta part).`,
+      ]).concat(kind === "harvest" ? [`Seules les plantes de la saison (${SEASONS[season()].name.toLowerCase()}) comptent.`] : []).map(t => `<li>${t}</li>`).join("")}</ul>
     <h3 class="cat-title">Récompenses</h3>
     <div class="goal-rewards"><div class="goal-rw${W[partKey(which)] ? " got" : partDone(which) ? " ready" : ""}"><span class="goal-rw-p">Ta part complète · ${fmt(goalPart(which))}</span>
         <span class="goal-rw-r">${rewardText(partReward())}<small>Pour toi, même si l’objectif n’est pas atteint</small></span>

@@ -195,6 +195,12 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.95
+- Objectif de tous les joueurs : comme entre amis, ta part = une part, et tu peux apporter jusqu’à 2 parts pour aider tout le monde.
+- Objectifs de la semaine : une ligne « Ton apport à l’objectif : 70 / 120 max » sur la carte et dans la fiche ; la barre « Ta part » garde toujours son nombre (avec ✓ une fois récupérée) ; les règles de la fiche sont en liste à puces, plus claires.
+- Hérisson gardien : un interrupteur « Actif / Au repos » à la place du bouton, avec une description qui dit ce qui se passe.
+- Mode sombre : les récompenses prêtes des objectifs, les récoltes dorées, les chiffres dorés (succès, ta part…) et le bouton « Tout arroser » se lisent bien.
+
 ### 4.0.94
 - Jardin commun, mode sombre : le bonus des commandes se lit bien (titre en jaune, légume sur fond sombre).
 
