@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.99
+- Objectifs de la semaine : les deux marchent pareil. La cible compte une part par jardinier qui a fait au moins un quart de sa part (2 au moins), et chacun peut apporter sa part et un tiers en plus : on aide le groupe, mais on ne finit pas un objectif tout seul.
+
 ### 4.0.98
 - Objectif de tous les joueurs : la cible compte une part par joueur qui participe vraiment cette semaine (au moins un quart de sa part), 2 au moins, au lieu des joueurs de la semaine précédente. docs/objectifs.sql à relancer (en attendant : les joueurs qui ont fait au moins une action cette semaine).
 

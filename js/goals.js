@@ -34,9 +34,9 @@ const weekSeason = wk => seasonAt(Date.parse(wk + "T12:00:00Z")); // saison d'un
 // Part maximale d'un joueur. Tous les joueurs : une part « normale » (3.0.25, avant ×2 : un ou deux joueurs suffisaient).
 // Entre amis : 1,25 part (3.0.26, avant 1,5) : la cible (une part par personne) demande que tout le monde s'y mette,
 // avec un peu de marge si quelqu'un joue moins.
-// Une part = base. Entre amis, chacun peut en apporter jusqu'à 2 (pour compenser un ami qui joue peu) ;
-// pour tous les joueurs, une part et un tiers (4.0.97) : on ne peut pas finir l'objectif tout seul.
-const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * (which === "g" ? 4 / 3 : 2));
+// Une part = base ; chacun peut apporter sa part et un tiers en plus (4.0.99, les deux objectifs) :
+// on peut aider le groupe, mais pas finir un objectif tout seul.
+const goalCap = (which, wk) => Math.round(GOAL_KINDS[goalKind(which, wk)].base * 4 / 3);
 // Entre amis (4.0.68) : une « part » = base ; chacun peut en apporter jusqu'à 2 (goalCap) pour compenser un ami qui joue peu.
 // Ta part (barre, récompense de participation) reste d'une part.
 const goalPart = (which, wk) => GOAL_KINDS[goalKind(which, wk)].base;
@@ -50,6 +50,9 @@ const memberActive = (m, wk) => !!m.me || (+m.n || 0) >= goalQuarter(wk);
 const goalJoined = which => (+weekly()[which] || 0) >= goalQuarter(undefined, which);
 const fJoined = () => goalJoined("f");
 const goalActive = (d, wk) => (d?.members || []).filter(m => memberActive(m, wk));
+// Cible entre amis (4.0.99), comme pour tous les joueurs : une part par jardinier qui a fait au moins un quart de sa part
+// (toi compris), 2 au moins, 8 au plus.
+const goalCountF = (d, wk) => Math.min(8, Math.max(2, (d?.members || []).filter(m => (m.me && !wk ? Math.max(+m.n || 0, +weekly().f || 0) : +m.n || 0) >= goalQuarter(wk)).length));
 // Tous les joueurs (4.0.98) : une part par joueur qui participe vraiment cette semaine (au moins un quart de sa part),
 // 2 au moins — comme entre amis. La cible monte quand quelqu'un se met à participer.
 // (Serveur pas encore à jour : les joueurs qui ont fait au moins une action cette semaine.)
@@ -57,7 +60,7 @@ const goalTargetG = (base, d) => Math.max(50, Math.round(base * Math.max(2, d?.p
 function goalTarget(which) {
   const base = GOAL_KINDS[goalKind(which)].base, d = GOALS.data;
   // Entre amis : une fois atteint, l'objectif ne bouge plus (un ami ajouté le dimanche ne le « défait » pas).
-  if (which === "f") return weekly().fReach || base * Math.min(8, Math.max(1, goalActive(d).length || 1));
+  if (which === "f") return weekly().fReach || base * goalCountF(d);
   return goalTargetG(base, d);
 }
 function weekly() {
@@ -199,12 +202,13 @@ function viewGoal(which) {
       <span class="small muted num">${fmt(total)} / ${fmt(target)}</span>${partBar(which, true)}</div></div>
     <ul class="goal-rules small">${(which === "f" ? [
         `Toi et tes amis avancez ensemble vers la cible.`,
-        `La cible compte <b>une part (${fmt(goalPart("f"))})</b> par ami qui participe.`,
+        `La cible compte <b>une part (${fmt(goalPart("f"))})</b> par jardinier qui participe (2 au moins).`,
         `<b>Ta part</b> (${fmt(goalPart("f"))}) te donne sa propre récompense, même si l’objectif n’est pas atteint.`,
-        `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (2 parts) pour aider le groupe si un ami joue moins.`,
+        `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (ta part et un tiers en plus) pour aider le groupe si un ami joue moins.`,
         `<b>Pour participer</b> et recevoir les récompenses, fais au moins <b>${fmt(goalQuarter())}</b> (un quart de ta part).`,
       ] : [
         `Tous les jardiniers avancent ensemble vers la cible.`,
+        `La cible compte <b>une part (${fmt(goalPart("g"))})</b> par jardinier qui participe cette semaine (2 au moins).`,
         `<b>Ta part</b> (${fmt(goalPart("g"))}) te donne sa propre récompense, même si les paliers ne sont pas atteints.`,
         `Tu peux apporter jusqu’à <b>${fmt(cap)}</b> (ta part et un tiers en plus) pour aider tout le monde.`,
         `<b>Pour participer</b> et recevoir les paliers, fais au moins <b>${fmt(goalQuarter(undefined, "g"))}</b> (un quart de ta part).`,
@@ -243,7 +247,7 @@ async function settleWeeks() {
       const wk = W.week, sz = weekSeason(wk), capF = goalCap("f", wk), capG = goalCap("g", wk);
       const d = await CLOUD.rpc("week_goals", { p_week: wk, cap_f: capF, cap_g: capG });
       if (!d || typeof d !== "object") continue;
-      const tF = W.fReach || GOAL_KINDS[goalKind("f", wk)].base * Math.min(8, Math.max(1, goalActive(d, wk).length || 1));
+      const tF = W.fReach || GOAL_KINDS[goalKind("f", wk)].base * goalCountF(d, wk);
       const tG = goalTargetG(GOAL_KINDS[goalKind("g", wk)].base, d);
       const totF = Math.max(+d.ftotal || 0, Math.min(+W.f || 0, capF)), totG = Math.max(+d.gtotal || 0, Math.min(+W.g || 0, capG));
       const goals = [];
