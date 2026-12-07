@@ -195,7 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
-### 4.0.101
+### 4.1.0
+
+*7 décembre 2026 · synchronisation entre appareils fiabilisée*
+
 - Synchro entre appareils : à l'ouverture et au retour sur le jeu, écran « Récupération de ta partie… » tant que la partie en ligne n'est pas lue (bouton « Jouer sans attendre » après 12 s si la connexion est lente). Le jeu ne tourne pas pendant ce temps.
 - Quand deux appareils ont joué, on garde celui où tu as joué en dernier (dernier geste), et plus celui qui a le plus d'XP : un téléphone resté de côté ne peut plus écraser ce que tu as fait sur l'ordi.
 
