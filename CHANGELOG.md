@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.1.1
+- Jardin commun : les commandes ne dépassent plus de l’écran sur téléphone (le message « ✓ Livrée… » passe à la ligne et est raccourci en « nouvelle dans 20 min »).
+
 ### 4.1.0
 
 *7 décembre 2026 · synchronisation entre appareils fiabilisée*
