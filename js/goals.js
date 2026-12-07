@@ -253,14 +253,16 @@ async function settleWeeks() {
       const goals = [];
       for (const which of ["f", "g"]) {
         const target = which === "f" ? tF : tG, total = which === "f" ? totF : totG, cap = which === "f" ? capF : capG, mine = Math.min(+W[which] || 0, cap);
-        if (!mine && total < target * (which === "f" ? 1 : GOAL_TIERS[0])) { goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items: [], xp: 0 }); continue; }
+        // Récompenses déjà récupérées pendant la semaine (dans la fiche) : le bilan le dit au lieu de « rien à gagner ».
+        const claimed = which === "f" ? !!(W.cf || W.ch || W.pf) : !!(W.cg.some(Boolean) || W.pg), quarter = goalQuarter(wk, which);
+        if (!mine && total < target * (which === "f" ? 1 : GOAL_TIERS[0])) { goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items: [], xp: 0, claimed, quarter }); continue; }
         let items = [], xp = 0; const add = g => { items.push(...g.items); xp += g.xp; };
         if (which === "f" && !W.ch && total >= target * .5 && (+W.f || 0) >= goalQuarter(wk)) { W.ch = true; add(giveGoalReward(goalRewards.fHalf())); }
         if (which === "f") { if (!W.cf && total >= target && (+W.f || 0) >= goalQuarter(wk)) { W.cf = true; S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.f(sz))); } }
         else if (mine >= goalQuarter(wk, "g")) GOAL_TIERS.forEach((p, i) => { if (!W.cg[i] && total >= target * p) { W.cg[i] = true; if (i === 2) S.stats.weeklyGoals = (S.stats.weeklyGoals || 0) + 1; add(giveGoalReward(goalRewards.g(i, sz))); } });
         const pk = which === "f" ? "pf" : "pg"; let part = false;
         if (!W[pk] && mine >= goalPart(which, wk)) { W[pk] = true; part = true; add(giveGoalReward(partReward())); }
-        goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items, xp, part, tiers: which === "g" ? GOAL_TIERS.filter(p => total >= target * p).length : 0 });
+        goals.push({ which, kind: goalKind(which, wk), target, total, mine, cap, items, xp, part, claimed, quarter, tiers: which === "g" ? GOAL_TIERS.filter(p => total >= target * p).length : 0 });
       }
       recap.push({ week: wk, goals });
     }
@@ -279,6 +281,8 @@ function showGoalRecap() {
       <span class="small muted num">${fmt(Math.min(g.total, g.target))} / ${fmt(g.target)} · ${status} · ta part : ${fmt(g.mine)} / ${fmt(g.cap)}${g.part ? " ✓" : ""}</span></div>
       ${g.items.length || g.xp ? `<div class="lv-list">${g.items.map(it => `<div class="lv-item"><div class="lv-art">${it.art}</div><div><b>${it.name}</b><span>${it.kind}</span></div></div>`).join("")}
         ${g.xp ? `<div class="lv-item"><div class="lv-art"><img src="assets/img/interface/xp-leaf.webp" alt=""></div><div><b class="num">+${g.xp} XP</b><span>${g.part && !ok ? "Merci d’avoir fait toute ta part !" : "Pour monter de niveau"}</span></div></div>` : ""}</div>`
+        : g.claimed ? `<p class="small muted" style="margin:0">✓ Récompenses déjà récupérées pendant la semaine.</p>`
+        : ok && g.quarter && g.mine < g.quarter ? `<p class="small muted" style="margin:0">Il te manquait ton quart de part (${fmt(g.quarter)}) pour recevoir les récompenses.</p>`
         : `<p class="small muted" style="margin:0">Rien à gagner cette fois. On se rattrape cette semaine !</p>`}</div>`; };
   modalView = () => `<div class="sheet levelup goal-recap" role="dialog" aria-modal="true" aria-label="Bilan de la semaine">
     <h2>Bilan de la semaine</h2>

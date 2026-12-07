@@ -2374,3 +2374,5 @@ html { scrollbar-gutter: stable; }
 /* Hérisson gardien : interrupteur actif / au repos */
 .guard-sw { display: inline-flex; align-items: center; gap: 8px; }
 .guard-sw small { font-weight: 800; color: var(--muted); min-width: 4.2em; text-align: right; }
+:root[data-theme="dark"] .recap-goal.ok { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .recap-goal.ok { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); } }

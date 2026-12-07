@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.100
+- Bilan de la semaine : lisible en mode sombre ; « ✓ Récompenses déjà récupérées pendant la semaine » quand tout avait été récupéré dans la fiche, et « Il te manquait ton quart de part » quand l’objectif est atteint sans ta participation. « Rien à gagner » reste pour un objectif pas atteint.
+
 ### 4.0.99
 - Objectifs de la semaine : les deux marchent pareil. La cible compte une part par jardinier qui a fait au moins un quart de sa part (2 au moins), et chacun peut apporter sa part et un tiers en plus : on aide le groupe, mais on ne finit pas un objectif tout seul.
 
