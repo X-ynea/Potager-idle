@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.0.101
+- Synchro entre appareils : à l'ouverture et au retour sur le jeu, écran « Récupération de ta partie… » tant que la partie en ligne n'est pas lue (bouton « Jouer sans attendre » après 12 s si la connexion est lente). Le jeu ne tourne pas pendant ce temps.
+- Quand deux appareils ont joué, on garde celui où tu as joué en dernier (dernier geste), et plus celui qui a le plus d'XP : un téléphone resté de côté ne peut plus écraser ce que tu as fait sur l'ordi.
+
 ### 4.0.100
 - Bilan de la semaine : lisible en mode sombre ; « ✓ Récompenses déjà récupérées pendant la semaine » quand tout avait été récupéré dans la fiche, et « Il te manquait ton quart de part » quand l’objectif est atteint sans ta participation. « Rien à gagner » reste pour un objectif pas atteint.
 

@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.0.100" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.0.101" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1732,7 +1732,7 @@ document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-act]");
   if (!el) { if (ev.target.id === "modal" && !$("#modal .visit-sheet")) closeModal(); return; } // pages entières (visite, jardin commun) : on ferme avec la croix
   if (el.disabled) return;
-  const fn = A[el.dataset.act]; if (fn) fn(el.dataset.arg, ev);
+  const fn = A[el.dataset.act]; if (fn) { if (S) S.playedAt = Date.now(); fn(el.dataset.arg, ev); } // dernier geste : départage les appareils
 });
 document.addEventListener("change", ev => {
   const el = ev.target.closest("[data-input]"); if (el && A[el.dataset.input]) A[el.dataset.input](el.value, ev);
@@ -1753,13 +1753,14 @@ function start() {
   tick(t);
   if (away > 8 * 3600000 && loaded) S.stats.comeback = 1;
   if (S.hybRefundMsg) { const m = S.hybRefundMsg; delete S.hybRefundMsg; toast(`Recette${m.length > 1 ? "s" : ""} remboursée${m.length > 1 ? "s" : ""} : <b>${m.join(", ")}</b>. Découvre d’abord l’hybride à la Serre pour l’apprendre.`, 7000); save(); }
-  CLOUD.sync(); // compte en ligne : récupère ou envoie la partie
+  CLOUD.sync(false, true); // compte en ligne : récupère la partie en ligne avant de jouer (ou envoie celle de l'appareil)
   showGate(); // sans compte : écran de connexion
   // Première visite : c’est Mamie Lapine qui accueille (js/tuto.js).
   nextButterfly = t + rand(40, 90) * 1000; nextWeed = t + rand(70, 140) * 1000;
   render(true);
   let saveCount = 0;
   setInterval(() => {
+    if (CLOUD.waiting) return; // partie en ligne pas encore récupérée
     const t = now(); tick(t);
     if (!document.hidden && tab === "garden" && t >= nextButterfly && !tutoLocked()) { spawnButterfly(); nextButterfly = t + rand(90, 200) * 1000; }
     // « Escargot de compagnie » : seul le temps passé jeu ouvert compte (pas la nuit, jeu fermé) ; débloqué sans avoir à le retirer.

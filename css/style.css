@@ -2376,3 +2376,14 @@ html { scrollbar-gutter: stable; }
 .guard-sw small { font-weight: 800; color: var(--muted); min-width: 4.2em; text-align: right; }
 :root[data-theme="dark"] .recap-goal.ok { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] .recap-goal.ok { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); } }
+/* Attente de la partie en ligne (ouverture / retour sur le jeu) */
+#cloudwait { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 20px; background: transparent; pointer-events: auto; }
+#cloudwait .cw-card { opacity: 0; }
+#cloudwait.on { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(3px); transition: background .2s; }
+#cloudwait.on .cw-card { opacity: 1; transition: opacity .2s; }
+.cw-card { display: grid; gap: 8px; justify-items: center; text-align: center; width: min(100%, 340px); padding: 22px 18px; border-radius: 22px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.cw-card b { font-family: var(--f-display); font-size: 1.15rem; color: var(--leaf-deep); }
+.cw-leaf { width: 56px; height: 56px; animation: cwSpin 1.6s ease-in-out infinite; }
+.cw-skip { display: grid; gap: 8px; justify-items: center; }
+.cw-skip:empty { display: none; }
+@keyframes cwSpin { 0%,100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(12deg) scale(1.08); } }
