@@ -2463,13 +2463,13 @@ body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 @keyframes noelBlink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 /* Accessoires de Noël sur les photos de profil (la sienne et celles des amis) : posés par-dessus, ils dépassent du rond */
 .av-hat { position: absolute; pointer-events: none; background: center / contain no-repeat; z-index: 2; width: 80%; height: 80%; left: 10%; top: -42%; }
-.av-hat.hat-bonnet { width: 78%; height: 78%; left: auto; right: -24%; top: -30%; transform: rotate(14deg); }
-.av-hat.hat-lutin { width: 82%; height: 82%; left: auto; right: -28%; top: -34%; transform: rotate(12deg); }
-.av-hat.hat-oreilles { width: 124%; height: 124%; left: -12%; top: -40%; }
-.av-hat.hat-etoile { width: 50%; height: 50%; left: 25%; top: -30%; }
-.av-hat.hat-houx { width: 104%; height: 104%; left: -2%; top: -66%; }
-.av-hat.hat-renne { width: 100%; height: 100%; left: 0; top: -66%; }
-.av-hat.hat-sapin { width: 92%; height: 92%; left: 4%; top: -64%; }
+.av-hat.hat-bonnet { width: 119%; height: 119%; left: -9%; top: -83%; }
+.av-hat.hat-lutin { width: 114%; height: 114%; left: -7%; top: -80%; }
+.av-hat.hat-renne { width: 110%; height: 110%; left: -5%; top: -72%; }
+.av-hat.hat-sapin { width: 72%; height: 72%; left: 14%; top: -49%; }
+.av-hat.hat-houx { width: 110%; height: 110%; left: -5%; top: -80%; }
+.av-hat.hat-oreilles { width: 129%; height: 129%; left: -15%; top: -49%; }
+.av-hat.hat-etoile { width: 59%; height: 59%; left: 20%; top: -42%; }
 .brand:has(> .av-hat), .pf-avatar:has(> .av-hat) { position: relative; overflow: visible; }
 :is(.fr-av, .fw-av):has(> .av-hat) { position: relative; overflow: visible; }
 :is(.fr-av, .fw-av):has(> .av-hat) > img { border-radius: 50%; }
