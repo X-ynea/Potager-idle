@@ -46,10 +46,13 @@ const CLOUD = (() => {
      a vue en dernier (« base », la date d'enregistrement donnée par le serveur). Sinon, un autre appareil a joué entre-temps :
      on garde la partie la plus avancée (la plus récente remise à zéro d'abord, puis le plus d'XP au total), et à égalité
      celle de l'autre appareil. Un appareil resté ouvert en arrière-plan ne peut donc plus écraser une partie plus avancée. */
-  const setBase = t => { if (!sess) return; sess.base = t || ""; delete sess.prev; keep(); };
+  const setBase = t => { if (!sess) return; sess.base = t || ""; delete sess.prev; delete sess.prevs; keep(); };
   const sameTs = (a, b) => !!a && !!b && (a === b || Date.parse(a) === Date.parse(b));
   const totalXp = x => { let t = +x?.xp || 0; for (let l = 1; l < (+x?.level || 1); l++) t += xpNeed(l); return t; };
-  const remoteWins = rs => { const ra = +rs?.resetAt || 0, la = +S.resetAt || 0; return ra !== la ? ra > la : totalXp(rs) >= totalXp(S); };
+  // Deux appareils ont joué : la partie remise à zéro la plus récente d'abord, puis celle jouée le plus récemment
+  // (dernier geste du joueur, pas le temps qui passe jeu fermé), et à défaut celle qui a le plus d'XP.
+  const remoteWins = rs => { const ra = +rs?.resetAt || 0, la = +S.resetAt || 0; if (ra !== la) return ra > la;
+    const rp = +rs?.playedAt || 0, lp = +S.playedAt || 0; return rp && lp ? rp >= lp : totalXp(rs) >= totalXp(S); };
   const rowOf = rows => Array.isArray(rows) ? rows[0] : null;
   // Écriture conditionnelle ; en cas de conflit, on départage puis on réessaie une fois.
   async function write(depth = 0) {
@@ -73,9 +76,23 @@ const CLOUD = (() => {
     try { await token(); await write(); } finally { busy = false; }
   }
   // Ouverture, retour sur le jeu ou connexion : on compare la partie en ligne et celle de l'appareil.
-  async function sync(manual) {
+  // Écran « Récupération de ta partie… » : on ne joue pas tant que la partie en ligne n'a pas été lue.
+  let waitT = 0, waitSkip = 0;
+  function cover(on) {
+    let el = document.getElementById("cloudwait");
+    clearTimeout(waitT); clearTimeout(waitSkip);
+    if (!on) { el?.remove(); return; }
+    if (!el) { el = document.createElement("div"); el.id = "cloudwait"; document.body.appendChild(el); }
+    el.className = "";
+    el.innerHTML = `<div class="cw-card"><img class="cw-leaf" src="assets/img/interface/xp-leaf.webp" alt=""><b>Récupération de ta partie…</b><small class="muted">On vérifie si tu as joué sur un autre appareil.</small><span class="cw-skip"></span></div>`;
+    waitT = setTimeout(() => el.classList.add("on"), 200); // synchro rapide : pas de clignotement
+    waitSkip = setTimeout(() => { el.classList.add("on"); el.querySelector(".cw-skip").innerHTML = `<small class="muted">La connexion est lente.</small><button class="btn ghost" data-act="cloudSkipWait">Jouer sans attendre</button>`; }, 12e3);
+  }
+  async function sync(manual, wait) {
     if (!enabled() || !sess || busy) return;
+    if (typeof adoptOtherTab === "function" && adoptOtherTab()) render(true); // un autre onglet a joué plus récemment sur l'appareil
     busy = true;
+    if (wait && !blocked) cover(true);
     try {
       await token();
       const r = await remote();
@@ -89,14 +106,15 @@ const CLOUD = (() => {
       const progress = x => (x?.stats?.harvest || 0) > 0 || (x?.level || 1) > 1 || !!x?.resetAt; // resetAt : partie recommencée exprès, à garder
       if (!r) await write();
       else if (sameTs(r.updated_at, sess.base)) await write();             // personne d'autre n'a joué : on envoie la partie de l'appareil
-      else if (sameTs(r.updated_at, sess.prev)) { setBase(r.updated_at); await write(); } // le dernier envoi en partant n'est pas arrivé : idem
+      // Les derniers envois en partant ne sont pas arrivés (ou pas tous : en quittant, l'envoi part parfois deux fois de suite) : idem
+      else if ([sess.prev, ...(sess.prevs || [])].some(t => sameTs(r.updated_at, t))) { setBase(r.updated_at); await write(); }
       else if (fresh && progress(S) && progress(r.data) && !sess.base) { setBase(r.updated_at); askChoice(r.data); } // 1ʳᵉ connexion avec deux parties : on demande
       else await resolve(r, 0);                                              // un autre appareil a joué entre-temps
       lastError = "";
       if (manual) toast("Partie synchronisée.");
       showGate();
     } catch (e) { lastError = String(e.message || e); if (manual) toast("Synchronisation impossible pour le moment."); }
-    busy = false; if (typeof render === "function" && !$("#modal").hidden) render(true);
+    busy = false; cover(false); if (typeof render === "function" && !$("#modal").hidden) render(true);
   }
   function useRemote(rs) {
     const was = S && (S.stats?.harvest || 0) > 0;
@@ -117,16 +135,23 @@ const CLOUD = (() => {
   // En quittant le jeu (ou en le passant en arrière-plan) : dernier envoi, seulement si personne n'a joué ailleurs entre-temps.
   function leaveSave() {
     if (!enabled() || !sess?.user || !sess.base || blocked || busy || Date.now() > sess.expires_at) return;
-    const now = new Date().toISOString(), prev = sess.base;
+    if (document.hidden && typeof staleTab === "function" && staleTab()) return; // vieil onglet en arrière-plan : il n'envoie rien
+    const now = new Date().toISOString(), prev = sess.base, prevs = [...(sess.prevs || []), prev].slice(-4);
     try { fetch(cfg.url + `/rest/v1/saves?user_id=eq.${sess.user.id}&updated_at=eq.${encodeURIComponent(prev)}`, { method: "PATCH", keepalive: true, headers: { apikey: cfg.anonKey, Authorization: `Bearer ${sess.access_token}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ data: payload(), updated_at: now }) }); setBase(now); sess.prev = prev; keep(); } catch (e) {}
+      body: JSON.stringify({ data: payload(), updated_at: now }) }).catch(() => {}); setBase(now); sess.prevs = prevs; keep(); } catch (e) {}
     // Si l'envoi n'a pas abouti, la prochaine ouverture verra une partie différente et départagera les deux.
   }
   addEventListener("pagehide", leaveSave);
-  addEventListener("visibilitychange", () => { if (document.hidden) leaveSave(); else sync(); });
+  // Retour sur le jeu : on attend la partie en ligne (l'autre appareil a peut-être joué).
+  let hiddenAt = 0;
+  addEventListener("visibilitychange", () => { if (document.hidden) { hiddenAt = Date.now(); leaveSave(); } else sync(false, Date.now() - hiddenAt > 3e3); });
 
   return {
     enabled, sync, push,
+    get waiting() { return !!document.getElementById("cloudwait"); },
+    skipWait() { cover(false); },
+    // Un autre onglet a mis à jour la session (date de la partie en ligne) : on la relit.
+    reload() { try { const x = JSON.parse(localStorage.getItem(KEY) || "null"); if (x && sess && x.user?.id === sess.user?.id) sess = x; } catch (e) {} },
     get user() { return sess?.user || null; }, get signedIn() { return !!sess; },
     get lastSync() { return lastSync; }, get error() { return lastError; }, get blocked() { return blocked; },
     login() {
@@ -166,6 +191,7 @@ const DISCORD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="cu
 const CLOUD_ACTS = {
   cloudLogin() { CLOUD.login(); },
   cloudSync() { CLOUD.sync(true); },
+  cloudSkipWait() { CLOUD.skipWait(); },
   async cloudLogout() { await CLOUD.logout(); },
   async gateSwitch() { await CLOUD.logout(); },
   newsClose() { newsNow = false; showGate(); },

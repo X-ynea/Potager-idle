@@ -1,6 +1,6 @@
 "use strict";
 /* ---------------- « J'aime ton jardin » ----------------
-   Depuis la visite, un cœur par ami et par semaine (docs/jaime.sql). Aucun bonus :
+   Depuis la visite, un cœur par ami et par jour (docs/jaime.sql). Aucun bonus :
    celui qui le reçoit voit quelques cœurs défiler sur son écran, et une ligne dans les Nouvelles. */
 const HEART_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.4 3.5 4.3 6.7-1.7 4.7-9.2 9.3-9.2 9.3z" fill="currentColor"/></svg>`;
 const LIKE_KEEP = 8 * 24 * 3600e3;
@@ -44,7 +44,7 @@ async function loadLikeStatus() {
   try { VISIT.liked = !!(await CLOUD.rpc("liked_this_week", { target: f.user_id })); } catch (e) { VISIT.liked = null; }
   if (VISIT.id === f.id) render(true);
 }
-const likeBtnHTML = f => `<button class="btn like-btn${VISIT.liked ? " on" : ""}" data-act="visitLike" ${VISIT.liked || VISIT.liking ? "disabled" : ""} aria-label="${VISIT.liked ? `Tu aimes déjà le jardin de ${esc(f.name)} cette semaine` : `J’aime le jardin de ${esc(f.name)}`}" title="${VISIT.liked ? "Déjà aimé cette semaine" : "J’aime ton jardin"}">${HEART_ICON}</button>`;
+const likeBtnHTML = f => `<button class="btn like-btn${VISIT.liked ? " on" : ""}" data-act="visitLike" ${VISIT.liked || VISIT.liking ? "disabled" : ""} aria-label="${VISIT.liked ? `Tu aimes déjà le jardin de ${esc(f.name)} aujourd’hui` : `J’aime le jardin de ${esc(f.name)}`}" title="${VISIT.liked ? "Déjà aimé cette semaine" : "J’aime ton jardin"}">${HEART_ICON}</button>`;
 // Petite gerbe de cœurs au-dessus du bouton, pour le retour visuel.
 function likeBurst(el) {
   const r = el.getBoundingClientRect(), box = document.createElement("div"); box.className = "fw-fx"; document.body.appendChild(box);

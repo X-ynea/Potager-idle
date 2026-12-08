@@ -93,6 +93,10 @@ const ACHIEVEMENTS = [
   { id: "overwater", cat: "hidden", hidden: true, name: "Noyade", desc: "Arroser le même bac 10 fois d’affilée", value: () => st("overWater"), tiers: [{ n: 1, c: 100, x: 30 }] },
   { id: "refuser", cat: "hidden", hidden: true, name: "Difficile en affaires", desc: "Refuser 10 commandes de voisins", value: () => st("refused"), tiers: [{ n: 10, c: 150, x: 40 }] },
 ];
+// Tous les succès cachés trouvés : un titre (le succès lui-même est visible, il compte les secrets découverts).
+{ const secrets = ACHIEVEMENTS.filter(a => a.hidden);
+  ACHIEVEMENTS.push({ id: "allsecrets", cat: "hidden", name: "Gardien des secrets", desc: n => `Découvrir les ${n} succès cachés`,
+    value: () => secrets.filter(a => ((S.ach || {})[a.id] || 0) > 0).length, tiers: [{ n: secrets.length, c: 1000, x: 200, title: "Gardien des secrets" }] }); }
 // v3 : succès entre amis (seulement là où les amis sont ouverts).
 if (FRIENDS_ON) {
   ACH_CATS.splice(ACH_CATS.length - 1, 0, ["friends", "Entre amis"]);
@@ -159,14 +163,24 @@ function checkAch() {
   if (ACH_QUEUE.length) showAchToasts();
 }
 const ACH_QUEUE = [];
+// Pas de bandeau de succès par-dessus une fenêtre de récompenses (niveau, cadeau du jour, bilan, croisement) :
+// ils attendent qu'elle soit fermée, puis arrivent un par un.
+const achBlocked = () => LEVEL_QUEUE.length > 0 || !!document.querySelector("#modal:not([hidden]) .levelup, #modal:not([hidden]) .reveal");
+let ACH_SHOWING = false;
 function showAchToasts() {
-  while (ACH_QUEUE.length) {
+  if (ACH_SHOWING || !ACH_QUEUE.length) return;
+  if (achBlocked()) { setTimeout(showAchToasts, 800); return; }
+  ACH_SHOWING = true;
+  const next = () => {
+    if (!ACH_QUEUE.length || achBlocked()) { ACH_SHOWING = false; if (ACH_QUEUE.length) setTimeout(showAchToasts, 800); return; }
     const { a, lv, t } = ACH_QUEUE.shift();
     const name = a.name + (a.tiers.length > 1 ? " " + ROMAN[lv] : "");
     const rew = [t.c ? `+${fmt(t.c)} pièces` : "", t.x ? `+${t.x} XP` : "", t.title ? `titre « ${t.title} »` : "", t.bonus ? BONUS_TEXT[t.bonus] : "", t.deco && !DECO_PENDING.has(t.deco) ? `déco « ${DECOS[t.deco]} »` : ""].filter(Boolean).join(" · ");
     toast(`<button class="ach-toast" data-act="achGo" data-arg="${a.id}" aria-label="Voir le succès ${name}">${TROPHY}<span><b>Succès : ${name}</b><br>${rew}</span></button>`, 5500);
     buzz([10, 40, 10]); SFX.play("success");
-  }
+    setTimeout(next, 900);
+  };
+  next();
 }
 const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 13h4l-.5 4h-3z" fill="currentColor"/><rect x="7.5" y="17" width="9" height="3" rx="1" fill="currentColor"/></svg>`;
 
@@ -190,7 +204,7 @@ function viewAch() {
     const hiddenNow = a.hidden && !lv;
     const t = a.tiers[Math.min(lv, max - 1)];
     const v = Math.min(a.value(), t.n);
-    const name = hiddenNow ? "???" : a.name + (max > 1 ? " " + ROMAN[Math.min(lv + (doneAll ? 0 : 1), max)] : "");
+    const name = a.name + (max > 1 ? " " + ROMAN[Math.min(lv + (doneAll ? 0 : 1), max)] : "");
     const desc = hiddenNow ? "Succès caché" : achDesc(a, t.n);
     const rew = [t.c ? `${coin}${fmt(t.c)}` : "", t.x ? `+${t.x} XP` : "", t.title ? `« ${t.title} »` : "", t.bonus ? BONUS_TEXT[t.bonus] : "", t.deco && !DECO_PENDING.has(t.deco) ? `déco « ${DECOS[t.deco]} »` : ""].filter(Boolean).join(" · ");
     return `<div class="ach ${doneAll ? "done" : lv ? "part" : ""} ${hiddenNow ? "secret" : ""}">

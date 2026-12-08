@@ -16,7 +16,7 @@ begin
     'plots', coalesce((select jsonb_agg(jsonb_build_object(
         'seed', p.v->'seed', 'grown', p.v->'grown', 'last', p.v->'last', 'waterUntil', p.v->'waterUntil', 'weed', p.v->'weed') order by p.i)
       from jsonb_array_elements(case when jsonb_typeof(d->'plots') = 'array' then d->'plots' else '[]'::jsonb end) with ordinality as p(v, i)), '[]'::jsonb),
-    'decoSlots', d->'decoSlots', 'decoOff', d->'decoOff', 'decoFlip', d->'decoFlip',
+    'decoSlots', d->'decoSlots', 'decoOff', d->'decoOff', 'decoFlip', d->'decoFlip', 'decos', d->'decos',
     'upg', jsonb_build_object('water', coalesce(d#>'{upg,water}', '0'), 'fert', coalesce(d#>'{upg,fert}', '0'), 'auto', coalesce(d#>'{upg,auto}', '0')),
     'discovered', coalesce(d->'discovered', '[]'::jsonb), 'hybrids', coalesce(d->'hybrids', '[]'::jsonb), 'goldenFound', coalesce(d->'goldenFound', '[]'::jsonb),
     'level', d->'level', 'last', d->'last', 'updated_at', u);

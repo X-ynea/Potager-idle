@@ -35,7 +35,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('water-g-' || me::text));
   if exists (select 1 from garden_waterings where giver = me and receiver = target and day = d) then raise exception 'deja_arrose'; end if;
   if (select count(*) from garden_waterings where receiver = target and day = d) >= 2 then raise exception 'jardin_plein'; end if;
-  if (select count(*) from garden_waterings where giver = me and day = d) >= 2 then raise exception 'trop_arrose'; end if;
+  if (select count(*) from garden_waterings where giver = me and day = d) >= 4 then raise exception 'trop_arrose'; end if; -- 4 donnés par jour (5.0 : avant 2)
   insert into garden_waterings (giver, receiver, day) values (me, target, d);
   delete from garden_waterings where created_at < now() - interval '7 days'; -- ménage
   return 'ok';

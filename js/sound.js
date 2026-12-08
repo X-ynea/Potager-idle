@@ -63,29 +63,48 @@ const SFX = (() => {
     src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = v;
     src.connect(f); f.connect(g); g.connect(master); src.start(t);
   };
+  // Note qui glisse (petit « boing » doux).
+  const glide = (f1, f2, t0 = 0, v = .2, d = .22) => {
+    const t = at(t0), o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine";
+    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d * .7);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .05);
+  };
   // Petit coup de bois (bloc de marimba grave).
   const wood = (f, t0 = 0, v = .3) => pluck(f, t0, v, .25, .1);
   // Gamme pentatonique majeure (do) : tout sonne bien ensemble.
   const N = { C4: 261.6, D4: 293.7, E4: 329.6, G4: 392, A4: 440, C5: 523.3, D5: 587.3, E5: 659.3, G5: 784, A5: 880, C6: 1046.5 };
   const SOUNDS = {
-    plant: () => { hush(0, .18, 500, .8, .22, "lowpass"); wood(N.C4 / 2, .03, .24); },
+    // Planter / poser : un petit « pop » de terre et deux notes de kalimba (plus de souffle).
+    plant: () => { hush(0, .08, 300, .7, .05, "lowpass"); glide(N.G4 / 2, N.C4 / 2, 0, .16, .14); pluck(N.E4, .05, .2, .6); pluck(N.A4, .12, .14, .55); },
     water: () => { hush(0, .45, 800, .6, .1); [0, .08, .17, .26].forEach((t, i) => drop(420 + i * 70 + Math.random() * 50, t, .12)); },
     harvest: () => { pluck(N.G4 / 2, 0, .3); pluck(N.C4, .09, .26); },
     double: () => { [N.C4, N.E4, N.G4, N.C5].forEach((f, i) => pluck(f, i * .09, .24)); bell(N.C5, .36, .08); },
     coin: () => { bell(N.E5, 0, .07, 1); bell(N.A5, .08, .05, 1.1); },
-    snail: () => { hush(0, .22, 380, 1.2, .2, "lowpass"); wood(N.D4 * .375, .02, .25); },
+    // Déloger un escargot / libérer un bac : un petit « boing » qui descend et une note de bois.
+    snail: () => { glide(N.A4, N.D4, 0, .18, .2); wood(N.G4 / 2, .06, .2); },
+    // Ruche : une fleur butinée, une note de la gamme au hasard (ça fait une petite mélodie) et une étincelle.
+    flower: () => { const f = [N.C5, N.D5, N.E5, N.G5, N.A5][Math.floor(Math.random() * 5)]; pluck(f, 0, .18, .55, .18); bell(f * 2, .04, .025, .6); },
     butterfly: () => { [N.E4, N.G4, N.A4].forEach((f, i) => pluck(f * 1.5, i * .07, .12, .5, .15)); hush(0, .3, 1100, .5, .04); },
     cook: () => { bell(N.G4, 0, .14, 2); bell(N.C5, .13, .09, 2); },
     success: () => { [N.C4, N.E4, N.G4].forEach((f, i) => pluck(f, i * .1, .25)); bell(N.C5, .32, .09); },
     level: () => { [N.C4 / 2, N.E4 / 2, N.G4 / 2, N.C4].forEach((f, i) => pluck(f, i * .1, .28, 1.1)); [N.E4, N.G4].forEach((f, i) => bell(f, .45 + i * .12, .1, 2.2)); },
     discover: () => { [N.C4, N.D4, N.E4, N.G4, N.A4, N.C5].forEach((f, i) => bell(f, i * .1, .09, 2)); hush(0, 1.2, 1400, .4, .03); },
     click: () => wood(N.G4 / 2, 0, .14),
+    // Pêche : le bouchon tombe dans l'eau (plouf), il ressort (petites gouttes), un poisson mordille, ça mord (« ! »).
+    plouf: () => { hush(0, .32, 520, .6, .16, "lowpass"); glide(340, 150, 0, .16, .2); drop(520, .12, .08); drop(640, .2, .06); },
+    splash: () => { hush(0, .28, 900, .7, .1); [0, .05, .11, .18].forEach((t, i) => drop(560 + i * 90 + Math.random() * 40, t, .09)); },
+    nibble: () => drop(480 + Math.random() * 80, 0, .09),
+    bite: () => { glide(300, 140, 0, .14, .18); pluck(N.E5, .05, .2, .4, .2); pluck(N.A5, .13, .18, .5, .2); },
+    // Compte à rebours des jeux : 3, 2, 1 qui montent, puis « c'est parti ».
+    count: n => pluck([N.C4, N.E4, N.G4][3 - n] || N.C4, 0, .22, .45, .14),
+    go: () => { pluck(N.C5, 0, .24, .7, .16); bell(N.C5, .02, .07, 1.2); bell(N.G5, .09, .04, 1.2); },
   };
 
   return {
-    play(name) {
+    play(name, arg) {
       if (!S?.settings?.sound || !SOUNDS[name]) return;
-      try { if (ensure()) SOUNDS[name](); } catch (e) {}
+      try { if (ensure()) SOUNDS[name](arg); } catch (e) {}
     },
     unlock() { try { if (S?.settings?.sound) ensure(); } catch (e) {} },
   };

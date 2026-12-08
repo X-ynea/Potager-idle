@@ -92,6 +92,14 @@ create table if not exists public.shared_garden_news (
   created_at timestamptz not null default now()
 );
 alter table public.shared_garden_news enable row level security;
+-- Commande livrée (4.0.42) : prévenir les autres jardiniers, et dire s'ils ont reçu leur part.
+alter table public.shared_garden_news add column if not exists rewarded boolean;
+alter table public.shared_garden_news add column if not exists bonus boolean;
+-- Qui a fait pousser chaque légume du panier : { plante: [[planteur, récolteur], …] }, du plus ancien au plus récent.
+-- (Les légumes récoltés avant ce suivi n'y sont pas : ce sont les plus anciens, livrés en premier.)
+alter table public.shared_gardens add column if not exists basket_by jsonb not null default '{}'::jsonb;
+alter table public.shared_garden_news drop constraint if exists shared_garden_news_kind_check;
+alter table public.shared_garden_news add constraint shared_garden_news_kind_check check (kind in ('joined', 'kicked', 'deleted', 'delivered'));
 create or replace function public.sg_name_of(uid uuid) returns text language sql stable security definer set search_path = public as $$
   select coalesce((select name from profiles where user_id = uid), 'Un ami');
 $$;
@@ -214,7 +222,7 @@ begin
     into members from shared_garden_members m left join profiles pr on pr.user_id = m.user_id where m.garden_id = gid;
   select coalesce(jsonb_agg(jsonb_build_object('id', i.user_id, 'name', coalesce(pr.name, 'Jardinier'), 'avatar', pr.avatar)), '[]'::jsonb)
     into pending from shared_garden_invites i left join profiles pr on pr.user_id = i.user_id where i.garden_id = gid;
-  return jsonb_build_object('garden', jsonb_build_object('id', g.id, 'name', g.name, 'plots', plots, 'basket', g.basket, 'orders', g.orders, 'delivered', g.delivered),
+  return jsonb_build_object('garden', jsonb_build_object('id', g.id, 'name', g.name, 'plots', plots, 'basket', g.basket, 'basket_by', g.basket_by, 'orders', g.orders, 'delivered', g.delivered),
     'chat', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'by', c.user_id, 'code', c.code, 'arg', c.arg, 'at', c.created_at) order by c.id), '[]'::jsonb)
       from (select * from shared_garden_chat where garden_id = gid order by id desc limit 30) c),
     'members', members, 'pending', pending, 'allowed', to_jsonb(sg_allowed_user(me)), 'common', to_jsonb(sg_allowed(gid)), 'invites', invites, 'now', now_ms(), 'season', saison);
@@ -297,7 +305,7 @@ end $$;
 -- 6 ter. Mes nouvelles du jardin commun (données une seule fois : le serveur les efface en les donnant).
 create or replace function public.sg_news() returns jsonb language sql security definer set search_path = public as $$
   with r as (delete from shared_garden_news where user_id = auth.uid() returning *)
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'who', who, 'garden', garden_name, 'at', created_at) order by created_at), '[]'::jsonb) from r;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'who', who, 'garden', garden_name, 'rewarded', rewarded, 'bonus', bonus, 'at', created_at) order by created_at), '[]'::jsonb) from r;
 $$;
 
 -- 7. Planter (graines gratuites, 30 par jour et par joueur).
@@ -327,7 +335,7 @@ begin
   update shared_gardens set plots = jsonb_set(plots, array[slot::text], p) where id = gid;
 end $$;
 
--- 9. Récolter un bac mûr : la récolte va dans le panier commun (60 objets au plus).
+-- 9. Récolter un bac mûr : la récolte va dans le panier commun (60 objets au plus), avec qui l'a plantée et récoltée.
 create or replace function public.sg_harvest(slot int) returns text language plpgsql security definer set search_path = public as $$
 declare gid bigint := sg_mine(); g shared_gardens; p jsonb; k text; total int;
 begin
@@ -339,34 +347,51 @@ begin
   select coalesce(sum(value::int), 0) into total from jsonb_each_text(g.basket);
   if total >= 60 then raise exception 'panier_plein'; end if;
   update shared_gardens set plots = jsonb_set(plots, array[slot::text], '{}'::jsonb),
-    basket = basket || jsonb_build_object(k, coalesce((basket ->> k)::int, 0) + 1) where id = gid;
+    basket = basket || jsonb_build_object(k, coalesce((basket ->> k)::int, 0) + 1),
+    basket_by = basket_by || jsonb_build_object(k, coalesce(basket_by -> k, '[]'::jsonb) || jsonb_build_array(jsonb_build_array(p ->> 'by', auth.uid()::text)))
+    where id = gid;
   return k;
 end $$;
 
 -- 10. Livrer une commande du jour avec le panier, avec ou sans son bonus (+50 % sur les pièces et l'XP).
---     Récompense pour chaque membre qui a planté 3 graines ou plus depuis la commande précédente.
+--     Récompense pour chaque membre qui a planté ou récolté au moins un des légumes livrés
+--     (pour les légumes récoltés avant ce suivi : l'ancienne règle, 3 graines plantées depuis la commande précédente).
 drop function if exists public.sg_deliver(int);
 create or replace function public.sg_deliver(idx int, with_bonus boolean default false) returns int language plpgsql security definer set search_path = public as $$
 declare gid bigint := sg_mine(); g shared_gardens; o jsonb; it record; b jsonb; n int := 0; mult numeric := 1;
+  bb jsonb; lst jsonb; have int; old_n int; take int; parts text[] := '{}'; anon boolean := false; e jsonb;
 begin
   if gid is null then raise exception 'pas_jardin'; end if;
   select * into g from shared_gardens where id = gid for update;
   o := g.orders -> idx;
   if o is null or (o ->> 'done')::boolean then raise exception 'commande_introuvable'; end if;
   if with_bonus and jsonb_typeof(o -> 'bonus') is distinct from 'object' then raise exception 'pas_de_bonus'; end if;
-  b := g.basket;
+  b := g.basket; bb := coalesce(g.basket_by, '{}'::jsonb);
   for it in select key, value::int as q from jsonb_each_text(o -> 'items')
             union all select key, value::int from jsonb_each_text(case when with_bonus then o -> 'bonus' else '{}'::jsonb end) loop
-    if coalesce((b ->> it.key)::int, 0) < it.q then raise exception 'panier_incomplet'; end if;
+    have := coalesce((b ->> it.key)::int, 0);
+    if have < it.q then raise exception 'panier_incomplet'; end if;
+    -- Les légumes livrés : d'abord les plus anciens (ceux d'avant le suivi, sans nom), puis ceux de la liste, dans l'ordre.
+    lst := coalesce(bb -> it.key, '[]'::jsonb); old_n := greatest(0, have - jsonb_array_length(lst));
+    if least(it.q, old_n) > 0 then anon := true; end if;
+    take := greatest(0, it.q - old_n);
+    for e in select x from jsonb_array_elements(lst) with ordinality a(x, i) where i <= take loop
+      parts := parts || array[e ->> 0, e ->> 1];
+    end loop;
+    lst := (select coalesce(jsonb_agg(x order by i), '[]'::jsonb) from jsonb_array_elements(lst) with ordinality a(x, i) where i > take);
+    bb := case when jsonb_array_length(lst) = 0 then bb - it.key else bb || jsonb_build_object(it.key, lst) end;
     b := case when (b ->> it.key)::int = it.q then b - it.key else b || jsonb_build_object(it.key, (b ->> it.key)::int - it.q) end;
   end loop;
   if with_bonus then mult := 1.5; end if;
-  update shared_gardens set basket = b, orders = jsonb_set(orders, array[idx::text], (orders -> idx) || jsonb_build_object('done', true, 'with_bonus', with_bonus, 'done_at', now_ms())),
+  update shared_gardens set basket = b, basket_by = bb, orders = jsonb_set(orders, array[idx::text], (orders -> idx) || jsonb_build_object('done', true, 'with_bonus', with_bonus, 'done_at', now_ms())),
     delivered = delivered + 1 where id = gid returning * into g;
   insert into shared_garden_rewards (user_id, garden_name, coins, xp, wild, deco)
     select m.user_id, g.name, round((o ->> 'coins')::int * mult), round((o ->> 'xp')::int * mult), o ->> 'wild', case when g.delivered >= 10 then 'friend_bench' end
-    from shared_garden_members m where m.garden_id = gid and m.contrib >= 3;
+    from shared_garden_members m where m.garden_id = gid and (m.user_id::text = any (parts) or (anon and m.contrib >= 3));
   get diagnostics n = row_count;
+  insert into shared_garden_news (user_id, kind, who, garden_name, rewarded, bonus)
+    select m.user_id, 'delivered', sg_name_of(auth.uid()), g.name, m.user_id::text = any (parts) or (anon and m.contrib >= 3), with_bonus
+    from shared_garden_members m where m.garden_id = gid and m.user_id <> auth.uid();
   update shared_garden_members set contrib = 0 where garden_id = gid;
   return n; -- nombre de jardiniers récompensés
 end $$;
@@ -378,7 +403,7 @@ create or replace function public.sg_claim() returns jsonb language sql security
 $$;
 
 -- 12. Petit tchat du jardin commun : seulement des messages tout prêts (pas de texte libre).
---     code = coucou | livrer1 | livrer2 | oui | non | merci | jemoccupe (arg = une plante) | arrose | bonne_nuit
+--     code = coucou | livrer1 | livrer2 | oui | nan | non | merci | jemoccupe / quiplante / recolte (arg = une plante) | hey (arg = un jardinier) | arrose | bonne_nuit
 create table if not exists public.shared_garden_chat (
   id bigint generated always as identity primary key,
   garden_id bigint not null references public.shared_gardens on delete cascade,
@@ -387,6 +412,10 @@ create table if not exists public.shared_garden_chat (
   arg text,
   created_at timestamptz not null default now()
 );
+-- Liste des messages permis (relancée à chaque fois : ajoute les nouveaux, ex. « Qui peut planter… ? »).
+alter table public.shared_garden_chat drop constraint if exists shared_garden_chat_code_check;
+alter table public.shared_garden_chat add constraint shared_garden_chat_code_check
+  check (code in ('coucou', 'livrer1', 'livrer2', 'oui', 'nan', 'non', 'merci', 'jemoccupe', 'quiplante', 'hey', 'recolte', 'arrose', 'bonne_nuit'));
 create index if not exists shared_garden_chat_garden on public.shared_garden_chat (garden_id, id desc);
 alter table public.shared_garden_chat enable row level security;
 
@@ -394,8 +423,9 @@ create or replace function public.sg_say(p_code text, p_arg text default null) r
 declare me uuid := auth.uid(); gid bigint := sg_mine();
 begin
   if gid is null then raise exception 'pas_jardin'; end if;
-  if p_code = 'jemoccupe' and not exists (select 1 from sg_plants where key = p_arg) then raise exception 'message_invalide'; end if;
-  if p_code <> 'jemoccupe' then p_arg := null; end if;
+  if p_code in ('jemoccupe', 'quiplante', 'recolte') and not exists (select 1 from sg_plants where key = p_arg) then raise exception 'message_invalide'; end if;
+  if p_code = 'hey' and not exists (select 1 from shared_garden_members where garden_id = gid and user_id::text = p_arg and user_id <> me) then raise exception 'message_invalide'; end if;
+  if p_code not in ('jemoccupe', 'quiplante', 'hey', 'recolte') then p_arg := null; end if;
   if exists (select 1 from shared_garden_chat where garden_id = gid and user_id = me and created_at > now() - interval '3 seconds') then raise exception 'trop_vite'; end if;
   insert into shared_garden_chat (garden_id, user_id, code, arg) values (gid, me, p_code, p_arg);
   delete from shared_garden_chat where garden_id = gid and (created_at < now() - interval '3 days'

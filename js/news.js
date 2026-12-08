@@ -9,7 +9,7 @@ const NEWS3_ITEMS = [
   ["🌱", "Visite leur jardin", "Découvre leurs bacs, leurs décos et leur herbier."],
   ["💧", "Un coup d’arrosoir", "Une fois par jour, arrose le jardin d’un ami : ses plantes poussent 20 % plus vite pendant 2 h."],
   ["⇄", "Des échanges", "Récoltes, plats ou pièces, pour une valeur à peu près égale. Tout arrive dans ta boîte aux lettres."],
-  ["❤️", "« J’aime ton jardin »", "Un cœur par ami et par semaine, juste pour le plaisir."],
+  ["❤️", "« J’aime ton jardin »", "Un cœur par ami et par jour, juste pour le plaisir."],
   ["🎯", "Les objectifs de la semaine", "Avec tes amis, et avec tous les jardiniers. La première réussite de chaque saison donne une déco rare."],
   ["✨", "4 hybrides et 4 recettes", "Un hybride par saison à découvrir dans la Serre, et un bon petit plat pour chacun."],
 ];

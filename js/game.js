@@ -1,7 +1,8 @@
 "use strict";
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
-const APP_VERSION = "4.0.27" + (IS_TEST ? "-test" : "");
+const guardOn = () => !!S.upg.guard && !S.guardRest;
+const APP_VERSION = "4.1.4" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -68,8 +69,8 @@ function fresh() {
   const s = {
     v: 1, xpCurve2: true, xpCurve3: true, xpCurve4: true, xpCurve5: true, coins: 25, xp: 0, level: 1, settings: { theme: "light", vibrate: true, sound: true, volume: .6, notif: false },
     plots: Array.from({ length: 6 }, P),
-    seeds: { radis: 3, laitue: 2 }, crops: {}, dishes: {}, wild: {}, games: {}, recipes: [], discovered: [], hybrids: [], golden: {}, goldenFound: [], decoSlots: [null, null, null], friendWater: [],
-    upg: { water: 0, basket: 0, hose: 0, gloves: 0, fert: 0, stove: 0, auto: 0, village: 0, guard: 0 },
+    seeds: { radis: 3, laitue: 2 }, crops: {}, dishes: {}, wild: {}, games: {}, recipes: [], discovered: [], hybrids: [], golden: {}, goldenFound: [], decoSlots: [null, null, null], decos: [], friendWater: [],
+    upg: { water: 0, basket: 0, hose: 0, gloves: 0, fert: 0, stove: 0, auto: 0, village: 0, guard: 0, decoCap: 0 },
     cooking: [], lab: null, orders: [], nextOrderAt: t + 45000,
     stats: { harvest: 0, butterflies: 0, cooked: 0, orders: 0, weeds: 0 }, last: t, lastPick: "radis",
   };
@@ -82,6 +83,12 @@ function fresh() {
 function load() {
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) {}
   return null;
+}
+// 4.0.78 : les 3 anciens emplacements de déco → positions libres (bas-milieu, en % du jardin).
+function decosFromSlots(slots, off, flip) {
+  const at = [[5.3, 28.3], [94.7, 64.5], [5.3, 99.1]];
+  return (slots || []).slice(0, 3).map((d, i) => { d = DECO_RENAME[d] || d; if (!d) return null; const o = (off || [])[i] || {};
+    return { d, x: +(at[i][0] + (o.x || 0) * 1.6).toFixed(1), y: +(at[i][1] + (o.y || 0) * 3).toFixed(1), s: o.s || 0, f: !!(flip || [])[i] }; }).filter(Boolean);
 }
 function migrate(s) {
   // Hybrides remplacés (0.19.0) : on convertit graines, récoltes, découvertes et parcelles.
@@ -99,6 +106,8 @@ function migrate(s) {
   // Panier et gants sont à acheter pour tout le monde : on retire ceux offerts par la version 0.17.0.
   if (!s.decoSlots) s.decoSlots = [null, null, null];
   s.decoSlots = s.decoSlots.map(d => DECO_RENAME[d] || d);
+  // 4.0.78 : décos posées librement dans le jardin. Les 3 anciens emplacements deviennent des positions (en % du jardin).
+  if (!Array.isArray(s.decos)) s.decos = decosFromSlots(s.decoSlots, s.decoOff, s.decoFlip);
   // 2.9.5 : recettes apprises alors que leur hybride n'était pas découvert → retirées et remboursées.
   if (!s.hybRefund && Array.isArray(s.recipes)) {
     const bad = s.recipes.filter(r => RECIPES[r] && Object.keys(RECIPES[r].need).some(k => PLANTS[k]?.hybrid && !(s.hybrids || []).includes(k)));
@@ -115,7 +124,23 @@ function migrate(s) {
   if (s.upg && !s.upgBought017) { s.upg.basket = 0; s.upg.gloves = 0; s.upgBought017 = true; }
   const f = fresh(); for (const k in f) if (!(k in s)) s[k] = f[k]; for (const k in f.upg) if (!(k in s.upg)) s.upg[k] = 0; for (const k in f.stats) if (!(k in s.stats)) s.stats[k] = 0; for (const k in f.settings) if (!(k in s.settings)) s.settings[k] = f.settings[k]; return s; }
 let lastSaveAt = 0;
-function save() { try { S.last = now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); lastSaveAt = S.last; } catch (e) {} }
+/* Plusieurs onglets / fenêtres du jeu sur le même appareil (appli installée + onglet du navigateur…) : un onglet resté
+   en arrière-plan garde une vieille partie en mémoire. Il ne doit pas l'écrire par-dessus celle de l'onglet où l'on joue,
+   et quand on revient dessus, il reprend la partie la plus récente enregistrée sur l'appareil. */
+const TAB_ID = Math.random().toString(36).slice(2), TAB_KEY = SAVE_KEY + "-tab";
+let tabSeen = Date.now(); // dernière écriture (ou lecture) de la sauvegarde par cet onglet
+const tabStamp = () => { try { const [id, t] = (localStorage.getItem(TAB_KEY) || "").split(":"); return { id, t: +t || 0 }; } catch (e) { return { id: "", t: 0 }; } };
+const staleTab = () => { const st = tabStamp(); return !!st.id && st.id !== TAB_ID && st.t > tabSeen; };
+function adoptOtherTab() {
+  if (!staleTab()) return false;
+  try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false; S = migrate(JSON.parse(raw)); } catch (e) { return false; }
+  tabSeen = Date.now(); lastSaveAt = S.last || 0; if (typeof CLOUD === "object" && CLOUD.reload) CLOUD.reload();
+  return true;
+}
+function save() {
+  if (document.hidden && staleTab()) return; // onglet en arrière-plan dépassé : on n'écrase pas la partie plus récente
+  try { S.last = now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); lastSaveAt = S.last; tabSeen = Date.now(); localStorage.setItem(TAB_KEY, TAB_ID + ":" + tabSeen); } catch (e) {}
+}
 
 /* ---------------- Simulation ---------------- */
 const DRY_RATE = .25; // vitesse de pousse quand la terre est sèche
@@ -159,7 +184,7 @@ function tick(t) {
     if (!p.ripeAt) p.ripeAt = t; // plante mûre sans date connue (ancienne sauvegarde) : on compte à partir de maintenant
     if (t - p.ripeAt > 24 * 3600000) S.stats.patience = 1;
   }
-  // Succès cachés : escargot gardé plus d'une heure, tous les bacs plantés de la même plante.
+  // Succès cachés : tous les bacs plantés de la même plante (l'escargot de compagnie est compté dans la boucle du jeu).
   if (S.plots.length >= 6 && S.plots.every(p => p.seed && p.seed === S.plots[0].seed)) S.stats.monoculture = 1;
   S.stats.maxCoins = Math.max(st("maxCoins"), S.coins);
   S.orders = S.orders.filter(o => Object.keys(o.items).every(k => (PLANTS[k] || RECIPES[k]) && knownItem(k)));
@@ -468,6 +493,8 @@ const A = {
   tab(arg) {
     if (tabLock(arg)) arg = arg === "lab" ? "kitchen" : "garden";
     if (arg === "atelier") arg = atelierSub; if (arg === "lab" && tabLock("lab")) arg = "kitchen"; if (arg === "kitchen" || arg === "lab") atelierSub = arg; tab = arg; if (typeof FR !== "undefined") FR.hlTrade = false; tutoFlag("tab_" + arg); render(true); window.scrollTo({ top: 0 }); },
+  // Hérisson gardien : on peut le laisser se reposer pour retrouver les embêtements (succès cachés, Jardinier vigilant…)
+  guardRest() { S.guardRest = !S.guardRest; if (!S.guardRest) S.plots.forEach(p => { p.weed = false; }); SFX.play(S.guardRest ? "click" : "success"); toast(S.guardRest ? "Le hérisson fait une sieste : les embêtements peuvent revenir." : "Le hérisson reprend sa ronde : plus aucun bac bloqué !"); commit(); render(true); },
   plot(i, ev) {
     const t = now(); tick(t);
     const p = S.plots[+i]; const st = plotState(p, t);
@@ -531,17 +558,17 @@ const A = {
   },
   sellCrops(_, ev) {
     let tot = 0; for (const k in S.crops) { tot += S.crops[k] * PLANTS[k].sell; S.crops[k] = 0; }
+    for (const k in S.golden) { if (!isGold(k) || !PLANTS[goldBase(k)]) continue; tot += cnt(S.golden, k) * itemVal(k); S.golden[k] = 0; } // les dorées ne servent qu'à la vente
     if (tot >= 1000) S.stats.bigSale = 1;
     if (tot) questProgress("sell", tot);
     if (tot) { const { x, y } = pos(ev); earn(tot, x, y); } commit();
   },
-  buyRecipe(r) { const d = RECIPES[r]; if (S.coins < d.price || S.recipes.includes(r) || d.lvl > S.level || missingHyb(r).length) return; S.coins -= d.price; S.recipes.push(r); toast(`Recette apprise : <b>${d.name}</b>. Direction la Cuisine !`); commit(); },
+  buyRecipe(r) { const d = RECIPES[r]; if (S.coins < d.price || S.recipes.includes(r) || d.lvl > S.level || missingHyb(r).length) return; S.coins -= d.price; S.recipes.push(r); commit(); },
   buyUpg(u) {
     S.upgBought017 = true; const step = UPG[u].steps[S.upg[u]]; if (!step || S.coins < step.cost || S.level < step.lvl) return; S.coins -= step.cost; S.upg[u]++; if (u === "guard") S.plots.forEach(p => { p.weed = false; });
     // Un objectif du jour devenu inutile (arroser, chasser les embêtements) : terminé et récompensé tout de suite.
     for (const q of (S.quests && S.quests.day === dayKey() ? S.quests.list : [])) { const t = QUEST_TYPES.find(x => x.id === q.type); if (q.claimed || !t?.skip?.()) continue;
-      q.prog = q.n; q.claimed = true; S.stats.quests = (S.stats.quests || 0) + 1; earn(q.coins, null, null, q.xp);
-      toast(`Objectif terminé : <b>${q.text}</b> · +${fmt(q.coins)} pièces, +${q.xp} XP`); }
+      q.prog = q.n; q.claimed = true; S.stats.quests = (S.stats.quests || 0) + 1; earn(q.coins, null, null, q.xp); }
     SFX.play("success"); commit(); },
   buyPlot() {
     const step = PLOT_STEPS[S.plots.length - 6]; if (!step || S.coins < step.cost || S.level < step.lvl) return;
@@ -583,7 +610,7 @@ const A = {
     const h = HYBRID_BY_PAIR[pairKey(L.a, L.b)];
     if (h) {
       S.seeds[h] = cnt(S.seeds, h) + 2;
-      if (!S.hybrids.includes(h)) { S.hybrids.push(h); addXp(25); openReveal(h, true); releaseMysterySeeds(h); }
+      if (!S.hybrids.includes(h)) { S.hybrids.push(h); addXp(25); const myst = releaseMysterySeeds(h) || 0; openReveal(h, true, myst); }
       else { addXp(6); openReveal(h, false); }
     } else if (L.a === L.b) {
       S.seeds[L.a] = cnt(S.seeds, L.a) + 1; addXp(1); S.stats.selfCross = (S.stats.selfCross || 0) + 1;
@@ -607,40 +634,43 @@ const A = {
   },
   dismiss(id) { S.stats.refused = st("refused") + 1; S.orders = S.orders.filter(o => o.id !== id); S.nextOrderAt = now() + 60000; commit(); },
   close() { closeModal(); },
-  decoFlip(i) { S.decoFlip = S.decoFlip || [false, false, false]; S.decoFlip[+i] = !S.decoFlip[+i]; SFX.play("click"); save(); decoRefresh(+i); },
+  // Décos libres : i = index dans S.decos
+  decoFlip(i) { const o = S.decos[+i]; if (!o) return; o.f = !o.f; SFX.play("click"); save(); decoRefresh(+i); },
   decoNudge(arg) {
-    const [i, dir] = arg.split(":"); S.decoOff = S.decoOff || [null, null, null];
-    const o = { ...decoOff(+i) }, cl = v => Math.max(-DECO_MAX, Math.min(DECO_MAX, v));
-    if (dir === "reset") { o.x = 0; o.y = 0; o.s = 0; }
-    else if (dir === "bigger" || dir === "smaller") o.s = Math.max(-DECO_SMAX, Math.min(DECO_SMAX, o.s + (dir === "bigger" ? 1 : -1)));
-    else { o.x = cl(o.x + (dir === "left" ? -1 : dir === "right" ? 1 : 0)); o.y = cl(o.y + (dir === "up" ? -1 : dir === "down" ? 1 : 0)); }
-    S.decoOff[+i] = o.x || o.y || o.s ? o : null; SFX.play("click"); save();
-    // Mise à jour sur place : pas de re-rendu de la fenêtre (évite le clignotement).
-    decoRefresh(+i);
+    const [i, dir] = arg.split(":"), o = S.decos[+i]; if (!o) return;
+    if (dir === "front" || dir === "back") { // passer devant / derrière toutes les autres décos
+      const others = S.decos.filter((_, k) => k !== +i).map(x => x.z || 0);
+      o.z = dir === "front" ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1;
+      SFX.play("click"); save(); const g = document.querySelector(`.garden .deco-free[data-deco="${+i}"]`); if (g) g.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`); return;
+    }
+    if (dir === "reset") o.s = 0;
+    else o.s = Math.max(-DECO_SMIN, Math.min(DECO_SMAX, (o.s || 0) + (dir === "bigger" ? 1 : -1)));
+    SFX.play("click"); save(); decoRefresh(+i);
   },
   openSeason() { tutoFlag("season_opened"); modalView = () => viewSeason(false); $("#modal").innerHTML = modalView(); openModal(); },
   toggleLab() { UI.labOpen = !UI.labOpen; render(true); },
   // Toucher le tri actif le retire : retour à l’ordre de base.
   setSort(arg) { const [c, m] = arg.split(":"); const cur = (S.settings.sort || {})[c]; S.settings.sort = { ...(S.settings.sort || {}), [c]: cur === m ? "none" : m }; commit(); },
   hideInstall() { S.settings.hideInstall = true; commit(); toast("D’accord ! Tu pourras toujours l’installer depuis les réglages."); },
-  toggleDecoEdit() { UI.editDeco = !UI.editDeco; render(true); },
-  decoPick(i) {
-    if (!UI.editDeco && !S.decoSlots[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal();
-    // Garder le jardin visible au-dessus de la fenêtre.
-    $(".garden")?.scrollIntoView({ block: "start", behavior: "smooth" });
-  },
-  decoSlots(d) { modalView = () => viewDecoSlots(d); $("#modal").innerHTML = modalView(); openModal(); },
-  decoPlace(arg) {
-    // arg = "emplacement:déco[:keep]" ; keep = depuis la fenêtre de choix, qui reste ouverte.
-    const [i, d, keep] = arg.split(":"); const slot = +i;
-    if (d && S.decoSlots[slot] === d) return;
-    // Nouvelle déco : position, taille et sens repartent de zéro.
-    const fresh = j => { if (S.decoOff) S.decoOff[j] = null; if (S.decoFlip) S.decoFlip[j] = false; };
-    S.decoSlots.forEach((x, j) => { if (d && x === d && j !== slot) { S.decoSlots[j] = null; fresh(j); } }); // une déco n'occupe qu'un emplacement
-    S.decoSlots[slot] = d || null; fresh(slot);
-    SFX.play("plant");
-    if (!keep || !d) { closeModal(); }
-    commit();
+  // « Décorer » ouvre directement le panneau des décos (glisser-déposer) ; « Terminé » le ferme.
+  toggleDecoEdit() { UI.editDeco = !UI.editDeco; if (UI.editDeco) A.decoAdd(); else if (modalView === viewDecoAdd || $("#modal [data-deco-sheet]")) closeModal(); render(true); },
+  // Toucher une déco posée (en mode Décorer) : sa fiche (taille, sens, remplacer, retirer).
+  decoPick(i) { if (!S.decos[+i]) return; modalView = () => viewDecoPick(+i); $("#modal").innerHTML = modalView(); openModal(); }, // le jardin est déjà sous les yeux : pas de défilement
+  // Ajouter une déco : la liste de celles qu'on a.
+  decoAdd() { UI.editDeco = true; modalView = viewDecoAdd; $("#modal").innerHTML = modalView(); openModal(); decoShowGarden(); render(true); },
+  // Depuis l'inventaire : déjà posée → sa fiche ; sinon on la pose au milieu du jardin.
+  decoSlots(d) { const i = S.decos.findIndex(o => o.d === d); if (i >= 0) { UI.editDeco = true; render(true); return A.decoPick(i); } A.decoPlace("new:" + d); },
+  decoPlace(arg, ev, pos) {
+    // arg = "new:déco" (ajouter) ou "index:déco" (remplacer) ou "index:" (retirer)
+    const [i, d] = arg.split(":");
+    if (i === "new" || i === "at") {
+      if (!d || S.decos.some(o => o.d === d)) return;
+      if (S.decos.length >= decoMax()) { toast(`Ton jardin a déjà ${decoMax()} décorations. Agrandis la place au Marché (Bonus) !`); return; }
+      const [x, y] = i === "at" && pos ? pos : decoFreeSpot(); S.decos.push({ d, x, y, s: 0, f: false }); UI.editDeco = true;
+    } else if (!d) S.decos.splice(+i, 1);
+    else { const o = S.decos[+i]; if (!o || S.decos.some(x => x.d === d)) return; o.d = d; o.s = 0; o.f = false; }
+    decoSync(); SFX.play("plant"); commit();
+    A.decoAdd(); // on revient au panneau des décos (il reste ouvert pendant qu'on décore)
   },
   claimQuest(i, ev) {
     const q = dailyQuests().list[+i]; if (!q || q.claimed || q.prog < q.n) return;
@@ -699,10 +729,15 @@ const A = {
   async checkUpdate() {
     const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
     if (!reg) { toast("Mises à jour automatiques indisponibles ici. Recharge la page."); return; }
-    toast("Recherche d’une mise à jour…");
+    // On compare directement avec la version en ligne (sw.js lu sans cache) : plus fiable que reg.update() seul.
+    const mine = +((document.querySelector('link[rel="stylesheet"][href*="?v="]')?.getAttribute("href") || "").match(/\?v=(\d+)/)?.[1] || 0);
+    let online = 0;
+    try { online = +((await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text()).match(/potager-v(\d+)/)?.[1] || 0); } catch (e) {}
     try { await reg.update(); } catch (e) {}
-    if (reg.installing || reg.waiting) toast("Nouvelle version trouvée, le jeu va redémarrer.");
-    else { toast(`Tu as la dernière version (${APP_VERSION}).`); }
+    if (reg.installing || reg.waiting || (online && mine && online > mine)) {
+      toast("Nouvelle version trouvée, le jeu va redémarrer.");
+      setTimeout(() => { save(); location.reload(); }, 2500); // au cas où le nouveau service worker tarde à prendre la main
+    } else toast(`Tu as la dernière version (${APP_VERSION}).`);
   },
   sel(arg) {
     const i = arg.indexOf(":"), ctx = arg.slice(0, i); UI.sel[ctx] = arg.slice(i + 1); render(true);
@@ -923,30 +958,30 @@ function views_garden() {
   // Inventaire de l’accueil : par ordre alphabétique.
   const abc = (a, b) => byName(a, b, itemName); goldKeys.sort(abc); cropKeys.sort(abc); wildKeys.sort(abc); dishKeys.sort(abc); seedKeys.sort(abc);
   // Toucher un objet mène au marché : graines vers l'achat, récoltes et plats vers la vente.
-  const miniTiles = keys => `<div class="tiles mini">${keys.map(k => tile(itemArt(k), { act: "invGo", arg: k, label: itemName(k), count: cnt(itemBag(k), k), badge: PLANTS[k] ? seasonBadge(k) : "" })).join("")}</div>`;
+  const miniTiles = keys => `<div class="tiles mini">${keys.map(k => tile(itemArt(k), { act: "invGo", arg: k, label: itemName(k), count: cnt(itemBag(k), k), badge: itemBadge(k) })).join("")}</div>`;
   const seedTiles = keys => `<div class="tiles mini">${keys.map(k => tile(seedArt(k), { act: "invGo", arg: "seed:" + k, label: `Graines de ${PLANTS[k].name.toLowerCase()}`, count: cnt(S.seeds, k), badge: seasonBadge(k) })).join("")}</div>`;
   const qLate = !!dailyQuests().bonus;
   return `<div class="cols garden-cols"><div class="col col-main">${installPrompt && isPhone() && !S.settings.hideInstall ? `<div class="install"><p>Installe Potager idle sur ton téléphone pour y jouer comme une vraie appli, même hors-ligne.</p><button class="btn sm" data-act="install">Installer</button><button class="install-x" data-act="hideInstall" aria-label="Ne plus proposer">✕</button></div>` : ""}
   <section class="panel garden-panel">
-    <div class="garden-head n${[S.upg.basket, S.upg.gloves && !S.upg.guard, S.upg.hose && !S.upg.auto].filter(Boolean).length}">
+    <div class="garden-head n${[S.upg.basket, S.upg.gloves && !guardOn(), S.upg.hose && !S.upg.auto].filter(Boolean).length}">
     <button class="season-bar sz-bg-${season()}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button>
     <div class="garden-tools">
       ${S.upg.basket ? `<button class="btn" data-act="harvestAll" ${ripe ? "" : "disabled"}>Tout récolter${ripe ? ` (${ripe})` : ""}</button>` : ""}
-      ${S.upg.gloves && !S.upg.guard ? `<button class="btn danger" data-act="snailsAll" ${snails ? "" : "disabled"}>${PEST().remove}${snails ? ` (${snails})` : ""}</button>` : ""}
+      ${S.upg.gloves && !guardOn() ? `<button class="btn danger" data-act="snailsAll" ${snails ? "" : "disabled"}>${PEST().remove}${snails ? ` (${snails})` : ""}</button>` : ""}
       ${S.upg.hose && !S.upg.auto ? `<button class="btn water" data-act="waterAll">Tout arroser${thirsty ? ` (${thirsty})` : ""}</button>` : ""}
     </div>
     </div>
     <div class="garden-bar"><p class="garden-hint">${S.upg.auto ? "Arroseur automatique actif" : `L’eau tient ${UPG.water.values[S.upg.water]} min`}${S.upg.fert ? ` · <span style="white-space:nowrap">Compost : +${Math.round((speed() - 1) * 100)} %</span>` : ""}</p>${fwLineHTML(t)}</div>
     <div class="garden-zone"><button class="deco-edit${UI.editDeco ? " on" : ""}" data-act="toggleDecoEdit" aria-label="${UI.editDeco ? "Terminer" : "Décorer le jardin"}">${UI.editDeco ? "✓ Terminé" : PENCIL + " Décorer"}</button>
-    <div class="garden${UI.editDeco ? " editing" : ""}${UI.editDeco || S.decoSlots.some(Boolean) ? " decorated" : ""}" data-season="${season()}">${seasonFxHTML(season())}
+    <div class="garden${UI.editDeco ? " editing" : ""}${UI.editDeco || S.decos.length ? " decorated" : ""}" data-season="${season()}">${seasonFxHTML(season())}
       <div class="plots">
       ${S.plots.map((p, i) => `<button class="plot" data-act="plot" data-arg="${i}" data-plot="${i}"></button>`).join("")}
-    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div></div>
+    </div>${decoRowHTML()}${mailboxHTML()}${sgPortalHTML()}</div>${decoCountHTML()}</div>
   </section></div>
   <div class="col col-side${qLate ? " q-late" : ""}">${questsHTML()}${weeklyHTML()}</div>
   <section class="panel inv-panel">
     <h2>Inventaire</h2>
-    ${cropKeys.length || wildKeys.length || dishKeys.length || seedKeys.length || goldKeys.length || decoKeys.length ? `<div class="inv-cats">${goldKeys.length ? `<div class="inv-cat" style="--k:${goldKeys.length}"><h3 class="cat-title">Récoltes dorées</h3>${miniTiles(goldKeys)}</div>` : ""}${seedKeys.length ? `<div class="inv-cat" style="--k:${seedKeys.length}"><h3 class="cat-title">Graines</h3>${seedTiles(seedKeys)}</div>` : ""}${cropKeys.length ? `<div class="inv-cat" style="--k:${cropKeys.length}"><h3 class="cat-title">Ingrédients</h3>${miniTiles(cropKeys)}</div>` : ""}${wildKeys.length ? `<div class="inv-cat" style="--k:${wildKeys.length}"><h3 class="cat-title">Trouvailles de balade</h3>${miniTiles(wildKeys)}</div>` : ""}${dishKeys.length ? `<div class="inv-cat" style="--k:${dishKeys.length}"><h3 class="cat-title">Plats</h3>${miniTiles(dishKeys)}</div>` : ""}${decoKeys.length ? `<div class="inv-cat" style="--k:${decoKeys.length}"><h3 class="cat-title">Décorations</h3><div class="tiles mini">${decoKeys.map(d => tile(imgSvg(`assets/img/decos/deco-${d}.webp`), { act: "decoSlots", arg: d, label: DECOS[d], check: S.decoSlots.includes(d) })).join("")}</div></div>` : ""}</div>` : `<p class="muted small" style="margin:0">Ton inventaire est vide. Récolte tes premiers radis !</p>`}
+    ${cropKeys.length || wildKeys.length || dishKeys.length || seedKeys.length || goldKeys.length || decoKeys.length ? `<div class="inv-cats">${goldKeys.length ? `<div class="inv-cat" style="--k:${goldKeys.length}"><h3 class="cat-title">Récoltes dorées</h3>${miniTiles(goldKeys)}</div>` : ""}${seedKeys.length ? `<div class="inv-cat" style="--k:${seedKeys.length}"><h3 class="cat-title">Graines</h3>${seedTiles(seedKeys)}</div>` : ""}${cropKeys.length ? `<div class="inv-cat" style="--k:${cropKeys.length}"><h3 class="cat-title">Ingrédients</h3>${miniTiles(cropKeys)}</div>` : ""}${wildKeys.length ? `<div class="inv-cat" style="--k:${wildKeys.length}"><h3 class="cat-title">Trouvailles de balade</h3>${miniTiles(wildKeys)}</div>` : ""}${dishKeys.length ? `<div class="inv-cat" style="--k:${dishKeys.length}"><h3 class="cat-title">Plats</h3>${miniTiles(dishKeys)}</div>` : ""}${decoKeys.length ? `<div class="inv-cat" style="--k:${decoKeys.length}"><h3 class="cat-title">Décorations</h3><div class="tiles mini">${decoKeys.map(d => tile(imgSvg(`assets/img/decos/deco-${d}.webp`), { act: "decoSlots", arg: d, label: DECOS[d], check: S.decos.some(o => o.d === d) })).join("")}</div></div>` : ""}</div>` : `<p class="muted small" style="margin:0">Ton inventaire est vide. Récolte tes premiers radis !</p>`}
   </section></div>
 `;
 }
@@ -968,49 +1003,135 @@ function watchNotifs(t) {
   if (snap.cook > p.cook) NOTIF.show("cook", "C’est prêt !", "Un plat t’attend en cuisine.");
   if (snap.lab > p.lab) NOTIF.show("lab", "Croisement terminé", "Viens voir ce qui a poussé dans la serre…");
 }
-/* ---------------- Décorations du jardin : 3 emplacements fixes ---------------- */
+/* ---------------- Décorations du jardin : posées librement (4.0.78) ----------------
+   S.decos = [{ d, x, y, s, f }] : x, y = bas-milieu de la déco, en % du jardin ; s = taille (pas de 12 %) ; f = retournée.
+   Le nombre de décos est limité (3 au départ), à agrandir au Marché (amélioration « Coin déco »). */
 const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="currentColor"/><path d="M14.5 6.5l3 3" stroke="var(--panel)" stroke-width="1.4"/></svg>`;
-/* Décalage d'une déco dans son emplacement : pas de 10 % de sa taille, ±5 pas. */
-const DECO_STEP = 10, DECO_MAX = 5, DECO_SMAX = 3, DECO_SSTEP = .12;
-const decoOff = i => ({ x: 0, y: 0, s: 0, ...((S.decoOff || [])[i] || {}) });
-const decoStyle = (d, i) => { const o = decoOff(i); return `--ds:${((DECO_SCALE[d] || 1) * (1 + o.s * DECO_SSTEP)).toFixed(3)};--fx:${(S.decoFlip || [])[i] ? -1 : 1};--ox:${o.x * DECO_STEP}%;--oy:${o.y * DECO_STEP}%`; };
-function decoRowHTML() {
-  const slots = S.decoSlots || [null, null, null];
-  if (!UI.editDeco && slots.every(d => !d)) return "";
-  return `<div class="deco-row">${slots.map((d, i) => d
-    ? `<button class="deco-slot full s${i}" data-act="decoPick" data-arg="${i}" aria-label="${DECOS[d]}" style="${decoStyle(d, i)}"><img src="assets/img/decos/deco-${d}.webp" alt=""></button>`
-    : `<button class="deco-slot empty s${i}" data-act="decoPick" data-arg="${i}" aria-label="Emplacement libre"${UI.editDeco ? "" : " hidden"}><span>+</span></button>`).join("")}</div>`;
+// Taille : pas de 12 % ; de 28 % (−6 pas) à 4 fois la taille normale (+25 pas).
+const DECO_SMIN = 6, DECO_SMAX = 25, DECO_SSTEP = .12;
+const decoMax = () => UPG.decoCap.values[S.upg.decoCap || 0];
+// Les anciens emplacements restent remplis (3 premières décos) pour les amis qui ont une ancienne version.
+const decoSync = () => { S.decoSlots = [0, 1, 2].map(k => S.decos[k]?.d || null); };
+// Partie visible de chaque image de déco (l, t, r, b en fraction de l'image carrée) : le cadre suit la déco, pas l'image entière.
+const DECO_BOX = {"bench":[0.028,0.287,0.969,0.969],"birdbath":[0.066,0.031,0.931,0.969],"birdhouse":[0.163,0.028,0.838,0.969],"boat":[0.0,0.2,1.0,0.8],"f_automne":[0.031,0.35,0.969,0.969],"f_ete":[0.031,0.237,0.969,0.969],"f_hiver":[0.081,0.031,0.919,0.969],"f_printemps":[0.031,0.159,0.969,0.969],"fence":[0.028,0.3,0.969,0.969],"forage_basket":[0.0,0.084,1.0,0.912],"friend_bench":[0.0,0.25,1.0,0.75],"g_automne":[0.109,0.031,0.891,0.969],"g_ete":[0.031,0.084,0.969,0.969],"g_hiver":[0.138,0.031,0.859,0.969],"g_printemps":[0.031,0.244,0.969,0.969],"glasshouse":[0.031,0.159,0.969,0.963],"gnome":[0.091,0.028,0.906,0.969],"hive":[0.028,0.181,0.969,0.969],"insect_hotel":[0.034,0.0,0.963,1.0],"lantern":[0.156,0.028,0.841,0.969],"pumpkin":[0.031,0.072,0.969,0.969],"rabbit":[0.044,0.028,0.953,0.969],"scarecrow":[0.081,0.028,0.916,0.969],"signpost":[0.031,0.163,0.969,0.969],"sundial":[0.031,0.216,0.969,0.959],"toolshed":[0.031,0.278,0.969,0.963],"well":[0.028,0.062,0.969,0.969],"wheelbarrow":[0.028,0.278,0.969,0.969]};
+// Position d'une déco posée : l'image (carré de côté --S) a son bas-milieu en (x, y) ; le bouton n'entoure que sa partie visible.
+const decoBoxStyle = o => { const [l, t, r, b] = DECO_BOX[o.d] || [0, 0, 1, 1], L = o.f ? 1 - r : l;
+  return `--l:${L};--t:${t};--w:${(r - l).toFixed(3)};--h:${(b - t).toFixed(3)}`; };
+const decoStyle = (d, o = {}) => `--ds:${((DECO_SCALE[d] || 1) * (1 + (o.s || 0) * DECO_SSTEP)).toFixed(3)};--fx:${o.f ? -1 : 1}`;
+// Sur téléphone, le panneau des décos couvre le bas de l'écran : on remonte le jardin s'il est caché dessous (jamais sur ordinateur).
+function decoShowGarden() {
+  if (matchMedia("(min-width: 1000px)").matches) return; const g = $(".garden"); if (!g) return; // panneau sur le côté dès 1000 px
+  const r = g.getBoundingClientRect(), top = document.querySelector(".top")?.offsetHeight || 0, sheet = $("#modal .sheet")?.getBoundingClientRect().top || innerHeight;
+  if (r.top < top || r.bottom > sheet) g.scrollIntoView({ block: "start", behavior: "smooth" });
 }
+// Une place pour une nouvelle déco : sur le pourtour du jardin, la plus loin des décos déjà posées.
+const DECO_SPOTS = [[6, 30], [94, 30], [6, 65], [94, 65], [6, 99], [94, 99], [30, 100], [70, 100], [50, 100], [30, 22], [70, 22], [50, 22]];
+const decoFreeSpot = () => DECO_SPOTS.map(p => [p, Math.min(999, ...S.decos.map(o => Math.hypot(o.x - p[0], (o.y - p[1]) * .7)))]).sort((a, b) => b[1] - a[1])[0][0];
+// Ordre d'affichage : plus bas = devant, sauf si on a choisi « devant / derrière » (o.z, un rang qui l'emporte sur la hauteur).
+const decoPos = o => `--x:${o.x}%;--y:${o.y}%;z-index:${Math.max(1, 1000 + (o.z || 0) * 200 + Math.round(o.y))};${decoBoxStyle(o)}`;
+function decoRowHTML(list = S.decos, edit = UI.editDeco, tag = "button") {
+  if (!edit && !list.length) return "";
+  return `<div class="deco-row free">${list.map((o, i) => `<${tag} class="deco-free" ${tag === "button" ? `data-deco="${i}" aria-label="${DECOS[o.d]}"` : ""} style="${decoPos(o)};${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt="${tag === "button" ? "" : DECOS[o.d]}" draggable="false"></${tag}>`).join("")}</div>`;
+}
+// Mode Décorer : le compte des décos à côté de « Terminé » (le toucher rouvre le panneau s'il a été fermé).
+const decoCountHTML = () => UI.editDeco ? `<button class="deco-count${S.decos.length >= decoMax() ? " full" : ""}" data-act="decoAdd" aria-label="Décos dans le jardin : ${S.decos.length} sur ${decoMax()}">${S.decos.length}/${decoMax()}</button>` : "";
 function decoRefresh(i) {
-  const d = S.decoSlots[i], g = document.querySelector(`.garden .deco-slot.s${i}`);
-  if (g && d) g.setAttribute("style", decoStyle(d, i));
+  const o = S.decos[i], g = document.querySelector(`.garden .deco-free[data-deco="${i}"]`);
+  if (g && o) g.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);
   const a = document.querySelector("#modal .deco-adjust"); if (a) a.outerHTML = decoAdjustHTML(i);
 }
-// Aperçu + flèches + taille, mis à jour sur place (sans redessiner la fenêtre).
-function decoAdjustHTML(slot) {
-  const cur = S.decoSlots[slot], o = decoOff(slot);
-  return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(cur, slot)}"><img src="assets/img/decos/deco-${cur}.webp" alt=""></span></div><div class="dpad"><button class="dp up" data-act="decoNudge" data-arg="${slot}:up" aria-label="Monter" ${o.y <= -DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp left" data-act="decoNudge" data-arg="${slot}:left" aria-label="Vers la gauche" ${o.x <= -DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp mid" data-act="decoNudge" data-arg="${slot}:reset" aria-label="Réinitialiser" ${o.x || o.y || o.s ? "" : "disabled"}>⟲</button><button class="dp right" data-act="decoNudge" data-arg="${slot}:right" aria-label="Vers la droite" ${o.x >= DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp down" data-act="decoNudge" data-arg="${slot}:down" aria-label="Descendre" ${o.y >= DECO_MAX ? "disabled" : ""}><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg></button><button class="dp flip${(S.decoFlip || [])[slot] ? " on" : ""}" data-act="decoFlip" data-arg="${slot}" aria-label="Retourner l’image" title="Retourner l’image"><svg viewBox="0 0 24 24"><path d="M11 4v16L3 17z" fill="currentColor"/><path d="M13 4v16l8-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div><div class="dsize"><button class="dp" data-act="decoNudge" data-arg="${slot}:bigger" aria-label="Plus grande" ${o.s >= DECO_SMAX ? "disabled" : ""}>+</button><small>Taille</small><button class="dp" data-act="decoNudge" data-arg="${slot}:smaller" aria-label="Plus petite" ${o.s <= -DECO_SMAX ? "disabled" : ""}>−</button></div></div>`;
+// Aperçu + taille + sens, mis à jour sur place (sans redessiner la fenêtre). La position se règle en faisant glisser la déco.
+function decoAdjustHTML(i) {
+  const o = S.decos[i];
+  return `<div class="deco-adjust"><div class="deco-prev"><span class="deco-slot full" style="${decoStyle(o.d, o)}"><img src="assets/img/decos/deco-${o.d}.webp" alt=""></span></div>
+    <div class="d-size"><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:smaller" aria-label="Plus petite" title="Plus petite" ${(o.s || 0) <= -DECO_SMIN ? "disabled" : ""}>−</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:bigger" aria-label="Plus grande" title="Plus grande" ${(o.s || 0) >= DECO_SMAX ? "disabled" : ""}>＋</button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:front" aria-label="Passer devant les autres décos" title="Passer devant"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".45"/><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg></button><button class="btn ghost d-ico" data-act="decoNudge" data-arg="${i}:back" aria-label="Passer derrière les autres décos" title="Passer derrière"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" fill="currentColor"/><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" fill="var(--panel)" stroke="currentColor" stroke-width="1.8"/></svg></button><button class="btn ghost d-ico" data-act="decoFlip" data-arg="${i}" aria-label="Retourner" title="Retourner">⇋</button><button class="btn ghost d-ico d-del" data-act="decoPlace" data-arg="${i}:" aria-label="Retirer du jardin" title="Retirer du jardin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11v6M13.5 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>`;
 }
-// Choisir la décoration d'un emplacement.
-function viewDecoPick(slot) {
-  const cur = S.decoSlots[slot];
-  return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Décorations" data-deco-sheet>
-    <div class="sheet-head"><h2>Emplacement ${slot + 1}</h2>${SHEET_X}</div>
-    ${cur ? decoAdjustHTML(slot) : ""}
-    <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">Choisis une décoration. Elle remplace celle déjà en place.</p>
-    <div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d);
-      return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok ? `data-act="decoPlace" data-arg="${slot}:${d}:keep"` : "disabled"}>
-        <img src="assets/img/decos/deco-${d}.webp" alt=""><b>${ok ? DECOS[d] : "???"}</b><span>${ok ? (S.decoSlots.includes(d) && cur !== d ? "Déjà placée" : "") : src ? `Succès « ${src.ach.name}${src.ach.tiers.length > 1 ? " " + ROMAN[src.i + 1] : ""} »` : GOAL_DECO_SRC(d)}</span></button>`; }).join("")}</div>
-    ${cur ? `<div class="d-acts"><button class="btn ghost" data-act="decoPlace" data-arg="${slot}:">Retirer</button></div>` : ""}
+const decoGrid = (act, cur) => `<div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), placed = S.decos.some(o => o.d === d);
+  return `<button class="deco-card${ok ? "" : " locked"}${cur === d ? " sel" : ""}" ${ok && !placed ? `data-act="decoPlace" data-arg="${act}:${d}"` : "disabled"}>
+    <img src="assets/img/decos/deco-${d}.webp" alt=""><b>${ok ? DECOS[d] : "???"}</b><span>${ok ? (placed ? "Déjà dans le jardin" : "") : src ? `Succès « ${src.ach.name}${src.ach.tiers.length > 1 ? " " + ROMAN[src.i + 1] : ""} »` : GOAL_DECO_SRC(d)}</span></button>`; }).join("")}</div>`;
+// Fiche d'une déco posée.
+function viewDecoPick(i) {
+  const o = S.decos[i]; if (!o) return "";
+  return `<div class="sheet deco-sheet" role="dialog" aria-modal="true" aria-label="Décoration" data-deco-sheet>
+    <div class="sheet-head"><h2>${DECOS[o.d]}</h2><button class="btn sm" data-act="decoAdd">✓ OK</button></div>
+    ${decoAdjustHTML(i)}
+    <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">Pour la déplacer, fais-la glisser dans le jardin. Ou remplace-la :</p>
+    ${decoGrid(i, o.d)}
   </div>`;
 }
-// Choisir l'emplacement d'une décoration (depuis l'inventaire).
-function viewDecoSlots(d) {
-  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${DECOS[d]}">
-    <div class="sheet-head"><h2>${DECOS[d]}</h2>${SHEET_X}</div>
-    <p class="small muted" style="margin:0">Où la placer dans le jardin ?</p>
-    <div class="deco-slots-pick">${S.decoSlots.map((c, i) => `<button class="deco-slot ${c ? "full" : "empty"}${c === d ? " sel" : ""}" data-act="decoPlace" data-arg="${i}:${d}">${c ? `<img src="assets/img/decos/deco-${c}.webp" alt="">` : "<span>+</span>"}<small>Emplacement ${i + 1}</small></button>`).join("")}</div>
+// Panneau des décos (mode Décorer) : glisser une déco dans le jardin (ou la toucher pour la poser sur une place libre) ;
+// celles déjà posées ouvrent leur fiche.
+function viewDecoAdd() {
+  const n = S.decos.length, max = decoMax(), full = n >= max;
+  return `<div class="sheet deco-sheet" role="dialog" aria-modal="false" aria-label="Décorer le jardin" data-deco-sheet>
+    <div class="sheet-head"><div><h2>Décorer</h2><span class="small muted num">${n} / ${max} dans le jardin</span></div><button class="btn sm" data-act="toggleDecoEdit">✓ Terminé</button></div>
+    <p class="small muted" style="margin:0;max-width:none;justify-self:stretch">${full ? "Ton jardin est plein : retire une déco, ou agrandis la place au Marché (Bonus › Coin déco)." : "Fais glisser une déco dans le jardin, ou touche-la pour la poser. Dans le jardin, fais glisser une déco pour la déplacer, touche-la pour la régler."}</p>
+    <div class="deco-grid compact">${[...DECO_ORDER].sort((a, b) => decoUnlocked(b) - decoUnlocked(a)).map(d => { const ok = decoUnlocked(d), src = decoSource(d), at = S.decos.findIndex(o => o.d === d);
+      return at >= 0 ? `<button class="deco-card placed" data-act="decoPick" data-arg="${at}"><img src="assets/img/decos/deco-${d}.webp" alt=""><b>${DECOS[d]}</b><span>Dans le jardin</span></button>`
+        : ok ? `<button class="deco-card${full ? " full" : " drag"}" data-new="${d}"${full ? " disabled" : ""}><img src="assets/img/decos/deco-${d}.webp" alt="" draggable="false"><b>${DECOS[d]}</b><span></span></button>`
+        : `<button class="deco-card locked" disabled><img src="assets/img/decos/deco-${d}.webp" alt=""><b>???</b><span>${src ? `Succès « ${src.ach.name}${src.ach.tiers.length > 1 ? " " + ROMAN[src.i + 1] : ""} »` : GOAL_DECO_SRC(d)}</span></button>`; }).join("")}</div>
   </div>`;
+}
+/* Depuis le panneau : glisser une déco vers le jardin (souris ou doigt), ou la toucher pour la poser sur une place libre. */
+{ let nd = null;
+  addEventListener("pointerdown", ev => {
+    const c = ev.target.closest?.("#modal .deco-card.drag[data-new]"); if (!c) return;
+    nd = { d: c.dataset.new, sx: ev.clientX, sy: ev.clientY, ghost: null, touch: ev.pointerType === "touch", c };
+  });
+  addEventListener("pointermove", ev => {
+    if (!nd) return;
+    const dx = ev.clientX - nd.sx, dy = ev.clientY - nd.sy;
+    if (!nd.ghost) {
+      if (Math.hypot(dx, dy) < 8) return;
+      // Au doigt, un geste surtout vertical vers le bas fait défiler la liste ; vers le haut (le jardin), on attrape la déco.
+      if (nd.touch && !(dy < -8 && Math.abs(dy) > Math.abs(dx) * .6)) { nd = null; return; }
+      const gw = document.querySelector(".garden")?.getBoundingClientRect().width || 300;
+      nd.ghost = document.createElement("div"); nd.ghost.className = "deco-ghost"; nd.ghost.style.width = (gw * .16) + "px";
+      nd.ghost.innerHTML = `<img src="assets/img/decos/deco-${nd.d}.webp" alt="">`; document.body.appendChild(nd.ghost);
+    }
+    ev.preventDefault();
+    nd.ghost.style.left = ev.clientX + "px"; nd.ghost.style.top = ev.clientY + "px";
+    const g = document.querySelector(".garden")?.getBoundingClientRect();
+    nd.ghost.classList.toggle("ok", !!g && ev.clientX > g.left && ev.clientX < g.right && ev.clientY > g.top && ev.clientY < g.bottom + 20);
+  }, { passive: false });
+  const end = ev => {
+    if (!nd) return; const { d, ghost } = nd; nd = null;
+    if (!ghost) { if (ev.type === "pointerup") A.decoPlace("new:" + d); return; } // simple toucher : place libre
+    ghost.remove();
+    const g = document.querySelector(".garden")?.getBoundingClientRect();
+    if (!g || ev.clientX < g.left || ev.clientX > g.right || ev.clientY < g.top || ev.clientY > g.bottom + 20) return;
+    const gw = g.width * .16 * 18.5 / 16; // hauteur d'une déco : on la pose les pieds un peu sous le pointeur
+    A.decoPlace("at:" + d, null, [+Math.max(-8, Math.min(108, (ev.clientX - g.left) / g.width * 100)).toFixed(1), +Math.max(8, Math.min(118, (ev.clientY + gw * .35 - g.top) / g.height * 100)).toFixed(1)]);
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
+}
+/* Glisser une déco (mode Décorer). Un appui sans glisser ouvre sa fiche.
+   Pendant le glissé, la signature du jardin ne change pas (sinon il serait redessiné sous le doigt). */
+let DECO_DRAG = null, DECO_SIG = "";
+const decoSig = () => DECO_DRAG ? DECO_SIG : (DECO_SIG = JSON.stringify([S.decos, decoMax()]));
+{ let drag = null;
+  addEventListener("pointerdown", ev => {
+    const el = ev.target.closest?.(".garden.editing .deco-free"); if (!el) return;
+    const i = +el.dataset.deco, o = S.decos[i]; if (!o) return;
+    ev.preventDefault(); el.setPointerCapture?.(ev.pointerId);
+    const g = el.closest(".garden").getBoundingClientRect();
+    drag = { el, i, g, sx: ev.clientX, sy: ev.clientY, x0: o.x, y0: o.y, moved: false };
+    el.classList.add("dragging"); DECO_DRAG = drag;
+  });
+  addEventListener("pointermove", ev => {
+    if (!drag) return; const { el, i, g } = drag, o = S.decos[i];
+    if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 6) return;
+    drag.moved = true;
+    // Elle peut dépasser du jardin de tous les côtés (un peu).
+    o.x = +Math.max(-8, Math.min(108, drag.x0 + (ev.clientX - drag.sx) / g.width * 100)).toFixed(1);
+    o.y = +Math.max(8, Math.min(118, drag.y0 + (ev.clientY - drag.sy) / g.height * 100)).toFixed(1);
+    el.setAttribute("style", `${decoPos(o)};${decoStyle(o.d, o)}`);
+  });
+  const end = () => {
+    if (!drag) return; const { el, i, moved } = drag; drag = null; DECO_DRAG = null; el.classList.remove("dragging");
+    if (moved) { SFX.play("click"); save(); } else A.decoPick(i);
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 function ringValues(p, st, t) {
   const grow = Math.min(1, p.grown / (PLANTS[p.seed].time * 1000));
@@ -1018,7 +1139,20 @@ function ringValues(p, st, t) {
   return { g: (100 - grow * 100).toFixed(1), w: (100 - water * 100).toFixed(1) };
 }
 /* Une seule pastille par parcelle : le légume au centre, l'anneau vert = pousse, l'anneau bleu = eau. */
+/* Petit compteur discret sur ses propres bacs, indice des succès cachés : plante mûre gardée plus de 10 h
+   (« Patience » à 24 h), escargot gardé plus de 20 min jeu ouvert (« Escargot de compagnie » à 1 h). */
+function plotAge(p, t) {
+  if (!S.plots.includes(p) || !p.seed) return "";
+  const st = plotState(p, t);
+  if (st === "ripe" && p.ripeAt && t - p.ripeAt >= 10 * 3600e3) return `⏳ ${Math.floor((t - p.ripeAt) / 3600e3)} h`;
+  if (st === "weed" && p.weedKind === "snail" && (p.snailTime || 0) >= 20 * 60e3) return `⏳ ${Math.floor(p.snailTime / 60e3)} min`;
+  return "";
+}
 function plotHTML(p, i, t) {
+  const age = plotAge(p, t); if (age) return plotHTML0(p, i, t) + `<span class="plot-age">${age}</span>`;
+  return plotHTML0(p, i, t);
+}
+function plotHTML0(p, i, t) {
   const st = plotState(p, t);
   if (st === "empty") return `<span><b>+</b>Planter</span>`;
   const d = PLANTS[p.seed];
@@ -1070,7 +1204,7 @@ function updateGarden(t) {
   document.querySelectorAll("[data-plot]").forEach(el => {
     const i = +el.dataset.plot, p = S.plots[i]; if (!p) return;
     const st = plotState(p, t);
-    const sig = st + (p.seed || "") + (p.seed ? plotStage(p) : "");
+    const sig = st + (p.seed || "") + (p.seed ? plotStage(p) : "") + plotAge(p, t);
     if (el.dataset.sig !== sig) {
       el.dataset.sig = sig; el.className = "plot " + st; el.innerHTML = plotHTML(p, i, t);
       el.setAttribute("aria-label", plotLabel(p, t));
@@ -1145,9 +1279,9 @@ function invBody(ctx, cat, selKey = ctx) {
     const uses = (cat === "crops" || cat === "wild") && !isGold(k) ? RORDER.filter(r => RECIPES[r].need[k]) : [];
     det = detail(selKey, itemArt(k), itemName(k), itemDesc(k), mi("En stock", n) + mi("Prix", fmt(v)) + mi("Total", fmt(n * v)),
       uses.length ? `<p class="uses">Sert pour : ${uses.map(r => RECIPES[r].name).join(", ")}</p>` : "",
-      `<button class="btn big ghost" data-act="sell" data-arg="${k}:one">Vendre 1&nbsp;· ${priceTag(v)}</button><button class="btn big" data-act="sell" data-arg="${k}:all">Vendre tout&nbsp;· ${priceTag(n * v)}</button>`);
+      `<button class="btn big ghost" data-act="sell" data-arg="${k}:one"><span class="sb-l">Vendre 1</span><span class="sb-p">${priceTag(v)}</span></button><button class="btn big" data-act="sell" data-arg="${k}:all"><span class="sb-l">Vendre tout</span><span class="sb-p">${priceTag(n * v)}</span></button>`);
   }
-  const grid = keys.map(x => tile(cat === "seeds" ? seedArt(x) : itemArt(x), { act: "sel", arg: `${selKey}:${x}`, sel: x === k, label: itemName(x), count: cnt(cat === "seeds" ? bag : itemBag(x), x) })).join("");
+  const grid = keys.map(x => tile(cat === "seeds" ? seedArt(x) : itemArt(x), { act: "sel", arg: `${selKey}:${x}`, sel: x === k, label: itemName(x), count: cnt(cat === "seeds" ? bag : itemBag(x), x), badge: cat === "seeds" ? seasonBadge(x) : itemBadge(x) })).join("");
   const fill = Math.max(8, Math.ceil(keys.length / 4) * 4) - keys.length;
   return det + (ctx === "sell" && selKey === ctx && keys.length > 1 ? sortBar("sell", [["price", "Prix"], ["total", "Total"], ["name", "A → Z"]]) : "") + `<div class="tiles">${grid}${emptyTiles(fill)}</div>`;
 }
@@ -1195,17 +1329,18 @@ function marketRecipes() {
   const sorted = [...RORDER].sort((x, y) => (RECIPES[x].lvl > S.level) - (RECIPES[y].lvl > S.level) || (RECIPES[x].lvl > S.level ? RECIPES[x].lvl - RECIPES[y].lvl : 0));
   const tileFor = x => {
     const e = RECIPES[x], o = S.recipes.includes(x), l = e.lvl > S.level, h = !o && !l && missingHyb(x).length > 0;
-    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, under: o ? `<span class="under-name">${e.name}</span>` : l ? `Niv. ${e.lvl}` : h ? "Hybride ?" : priceTag(e.price) });
+    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, badge: l || h ? "" : recipeBadge(x), under: o ? `<span class="under-name">${e.name}</span>` : l ? `Niv. ${e.lvl}` : h ? "Hybride ?" : priceTag(e.price) });
   };
   // Celles qui restent à apprendre d'abord (sur ordinateur : les apprises à gauche, les autres à droite).
   const todo = sorted.filter(x => !S.recipes.includes(x)), learned = sorted.filter(x => S.recipes.includes(x));
   const col = (cls, title, list) => list.length ? `<div class="rec-col ${cls}" style="--k:${list.length}"><h3 class="cat-title">${title} <span class="muted num">${list.length}</span></h3><div class="tiles">${list.map(tileFor).join("")}</div></div>` : "";
   return det + `<div class="rec-cols">${col("rec-todo", "À apprendre", todo)}${col("rec-own", "Apprises", learned)}</div>`;
 }
-// « Tout vendre » d'un rayon : la récolte (sans les dorées), les trouvailles de balade ou les plats.
+// « Tout vendre » d'un rayon : la récolte (dorées comprises), les trouvailles de balade ou les plats.
 const sellVal = D => k => D[k] ? D[k].sell || 0 : 0; // objet inconnu (ancienne sauvegarde) : ignoré
 const SELL_ALL = { crops: ["Vendre toute la récolte", () => S.crops, sellVal(PLANTS)], wild: ["Vendre toutes les trouvailles", () => S.wild, sellVal(WILD)], dishes: ["Vendre tous les plats", () => S.dishes, sellVal(RECIPES)] };
-const sellAllTotal = c => { const [, bag, val] = SELL_ALL[c]; return Object.keys(bag()).reduce((t, k) => t + cnt(bag(), k) * val(k), 0); };
+const sellAllTotal = c => { const [, bag, val] = SELL_ALL[c]; return Object.keys(bag()).reduce((t, k) => t + cnt(bag(), k) * val(k), 0)
+  + (c === "crops" ? Object.keys(S.golden || {}).filter(k => isGold(k) && PLANTS[goldBase(k)]).reduce((t, k) => t + cnt(S.golden, k) * itemVal(k), 0) : 0); };
 const sellAllBtn = c => { const tot = sellAllTotal(c); return tot ? `<button class="btn peach" data-act="sellAll" data-arg="${c}">${SELL_ALL[c][0]}&nbsp;· ${priceTag(tot)}</button>` : ""; };
 function marketSell() {
   const tot = ORDER.reduce((s, k) => s + cnt(S.crops, k) * PLANTS[k].sell, 0);
@@ -1232,8 +1367,8 @@ function marketUpgrades() {
     rows.push([rank(plotStep), `<div class="item"><img class="upg-img" src="assets/img/ameliorations/upg-plot.webp" alt=""><div class="t"><b>Nouvelle parcelle</b><span>${S.plots.length} / ${MAX_PLOTS} parcelles</span></div><div class="acts">${plotStep ? (S.level < plotStep.lvl ? `<span class="small muted">Niveau ${plotStep.lvl}</span>` : `<button class="btn sm" data-act="buyPlot" ${S.coins < plotStep.cost ? "disabled" : ""}>${coin}${fmt(plotStep.cost)}</button>`) : `<span class="small muted"><b>Complet</b></span>`}</div></div>`]);
     for (const u in UPG) {
       const U = UPG[u], lv = S.upg[u], step = U.steps[lv], cur = U.values[lv], nxt = U.values[lv + 1];
-      rows.push([rank(step), `<div class="item${step ? "" : " owned"}"><img class="upg-img" src="assets/img/${U.img || "ameliorations/upg-" + u}.webp" alt=""><div class="t"><b>${U.name}${U.steps.length > 1 ? ` <small class="muted">${lv}/${U.steps.length}</small>` : ""}</b><span>${U.desc(cur)}${step && U.desc(nxt) !== U.desc(cur) ? ` → ${U.desc(nxt)}` : ""}</span></div>
-      <div class="acts">${!step ? `<span class="small muted"><b>Acquis</b></span>` : S.level < step.lvl ? `<span class="small muted">Niveau ${step.lvl}</span>` : `<button class="btn sm" data-act="buyUpg" data-arg="${u}" ${S.coins < step.cost ? "disabled" : ""}>${coin}${fmt(step.cost)}</button>`}</div></div>`]);
+      rows.push([rank(step), `<div class="item${step || u === "guard" ? "" : " owned"}"><img class="upg-img" src="assets/img/${U.img || "ameliorations/upg-" + u}.webp" alt=""><div class="t"><b>${U.name}${U.steps.length > 1 ? ` <small class="muted">${lv}/${U.steps.length}</small>` : ""}</b><span>${U.desc(cur)}${step && U.desc(nxt) !== U.desc(cur) ? ` → ${U.desc(nxt)}` : ""}</span></div>
+      <div class="acts">${!step && u === "guard" ? `<span class="guard-sw"><small>${S.guardRest ? "Au repos" : "Actif"}</small><button class="switch" role="switch" data-act="guardRest" aria-checked="${!S.guardRest}" aria-label="Hérisson gardien actif"></button></span>` : !step ? `<span class="small muted"><b>Acquis</b></span>` : S.level < step.lvl ? `<span class="small muted">Niveau ${step.lvl}</span>` : `<button class="btn sm" data-act="buyUpg" data-arg="${u}" ${S.coins < step.cost ? "disabled" : ""}>${coin}${fmt(step.cost)}</button>`}</div></div>`]);
     }
   return `<div class="list upg-list">${rows.sort((a, b) => a[0] - b[0]).map(r => r[1]).join("")}</div>`;
 }
@@ -1245,6 +1380,8 @@ function views_market() {
 }
 
 /* ---------------- Cuisine ---------------- */
+const recipeInSeason = r => Object.keys(RECIPES[r]?.need || {}).some(inSeason);
+const KITCHEN_SORTS = () => [["ready", "Faisables"], ["season", `${seasonIcon(season())}Saison`], ["orders", "Commandes"], ["price", "Prix"], ["name", "A → Z"]];
 function views_kitchen(parts) {
   const t = now(), n = stoves();
   const slots = [];
@@ -1256,19 +1393,22 @@ function views_kitchen(parts) {
   }
   const head = `<section class="panel"><div class="lab-head"><img src="assets/img/atelier/kitchen.webp" alt=""><div><h2>Cuisine</h2><p class="small muted" style="margin:0">${n} fourneau${n > 1 ? "x" : ""} · des petits plats avec tes récoltes</p></div></div><div class="stoves">${slots.join("")}</div></section>`;
   if (!S.recipes.length) return head + `<section class="panel"><div class="empty-note">${dishArt("salade")}<span>${S.level >= 2 ? "Apprends ta première recette au Marché." : "La cuisine ouvre au niveau 2 avec la Salade croquante."}</span>${S.level >= 2 ? `<button class="btn" data-act="goRecipes">Voir les recettes</button>` : ""}</div></section>`;
-  let r = UI.sel.kitchen; if (!S.recipes.includes(r)) r = S.recipes.find(canCook) || S.recipes[0];
+  const km = sortOf("kitchen"), wanted = x => S.orders.some(o => o.items[x]);
+  // « Commandes » : seulement les plats que les voisins attendent (faisables d'abord).
+  // « Saison » : seulement les plats qui utilisent un légume de la saison (bonus de pousse), faisables d'abord.
+  const filt = km === "orders" ? wanted : km === "season" ? recipeInSeason : null;
+  let rec = filt ? S.recipes.filter(filt).sort((a, b) => canCook(b) - canCook(a) || byName(a, b, x => RECIPES[x].name)) : [...S.recipes];
+  if (km !== "none" && !filt) rec.sort(km === "name" ? (a, b) => byName(a, b, x => RECIPES[x].name) : km === "price" ? (a, b) => RECIPES[b].sell - RECIPES[a].sell
+    : (a, b) => canCook(b) - canCook(a) || byName(a, b, x => RECIPES[x].name));
+  let r = UI.sel.kitchen; if (!S.recipes.includes(r) || (filt && rec.length && !rec.includes(r))) r = (filt && rec.length ? rec : S.recipes).find(canCook) || (filt && rec.length ? rec : S.recipes)[0];
   const d = RECIPES[r], ok = canCook(r), free = S.cooking.length < n;
   const btn = `<button class="btn big peach" data-act="cook" data-arg="${r}" ${ok && free ? "" : "disabled"}>${!ok ? "Il manque des ingrédients" : !free ? "Fourneaux occupés" : `Cuisiner · ${dur(d.time * 1000)}`}</button>`;
   const det = detail("kitchen", dishArt(r), d.name, d.desc, mi("Cuisson", dur(d.time * 1000)) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp) + mi("En stock", cnt(S.dishes, r)), ingList(d.need), btn);
-  const km = sortOf("kitchen"), wanted = x => S.orders.some(o => o.items[x]);
-  // « Commandes » : seulement les plats que les voisins attendent (faisables d'abord).
-  let rec = km === "orders" ? S.recipes.filter(wanted).sort((a, b) => canCook(b) - canCook(a) || byName(a, b, x => RECIPES[x].name)) : [...S.recipes];
-  if (km !== "none" && km !== "orders") rec.sort(km === "name" ? (a, b) => byName(a, b, x => RECIPES[x].name) : km === "price" ? (a, b) => RECIPES[b].sell - RECIPES[a].sell
-    : (a, b) => canCook(b) - canCook(a) || byName(a, b, x => RECIPES[x].name));
-  const grid = (km === "orders" && !rec.length ? `<p class="small muted k-none">Aucune commande du village ne demande un plat que tu sais cuisiner.</p>` : "") + rec.map(x => tile(dishArt(x), { act: "sel", arg: "kitchen:" + x, sel: x === r, label: RECIPES[x].name, count: cnt(S.dishes, x), dot: canCook(x), want: S.orders.some(o => o.items[x]) })).join("") +
+  const grid = (!rec.length && km === "orders" ? `<p class="small muted k-none">Aucune commande du village ne demande un plat que tu sais cuisiner.</p>`
+    : !rec.length && km === "season" ? `<p class="small muted k-none">Aucune de tes recettes n’utilise un légume de ${SEASONS[season()].name.toLowerCase()}. Regarde au Marché !</p>` : "") + rec.map(x => tile(dishArt(x), { act: "sel", arg: "kitchen:" + x, sel: x === r, label: RECIPES[x].name, badge: recipeBadge(x), count: cnt(S.dishes, x), dot: canCook(x), want: S.orders.some(o => o.items[x]) })).join("") +
     `<div class="tile-wrap"><button class="tile more" data-act="goRecipes" aria-label="Apprendre des recettes">+</button><span class="under">Recettes</span></div>`;
-  if (parts) return { head, det, list: `<div class="row spread"><h2>Recettes</h2><span class="small muted">${S.recipes.length} apprise${S.recipes.length > 1 ? "s" : ""}</span></div>${sortBar("kitchen", [["ready", "Faisables"], ["orders", "Commandes"], ["price", "Prix"], ["name", "A → Z"]])}<div class="tiles">${grid}</div>` };
-  return head + `<section class="panel">${det}${sortBar("kitchen", [["ready", "Faisables"], ["orders", "Commandes"], ["price", "Prix"], ["name", "A → Z"]])}<div class="tiles">${grid}</div></section>`;
+  if (parts) return { head, det, list: `<div class="row spread"><h2>Recettes</h2><span class="small muted">${S.recipes.length} apprise${S.recipes.length > 1 ? "s" : ""}</span></div>${sortBar("kitchen", KITCHEN_SORTS())}<div class="tiles">${grid}</div>` };
+  return head + `<section class="panel">${det}${sortBar("kitchen", KITCHEN_SORTS())}<div class="tiles">${grid}</div></section>`;
 }
 
 function views_lab() {
@@ -1340,7 +1480,7 @@ let lastSig = "";
 function sig(t) {
   const base = [tab, season(), S.coins, S.level, msub, labSel.join(","), JSON.stringify(UI)].join("|");
   switch (tab) {
-    case "garden": return base + weeklySig() + JSON.stringify([sgPortalHTML(), sgKnown(), mailCount(), typeof tutoBusy === "function" && tutoBusy(), CLOUD.signedIn, fwActive(t).map(w => w.id), S.decoSlots, S.quests && S.quests.list.map(q => [q.prog, q.claimed]), S.quests && S.quests.bonus, S.plots.length, S.upg, S.crops, S.wild, S.dishes, S.plots.filter(p => !p.seed).length, S.plots.filter(p => plotState(p, t) === "weed").length, S.plots.filter(p => plotState(p, t) === "ripe").length, S.plots.filter(p => plotState(p, t) === "dry").length]);
+    case "garden": return base + weeklySig() + JSON.stringify([sgPortalHTML(), sgKnown(), mailCount(), typeof tutoBusy === "function" && tutoBusy(), CLOUD.signedIn, fwActive(t).map(w => w.id), decoSig(), S.quests && S.quests.list.map(q => [q.prog, q.claimed]), S.quests && S.quests.bonus, S.plots.length, S.upg, S.crops, S.wild, S.dishes, S.plots.filter(p => !p.seed).length, S.plots.filter(p => plotState(p, t) === "weed").length, S.plots.filter(p => plotState(p, t) === "ripe").length, S.plots.filter(p => plotState(p, t) === "dry").length]);
     case "market": return base + JSON.stringify([S.seeds, S.crops, S.wild, S.dishes, S.recipes, S.upg, S.plots.length, S.hybrids]);
     case "kitchen": return base + JSON.stringify([S.recipes, S.crops, S.wild, S.dishes, S.cooking.map(c => c.r + (c.end <= t)), S.orders.map(o => o.id)]);
     case "lab": return base + JSON.stringify([S.crops, S.lab && (S.lab.a + S.lab.b + (S.lab.end <= t)), S.hybrids, S.discovered]);
@@ -1372,11 +1512,11 @@ function render(force) {
     if (oldGarden && freshGarden && freshGarden.querySelectorAll("[data-plot]").length === oldGarden.querySelectorAll("[data-plot]").length) {
       // Le jardin n'est jamais retiré de la page : sinon les animations (halo, goutte, étoile)
       // repartent de zéro. On remplace seulement ce qui l'entoure.
-      for (const sel of [".deco-row", ".mailbox", ".sg-portal"]) { const o = oldGarden.querySelector(sel), n = freshGarden.querySelector(sel); if (o && n) o.replaceWith(n); else if (n) oldGarden.appendChild(n); else if (o) o.remove(); }
+      for (const sel of [".deco-row", ".deco-add", ".mailbox", ".sg-portal"]) { const o = oldGarden.querySelector(sel), n = freshGarden.querySelector(sel); if (o && n) o.replaceWith(n); else if (n) oldGarden.appendChild(n); else if (o) o.remove(); }
       oldGarden.classList.toggle("editing", !!UI.editDeco);
       // Saison : on ne remplace les particules que si la saison a changé (sinon leur animation repartirait).
       if (oldGarden.dataset.season !== season()) { oldGarden.dataset.season = season(); oldGarden.querySelector(".season-fx")?.replaceWith(freshGarden.querySelector(".season-fx")); }
-      oldGarden.classList.toggle("decorated", !!UI.editDeco || S.decoSlots.some(Boolean));
+      oldGarden.classList.toggle("decorated", !!UI.editDeco || S.decos.length > 0);
       // On remonte jusqu'à la vue en remplaçant, à chaque niveau, tout sauf l'élément qui contient le jardin.
       let keep = oldGarden, fresh = freshGarden;
       while (keep.parentElement !== $("#view")) { swapAround(keep.parentElement, fresh.parentElement, keep, fresh); keep = keep.parentElement; fresh = fresh.parentElement; }
@@ -1510,7 +1650,7 @@ function openPlantInfo(k) {
     ${SHEET_X}</div>`;
   $("#modal").innerHTML = modalView(); openModal();
 }
-function openReveal(h, isNew) {
+function openReveal(h, isNew, mystery = 0) {
   const d = PLANTS[h];
   const [pa, pb] = d.parents;
   const uses = RORDER.filter(r => RECIPES[r].need[h]).map(r => RECIPES[r].name);
@@ -1521,7 +1661,7 @@ function openReveal(h, isNew) {
     <div class="rv-cross"><span>${cropArt(pa)}${PLANTS[pa].name}</span><b>+</b><span>${cropArt(pb)}${PLANTS[pb].name}</span></div>
     <p class="rv-desc">«&nbsp;${d.desc}&nbsp;»</p>
     <div class="rv-rewards">
-      <div class="rv-reward"><div class="lv-art">${seedArt(h)}</div><b class="num">+2</b><span>graines</span></div>
+      <div class="rv-reward"><div class="lv-art">${seedArt(h)}</div><b class="num">+${2 + mystery}</b><span>graines${mystery ? ` (dont ${mystery} mystère)` : ""}</span></div>
       <div class="rv-reward"><div class="lv-art"><img src="assets/img/interface/xp-leaf.webp" alt=""></div><b class="num">+${isNew ? 25 : 6}</b><span>XP</span></div>
       ${isNew ? `<div class="rv-reward"><div class="lv-art rv-shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" fill="currentColor"/><path d="M5 13v7h14v-7" stroke="currentColor" stroke-width="2" fill="none"/></svg></div><b>Marché</b><span>graines en vente</span></div>` : ""}
     </div>
@@ -1544,6 +1684,7 @@ function closeModal(fromBack) {
   if (!fromBack && history.state && history.state.modal) history.back();
   if (LEVEL_QUEUE.length) setTimeout(showLevelUp, 250);
   else setTimeout(showDaily, 400);
+  if (typeof ACH_QUEUE !== "undefined" && ACH_QUEUE.length) setTimeout(showAchToasts, 700); // succès mis en attente pendant la fenêtre
 }
 addEventListener("popstate", () => closeModal(true));
 function toast(html, ms = 3500) {
@@ -1596,13 +1737,13 @@ document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-act]");
   if (!el) { if (ev.target.id === "modal" && !$("#modal .visit-sheet")) closeModal(); return; } // pages entières (visite, jardin commun) : on ferme avec la croix
   if (el.disabled) return;
-  const fn = A[el.dataset.act]; if (fn) fn(el.dataset.arg, ev);
+  const fn = A[el.dataset.act]; if (fn) { if (S) S.playedAt = Date.now(); fn(el.dataset.arg, ev); } // dernier geste : départage les appareils
 });
 document.addEventListener("change", ev => {
   const el = ev.target.closest("[data-input]"); if (el && A[el.dataset.input]) A[el.dataset.input](el.value, ev);
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#modal").hidden) closeModal(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { tick(now()); render(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const re = adoptOtherTab(); tick(now()); render(re); } });
 addEventListener("pagehide", save);
 
 Object.assign(A, TUTO_ACTS, PROFILE_ACTS, CLOUD_ACTS, FRIENDS_ACTS, VISIT_ACTS, WATER_ACTS, TRADE_ACTS, LIKE_ACTS, GOAL_ACTS, NEWS3_ACTS, BALADES_ACTS, SG_ACTS);
@@ -1614,26 +1755,24 @@ function start() {
   if (!loaded) S.orders = [genOrder(), genOrder()];
   applyTheme();
   const t = now(), away = t - (S.last || t);
-  const before = S.plots.filter(p => plotState(p, t - away) === "ripe").length;
   tick(t);
-  const ready = S.plots.filter(p => plotState(p, t) === "ripe").length;
   if (away > 8 * 3600000 && loaded) S.stats.comeback = 1;
-  if (away > 120000 && loaded) toast(`Bon retour ! Absent ${dur(away)}${ready > before ? `, ${ready - before} plante${ready - before > 1 ? "s" : ""} ${ready - before > 1 ? "ont" : "a"} mûri` : ""}.`, 5000);
   if (S.hybRefundMsg) { const m = S.hybRefundMsg; delete S.hybRefundMsg; toast(`Recette${m.length > 1 ? "s" : ""} remboursée${m.length > 1 ? "s" : ""} : <b>${m.join(", ")}</b>. Découvre d’abord l’hybride à la Serre pour l’apprendre.`, 7000); save(); }
-  CLOUD.sync(); // compte en ligne : récupère ou envoie la partie
+  CLOUD.sync(false, true); // compte en ligne : récupère la partie en ligne avant de jouer (ou envoie celle de l'appareil)
   showGate(); // sans compte : écran de connexion
   // Première visite : c’est Mamie Lapine qui accueille (js/tuto.js).
   nextButterfly = t + rand(40, 90) * 1000; nextWeed = t + rand(70, 140) * 1000;
   render(true);
   let saveCount = 0;
   setInterval(() => {
+    if (CLOUD.waiting) return; // partie en ligne pas encore récupérée
     const t = now(); tick(t);
     if (!document.hidden && tab === "garden" && t >= nextButterfly && !tutoLocked()) { spawnButterfly(); nextButterfly = t + rand(90, 200) * 1000; }
-    // « Escargot de compagnie » : seul le temps passé jeu ouvert compte (pas la nuit, jeu fermé).
+    // « Escargot de compagnie » : seul le temps passé jeu ouvert compte (pas la nuit, jeu fermé) ; débloqué sans avoir à le retirer.
     if (!document.hidden) for (const q of S.plots) if (q.weed && q.weedKind === "snail") { q.snailTime = (q.snailTime || 0) + 1000; if (q.snailTime >= 3600e3) S.stats.petSnail = 1; }
     if (t >= nextWeed && !tutoLocked()) {
       const cand = S.plots.filter(p => p.seed && !p.weed && plotState(p, t) !== "ripe" && p.grown > 0);
-      if (cand.length && !S.upg.guard) { const q = pick(cand); q.weed = true; q.weedAt = t; q.weedKind = PEST().key; q.snailTime = 0; }
+      if (cand.length && !guardOn()) { const q = pick(cand); q.weed = true; q.weedAt = t; q.weedKind = PEST().key; q.snailTime = 0; }
       nextWeed = t + rand(80, 170) * 1000;
     }
     render();
@@ -1664,5 +1803,32 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadController || reloaded) return; reloaded = true; save(); location.reload(); });
 }
 navigator.storage?.persist?.().catch(() => {});
+// Hauteur de la barre du haut, pour coller les onglets Cuisine / Serre juste dessous
+/* Onglets (Plantes / Hybrides, Graines / Recettes / Vendre…, Récoltes / Balades / Plats…) : collés en haut quand on fait
+   défiler, sous la barre du haut dans la page, sous le titre dans une fenêtre. Deux rangées d'onglets l'une dans l'autre s'empilent. */
+function stickTabs() {
+  const topH = document.querySelector(".top")?.offsetHeight || 0, stuck = [];
+  for (const el of document.querySelectorAll(".subtabs")) {
+    if (!el.offsetParent || el.closest(".game, .sg-chat-panel")) continue;
+    const sheet = el.closest(".sheet"), head = sheet?.querySelector(":scope > .sheet-head");
+    let top = sheet ? (head && getComputedStyle(head).position === "sticky" ? head.offsetHeight - 10 : -10) : topH;
+    // empilées : une rangée d'onglets encore collée au-dessus (son bloc contient celle-ci)
+    for (const p of stuck) if (p.sheet === sheet && p.el.parentElement.contains(el)) top = Math.max(top, p.top + p.el.offsetHeight + 4);
+    el.classList.add("stuck-tab"); el.classList.toggle("in-sheet", !!sheet); el.style.top = top + "px";
+    stuck.push({ el, sheet, top });
+  }
+  tabsStuckNow();
+}
+// L'ombre (et la bande qui cache ce qui défile dessous) seulement quand la rangée est vraiment collée en haut.
+function tabsStuckNow() {
+  for (const el of document.querySelectorAll(".subtabs.stuck-tab")) {
+    const sheet = el.closest(".sheet"), ref = sheet ? sheet.getBoundingClientRect().top : 0;
+    el.classList.toggle("is-stuck", el.getBoundingClientRect().top - ref <= parseFloat(el.style.top || 0) + 1 && (sheet ? sheet.scrollTop > 0 : scrollY > 0));
+  }
+}
+addEventListener("scroll", () => requestAnimationFrame(tabsStuckNow), { passive: true, capture: true });
+{ let q = 0; const kick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; stickTabs(); }); };
+  new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); addEventListener("resize", kick); }
+{ const top = document.querySelector(".top"); if (top && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px")).observe(top); }
 
 start();

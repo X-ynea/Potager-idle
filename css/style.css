@@ -2245,3 +2245,159 @@ main[data-tab="garden"] .q-late .quests:not(.weekly) { order: 5; } /* objectifs 
   .sheet.deco-sheet { width: min(440px, 40vw); max-height: 88dvh; border-radius: 22px; box-shadow: 0 14px 40px rgba(0,0,0,.25); animation: sgSide .2s ease-out; }
   .sheet.deco-sheet::before { display: none; }
 }
+/* Fenêtres : la place de la barre de défilement est toujours réservée, pour que le contenu ne se décale pas
+   quand il devient assez long pour défiler (ex. choix des graines dans le jardin commun). */
+.sheet { scrollbar-gutter: stable; }
+/* Objectifs de la semaine : petite barre personnelle « Ta part » */
+.wk-part { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.wk-part-l { flex: none; }
+.wk-part > .num { flex: none; min-width: 3.2em; text-align: right; }
+.wk-part-bar { flex: 1; height: 5px; }
+.wk-part-bar.big { height: 7px; }
+.wk-part .wk-part-bar > i, .quest .wk-part .pbar > i { background: linear-gradient(90deg, #f4c03e, #ffd76a); border-radius: 99px; }
+.wk-part.ready, .wk-part.got { color: #8a5a00; }
+/* Objectifs de la semaine : récompense acquise, donnée lundi ; fenêtre du bilan */
+.wk-monday { flex: none; font-size: .78rem; font-weight: 800; color: #8a5a00; background: #fff1c9; border: 1px solid #f4c03e; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.goal-recap { text-align: left; }
+.goal-recap h2 { text-align: center; }
+.recap-goal { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: var(--panel-2); border: 1px solid var(--line); width: 100%; }
+.recap-goal.ok { border-color: #f4c03e; background: linear-gradient(160deg, var(--panel-2), #fff6d8); }
+.recap-head { display: grid; gap: 2px; }
+.goal-recap .lv-list { margin: 0; }
+.wk-part-star { flex: none; color: #f4b400; font-size: .95rem; line-height: 1; text-shadow: 0 0 6px rgba(244,192,62,.6); }
+.sg-say-bonus { font-size: .62rem; font-weight: 900; color: #8a5a00; background: #fff1c9; border-radius: 99px; padding: 0 6px; margin-left: 2px; }
+/* Onglets Cuisine / Serre : restent collés sous la barre du haut quand on fait défiler */
+/* Tous les onglets restent collés en haut (top posé par stickTabs dans js/game.js) */
+.subtabs.stuck-tab { position: sticky; z-index: 8; }
+.subtabs.stuck-tab.in-sheet { z-index: 2; }
+.subtabs.stuck-tab.is-stuck { box-shadow: 0 -8px 0 var(--bg), 0 6px 10px -6px rgba(0,0,0,.18); }
+.subtabs.stuck-tab.in-sheet.is-stuck { box-shadow: 0 -6px 0 var(--panel), 0 6px 10px -6px rgba(0,0,0,.18); }
+/* Jardin commun : ma participation à la prochaine commande */
+.sg-part { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.sg-part small { font-weight: 700; }
+.sg-part .fr-av { width: 28px; height: 28px; }
+.sg-part button.fr-av { padding: 0; border: 0; cursor: pointer; }
+/* Ordinateur : la place de la barre de défilement est toujours réservée, la page ne se décale plus
+   quand elle devient assez longue pour défiler (par ex. en plantant au jardin commun). */
+html { scrollbar-gutter: stable; }
+/* Compteur discret d'un bac (plante mûre depuis longtemps, escargot gardé) : indice des succès cachés */
+.plot .plot-age { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 3; padding: 1px 7px; border-radius: 99px;
+  background: rgba(255,255,255,.88); color: #6b5a4a; font-size: .62rem; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+/* Tchat du jardin commun : choix d'un jardinier, et message qui m'est adressé */
+.sg-say-who .fr-av { width: 22px; height: 22px; margin-right: 4px; }
+.sg-msg.to-me .sg-bubble { box-shadow: 0 0 0 2px var(--peach, #f4a36c); }
+/* Objectif entre amis : ami pas venu cette semaine (ne compte pas dans la cible) */
+.goal-m.away { opacity: .5; }
+/* Objectif entre amis : pas encore participé (moins d'un quart de sa part) */
+.quest.wk.locked { filter: grayscale(.85); opacity: .75; }
+.wk-cond { display: block; margin-top: 4px; font-size: .74rem; font-weight: 800; color: var(--ink); }
+/* ---------- Décos posées librement (4.0.78) ---------- */
+.garden .deco-row.free { position: absolute; inset: 0; display: block; margin: 0; pointer-events: none; z-index: 4; }
+/* --S = côté de l'image carrée ; le bouton ne couvre que la partie visible (--l, --t, --w, --h). */
+.garden .deco-row.free .deco-free { --S: calc(16cqw * var(--ds, 1)); position: absolute; padding: 0; border: 0; background: none;
+  left: calc(var(--x) - var(--S) / 2 + var(--S) * var(--l)); top: calc(var(--y) - var(--S) + var(--S) * var(--t));
+  width: calc(var(--S) * var(--w)); height: calc(var(--S) * var(--h));
+  pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.garden .deco-row.free .deco-free img { position: absolute; width: var(--S); height: var(--S); max-width: none; left: calc(var(--S) * var(--l) * -1); top: calc(var(--S) * var(--t) * -1);
+  object-fit: contain; pointer-events: none; transform: scaleX(var(--fx, 1));
+  filter: drop-shadow(0 5px 4px rgba(30,60,10,.45)) drop-shadow(0 1px 1px rgba(30,60,10,.3)); }
+.garden.editing .deco-row.free .deco-free { pointer-events: auto; cursor: grab; outline: 2px dashed rgba(255,255,255,.9); outline-offset: 2px; border-radius: 14px; }
+.garden.editing .deco-row.free .deco-free.dragging { cursor: grabbing; outline-color: var(--sun, #f4c03e); z-index: 99999 !important; }
+.garden.editing .deco-row.free .deco-free.dragging img { filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
+.garden-zone > .deco-add { position: absolute; top: 2px; left: 118px; z-index: 3; height: 28px; padding: 0 12px; border: 0; border-radius: 99px;
+  background: var(--leaf, #5fae4a); color: #fff; font-weight: 800; font-size: .8rem; white-space: nowrap; }
+.garden-zone > .deco-add .num { opacity: .85; margin-left: 4px; }
+.garden-zone > .deco-add:disabled { background: var(--line); color: var(--muted); }
+.garden-zone:has(> .garden > .sg-portal) > .deco-add { top: calc(var(--pt) - 40px); }
+.deco-adjust .d-size { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* Mode Décorer : le panneau des décos laisse le jardin utilisable (glisser-déposer) */
+#modal:has(.deco-sheet) { pointer-events: none; background: transparent; }
+#modal:has(.deco-sheet) .sheet { pointer-events: auto; }
+.deco-card.drag { cursor: grab; touch-action: pan-y; }
+.deco-card.placed { opacity: .7; }
+.deco-card.placed span { color: var(--leaf-deep); font-weight: 800; }
+.deco-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -80%) scale(1.05); opacity: .75; transition: opacity .1s; }
+.deco-ghost.ok { opacity: 1; }
+.deco-ghost img { width: 100%; filter: drop-shadow(0 10px 8px rgba(30,60,10,.45)); }
+/* Les décos peuvent dépasser du jardin de tous les côtés */
+.garden.decorated, .garden.decorated:has(> .mailbox), .garden.decorated:has(> .sg-portal) { overflow-clip-margin: 90px; }
+.deco-adjust .d-size .d-ico { width: 46px; height: 46px; min-height: 0; padding: 0; font-size: 1.35rem; line-height: 1; display: inline-grid; place-items: center; }
+.deco-adjust .deco-prev .deco-slot { outline: none; } /* l’aperçu n’a pas besoin du cadre pointillé */
+.deco-adjust .d-size .d-del { color: #c9563f; }
+.deco-adjust .d-size .d-del svg { width: 22px; height: 22px; }
+
+.deco-adjust .d-size .d-ico svg { width: 22px; height: 22px; }
+.deco-adjust .d-size { gap: 5px; }
+.deco-adjust .d-size .d-ico { width: 38px; height: 38px; font-size: 1.15rem; border-radius: 12px; }
+.deco-adjust .d-size .d-ico svg { width: 19px; height: 19px; }
+.deco-adjust .d-size { flex-wrap: nowrap; }
+/* Réglage d'une déco : boutons sur deux colonnes (taille, devant/derrière, retourner/retirer) */
+.deco-adjust .d-size { display: grid; grid-template-columns: repeat(2, 38px); gap: 6px; }
+/* Compte des décos à côté de « Terminé » */
+.garden-zone > .deco-count { position: absolute; top: 2px; left: 112px; z-index: 3; height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font-weight: 800; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.garden-zone > .deco-count.full { color: #c9563f; border-color: #e8b4a8; }
+.garden-zone:has(> .garden > .sg-portal) > .deco-count { top: calc(var(--pt) - 40px); }
+.sz-badge.off { filter: grayscale(1); opacity: .55; box-shadow: 0 1px 2px rgba(0,0,0,.12); } /* plante d’une autre saison */
+/* Plantes seulement en vente à leur saison : anneau de la couleur de la saison */
+.sz-badge.only { padding: 3.5px; box-shadow: inset 0 0 0 2px var(--szc, #999), 0 1px 3px rgba(0,0,0,.18); } /* même taille que les autres : l’anneau est à l’intérieur */
+.sz-badge.only.sz-printemps { --szc: #e86fa0; } .sz-badge.only.sz-ete { --szc: #f2a93b; } .sz-badge.only.sz-automne { --szc: #e8742c; } .sz-badge.only.sz-hiver { --szc: #5aa7e6; }
+.sz-badge.only.off { opacity: .75; }
+/* hors saison : l'icône grisée mais l'anneau garde sa couleur, pour bien les repérer */
+.sz-badge.only.off { filter: none; opacity: 1; }
+.sz-badge.only.off svg { filter: grayscale(1); opacity: .5; }
+/* Bonus des commandes du jardin commun lisible en mode sombre */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sg-bonus-t { color: var(--sun); }
+  :root:not([data-theme="light"]) .sg-bonus .chip { background: var(--panel); }
+  :root:not([data-theme="light"]) .sg-bonus { border-color: rgba(244,192,62,.55); }
+}
+:root[data-theme="dark"] .sg-bonus-t { color: var(--sun); }
+:root[data-theme="dark"] .sg-bonus .chip { background: var(--panel); }
+:root[data-theme="dark"] .sg-bonus { border-color: rgba(244,192,62,.55); }
+/* Objectifs de la semaine : mon apport (jusqu'à 2 parts) et règles en liste */
+.wk-mine { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; color: var(--muted); font-weight: 700; }
+.wk-mine b { color: var(--ink); }
+.goal-rules { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); }
+.goal-rules b { color: var(--ink); }
+/* Mode sombre (4.0.95) : cartes et pastilles dorées dont le texte ne se voyait plus */
+:root[data-theme="dark"] .goal-rw.ready { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
+:root[data-theme="dark"] .tile:has(.gold-art) { background: radial-gradient(circle at 50% 38%, #5a4818, #3a3018 75%); }
+:root[data-theme="dark"] .ach-sum b, :root[data-theme="dark"] .ach-rew.ok, :root[data-theme="dark"] .ach-sum .num, :root[data-theme="dark"] .wk-part.ready, :root[data-theme="dark"] .wk-part.got, :root[data-theme="dark"] .sg-warn, :root[data-theme="dark"] .g-rec, :root[data-theme="dark"] .g-tag.g-soon, :root[data-theme="dark"] .gp-val { color: #f4cf72 !important; }
+@media (prefers-color-scheme: dark) {
+:root[data-theme="system"] .goal-rw.ready { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
+:root[data-theme="system"] .tile:has(.gold-art) { background: radial-gradient(circle at 50% 38%, #5a4818, #3a3018 75%); }
+:root[data-theme="system"] .ach-sum b, :root[data-theme="system"] .ach-rew.ok, :root[data-theme="system"] .ach-sum .num, :root[data-theme="system"] .wk-part.ready, :root[data-theme="system"] .wk-part.got, :root[data-theme="system"] .sg-warn, :root[data-theme="system"] .g-rec, :root[data-theme="system"] .g-tag.g-soon, :root[data-theme="system"] .gp-val { color: #f4cf72 !important; }
+}
+:root[data-theme="dark"] .btn.water { color: #0d2a40; }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .btn.water { color: #0d2a40; } }
+/* Hérisson gardien : interrupteur actif / au repos */
+.guard-sw { display: inline-flex; align-items: center; gap: 8px; }
+.guard-sw small { font-weight: 800; color: var(--muted); min-width: 4.2em; text-align: right; }
+:root[data-theme="dark"] .recap-goal.ok { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .recap-goal.ok { background: linear-gradient(160deg, #3a3018, #4a3a14); color: var(--ink); } }
+/* Attente de la partie en ligne (ouverture / retour sur le jeu) */
+#cloudwait { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 20px; background: transparent; pointer-events: auto; }
+#cloudwait .cw-card { opacity: 0; }
+#cloudwait.on { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(3px); transition: background .2s; }
+#cloudwait.on .cw-card { opacity: 1; transition: opacity .2s; }
+.cw-card { display: grid; gap: 8px; justify-items: center; text-align: center; width: min(100%, 340px); padding: 22px 18px; border-radius: 22px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.cw-card b { font-family: var(--f-display); font-size: 1.15rem; color: var(--leaf-deep); }
+.cw-leaf { width: 56px; height: 56px; animation: cwSpin 1.6s ease-in-out infinite; }
+.cw-skip { display: grid; gap: 8px; justify-items: center; }
+.cw-skip:empty { display: none; }
+@keyframes cwSpin { 0%,100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(12deg) scale(1.08); } }
+/* Commandes du jardin commun : rien ne dépasse sur téléphone (le texte « Livrée… » passe à la ligne) */
+.sg-order { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.sg-orders { grid-template-columns: minmax(0, 1fr); }
+.sg-order > .sg-done { white-space: normal; justify-self: stretch; text-align: center; border-radius: 12px; }
+.sg-order .sg-need, .sg-order .sg-reward { min-width: 0; flex-wrap: wrap; }
+/* Fiches : largeur fixe quel que soit l'objet choisi (long texte, gros prix) — la vue ne bouge plus */
+.detail, .d-acts { min-width: 0; }
+.panel { grid-template-columns: minmax(0, 1fr); }
+.d-acts .btn { flex: 1 1 0; min-width: 0; }
+.btn .sb-l { white-space: nowrap; }
+.btn .sb-p { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn:has(.sb-l) { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; row-gap: 2px; }
+.meta { grid-template-columns: repeat(auto-fit, minmax(min(78px, 100%), 1fr)); }
+.meta .mi { min-width: 0; }

@@ -20,6 +20,8 @@ const SG_ERR = {
 function sgErr(e) {
   const m = String(e?.message || e);
   if (/function|does not exist|404/.test(m)) return "Le jardin commun n’est pas encore prêt sur le serveur (script docs/jardin-commun.sql).";
+  // Message tout prêt que le serveur ne connaît pas encore (ancienne version de docs/jardin-commun.sql)
+  if (/message_invalide|check constraint|23514/.test(m)) return "Ce message n’est pas encore prêt sur le serveur : relance la dernière version de docs/jardin-commun.sql.";
   for (const k in SG_ERR) if (m.includes(k)) return SG_ERR[k];
   return /fetch|network|réseau/i.test(m) ? "Pas de réseau : réessaie dans un instant." : "Le jardin commun ne répond pas, réessaie dans un instant.";
 }
@@ -46,8 +48,9 @@ async function claimSG() {
     if (r.wild && WILD[r.wild]) S.wild[r.wild] = cnt(S.wild, r.wild) + 1;
     if (r.deco && DECOS[r.deco]) S.goalDecos = [...new Set([...(S.goalDecos || []), r.deco])];
     S.stats.sgOrders = (S.stats.sgOrders || 0) + 1;
-    toast(`🧺 Commande livrée au jardin « ${esc(r.garden || "commun")} » : ${coin}${fmt(+r.coins || 0)} · +${+r.xp || 0} XP${r.wild && WILD[r.wild] ? ` · 1 ${WILD[r.wild].name.toLowerCase()}` : ""}${r.deco ? ` · déco ${DECOS[r.deco]} !` : ""}`, 5000);
   }
+  // Le détail est dans les nouvelles : un seul petit bandeau (et rien si c'est moi qui viens de livrer).
+  if (Date.now() - (SG.deliveredAt || 0) > 15000) toast(`🧺 Commande commune livrée`);
   SFX.play("success"); save();
 }
 // Nouvelles (quelqu'un a rejoint ton jardin, tu as été retiré, le jardin a été supprimé) : rangées dans la boîte aux lettres,
@@ -55,6 +58,7 @@ async function claimSG() {
 const SG_NEWS = {
   joined: n => [`🌻 <b>${esc(n.who)}</b> a rejoint ton jardin « ${esc(n.garden)} ».`, `${n.who} a rejoint ton jardin`, `Bienvenue au jardin « ${n.garden} » !`],
   kicked: n => [`🚪 <b>${esc(n.who)}</b> t’a retiré du jardin « ${esc(n.garden)} ».`, "Jardin commun", `${n.who} t’a retiré du jardin « ${n.garden} ».`],
+  delivered: n => [`🧺 <b>${esc(n.who)}</b> a livré une commande${n.bonus ? " avec le bonus" : ""} au jardin « ${esc(n.garden)} ».${n.rewarded ? " Tu as reçu ta part de la récompense." : " Plante ou récolte les légumes d’une commande pour avoir ta part la prochaine fois."}`, "Jardin commun", `${n.who} a livré une commande${n.bonus ? " avec le bonus" : ""}.`],
   deleted: n => [`🍂 <b>${esc(n.who)}</b> a supprimé le jardin « ${esc(n.garden)} ».`, "Jardin commun", `${n.who} a supprimé le jardin « ${n.garden} ».`],
 };
 async function takeSGNews(notify) {
@@ -88,9 +92,14 @@ const sgBasketN = () => Object.values(sgG()?.basket || {}).reduce((a, b) => a + 
 const sgOrderOk = o => Object.entries(o.items || {}).every(([k, q]) => (+sgG()?.basket?.[k] || 0) >= q);
 
 /* ---------- Petit tchat du jardin commun : messages tout prêts ---------- */
-const SG_SAY = [["coucou", "Coucou ! 👋"], ["livrer1", "On livre la commande 1 ?"], ["livrer2", "On livre la commande 2 ?"], ["oui", "Oui ! 👍"], ["non", "Pas encore, j’attends"],
+const SG_SAY = [["coucou", "Coucou ! 👋"], ["livrer1", "On livre la commande 1 ?"], ["livrer2", "On livre la commande 2 ?"], ["oui", "Oui ! 👍"], ["nan", "Non 🙅"], ["non", "Pas encore, j’attends"],
   ["merci", "Merci ! 💚"], ["arrose", "J’ai arrosé 💧"], ["bonne_nuit", "Bonne nuit ! 🌙"]];
-const sgSayText = (c, arg) => c === "jemoccupe" ? `Je m’occupe de planter : ${PLANTS[arg] ? PLANTS[arg].name.toLowerCase() : "…"}` : (SG_SAY.find(x => x[0] === c) || [, "…"])[1];
+const SG_SAY_WHO = ["hey"]; // messages adressés à un autre jardinier (arg = son identifiant)
+const SG_SAY_PLANT = ["jemoccupe", "quiplante", "recolte"]; // messages avec une plante (arg = la plante)
+const sgWhoName = id => { const m = sgMember(id); return m ? (m.name || "Jardinier") : "…"; };
+// Les plantes des bacs du jardin commun (celles qui sont mûres d'abord) : [plante, mûre ?]
+const sgGrowing = () => { const m = new Map(); for (const p of sgG()?.plots || []) if (p?.seed && PLANTS[p.seed]) { const r = sgPlot(p).st === "ripe"; m.set(p.seed, m.get(p.seed) || r); } return [...m].sort((a, b) => b[1] - a[1]); };
+const sgSayText = (c, arg) => c === "hey" ? `Hé ${sgWhoName(arg)} ! 👋` : c === "recolte" ? `Tu peux récolter : ${PLANTS[arg] ? PLANTS[arg].name.toLowerCase() : "…"} ?` : c === "jemoccupe" ? `Je m’occupe de planter : ${PLANTS[arg] ? PLANTS[arg].name.toLowerCase() : "…"}` : c === "quiplante" ? `Qui peut planter : ${PLANTS[arg] ? PLANTS[arg].name.toLowerCase() : "…"} ?` : (SG_SAY.find(x => x[0] === c) || [, "…"])[1];
 const sgChat = () => SG.data?.chat || [];
 const sgChatNew = () => { const seen = S.sgChatSeen || 0; return sgChat().filter(m => m.id > seen && !sgMember(m.by)?.me).length; };
 const sgAgo = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "à l’instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
@@ -99,16 +108,21 @@ const CHAT_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2
 function sgChatHTML() {
   const n = sgChatNew();
   if (!SG.chatOpen) return `<button class="sg-chat-fab" data-act="sgChatOpen" aria-label="Discussion${n ? ` : ${n} nouveau${n > 1 ? "x" : ""} message${n > 1 ? "s" : ""}` : ""}">${CHAT_ICON}${n ? `<span class="fr-badge">${n}</span>` : ""}</button>`;
-  const list = sgChat().slice(-20), mine = (SG.data?.allowed || []).filter(k => PLANTS[k]);
+  const list = sgChat().slice(-20), allowed = (SG.data?.allowed || []).filter(k => PLANTS[k]);
+  // « Je m'occupe de… » et « Qui peut planter… ? » : toutes les graines, les légumes des bonus en premier.
+  const bonusK = [...new Set((sgG()?.orders || []).filter(o => !o.done && o.bonus).flatMap(o => Object.keys(o.bonus)).filter(k => PLANTS[k]))];
+  const mine = [...bonusK, ...allowed.filter(k => !bonusK.includes(k))];
   return `<div class="sg-chat-back" data-act="sgChatClose"></div><div class="sg-chat-panel${SG.chatAnim ? " anim" : ""}" role="dialog" aria-label="Discussion">
     <div class="sg-chat-head"><b>Discussion</b><button class="sheet-x" data-act="sgChatClose" aria-label="Fermer la discussion">${X_SVG}</button></div>
     <div class="sg-chat" id="chat-body">${list.length ? list.map(m => { const who = sgMember(m.by);
-      return `<div class="sg-msg${who?.me ? " mine" : ""}"><span class="fr-av">${who ? sgAv(who) : friendAvatar(null)}</span><span class="sg-bubble"><b>${who?.me ? "Toi" : esc(who?.name || "Un ancien jardinier")}</b><span class="sg-txt">${esc(sgSayText(m.code, m.arg))}${m.code === "jemoccupe" && PLANTS[m.arg] ? `<span class="sg-say-plant">${cropArt(m.arg)}</span>` : ""}</span><small>${sgAgo(m.at)}</small></span></div>`; }).join("")
+      return `<div class="sg-msg${who?.me ? " mine" : ""}${SG_SAY_WHO.includes(m.code) && sgMember(m.arg)?.me ? " to-me" : ""}"><span class="fr-av">${who ? sgAv(who) : friendAvatar(null)}</span><span class="sg-bubble"><b>${who?.me ? "Toi" : esc(who?.name || "Un ancien jardinier")}</b><span class="sg-txt">${esc(sgSayText(m.code, m.arg))}${SG_SAY_PLANT.includes(m.code) && PLANTS[m.arg] ? `<span class="sg-say-plant">${cropArt(m.arg)}</span>` : ""}</span><small>${sgAgo(m.at)}</small></span></div>`; }).join("")
       : `<p class="small muted" style="margin:0">Pas encore de message. Dis coucou à tes amis jardiniers !</p>`}</div>
     <div class="sg-cool-row"><span class="sg-cool" data-sgcool aria-label="Secondes avant le prochain message">${sgWait() ? `0:${String(sgWait()).padStart(2, "0")}` : ""}</span></div>
     <div class="sg-says-wrap${SG.fold ? " folded" : ""}"><button class="sg-fold${SG.fold ? " up" : ""}" data-act="sgFold" aria-label="${SG.fold ? "Afficher" : "Réduire"} les messages tout prêts" aria-expanded="${!SG.fold}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="sg-says${sgWait() ? " cooling" : ""}">${SG_SAY.map(([c, t]) => `<button class="chip" data-act="sgSay" data-arg="${c}" ${sgWait() ? "disabled" : ""}>${t}</button>`).join("")}<button class="chip${SG.say ? " on" : ""}" data-act="sgSayPlant" aria-expanded="${!!SG.say}" ${sgWait() ? "disabled" : ""}>Je m’occupe de…</button></div>
-    ${SG.say ? `<div class="sg-says plants">${mine.map(k => `<button class="chip" data-act="sgSay" data-arg="jemoccupe:${k}" ${sgWait() ? "disabled" : ""}>${cropArt(k)}${PLANTS[k].name}</button>`).join("")}</div>` : ""}</div></div>`;
+    <div class="sg-says${sgWait() ? " cooling" : ""}">${SG_SAY.map(([c, t]) => `<button class="chip" data-act="sgSay" data-arg="${c}" ${sgWait() ? "disabled" : ""}>${t}</button>`).join("")}<button class="chip${SG.say === "jemoccupe" ? " on" : ""}" data-act="sgSayPlant" data-arg="jemoccupe" aria-expanded="${SG.say === "jemoccupe"}" ${sgWait() ? "disabled" : ""}>Je m’occupe de…</button><button class="chip${SG.say === "quiplante" ? " on" : ""}" data-act="sgSayPlant" data-arg="quiplante" aria-expanded="${SG.say === "quiplante"}" ${sgWait() ? "disabled" : ""}>Qui peut planter… ?</button>${[["hey", "Hé… !"], ["recolte", "Tu peux récolter : … ?"]].map(([c, l]) => `<button class="chip${SG.say === c ? " on" : ""}" data-act="sgSayPlant" data-arg="${c}" aria-expanded="${SG.say === c}" ${sgWait() ? "disabled" : ""}>${l}</button>`).join("")}</div>
+    ${SG_SAY_WHO.includes(SG.say) ? `<div class="sg-says plants">${(SG.data?.members || []).filter(m => !m.me).map(m => `<button class="chip sg-say-who" data-act="sgSay" data-arg="${SG.say}:${esc(m.id)}" ${sgWait() ? "disabled" : ""}><span class="fr-av">${sgAv(m)}</span>${esc(m.name || "Jardinier")}</button>`).join("") || `<span class="small muted">Invite d’abord des amis dans le jardin.</span>`}</div>`
+    : SG.say === "recolte" ? `<div class="sg-says plants">${sgGrowing().map(([k, ripe]) => `<button class="chip" data-act="sgSay" data-arg="recolte:${k}" ${sgWait() ? "disabled" : ""}>${cropArt(k)}${PLANTS[k].name}${ripe ? ` <small class="sg-say-bonus">mûr</small>` : ""}</button>`).join("") || `<span class="small muted">Rien ne pousse dans les bacs pour l’instant.</span>`}</div>`
+    : SG.say ? `<div class="sg-says plants">${mine.map(k => `<button class="chip" data-act="sgSay" data-arg="${SG.say}:${k}" ${sgWait() ? "disabled" : ""}>${cropArt(k)}${PLANTS[k].name}${bonusK.includes(k) ? ` <small class="sg-say-bonus">bonus</small>` : ""}</button>`).join("")}</div>` : ""}</div></div>`;
 }
 const SG_SAY_GAP = 5000; // un message toutes les 5 s au plus
 const sgWait = () => Math.max(0, Math.ceil(((SG.sayAt || 0) + SG_SAY_GAP - Date.now()) / 1000));
@@ -195,7 +209,7 @@ function sgPopHTML(g) {
   if (c === "leave") return pop("Quitter le jardin ?", `Tu quittes « ${esc(g.name)} ». Tes récoltes restent dans le panier commun.${(SG.data.members || []).length === 1 ? " Tu es le dernier jardinier : le jardin sera effacé." : ""}`, "sgLeave", "", "Quitter");
   if (c === "help") return `<div class="sg-pop-back" data-act="sgConfirm" data-arg=""><div class="sg-pop" role="dialog"><b>Les commandes du jardin commun</b>
     <ul class="sg-help"><li>2 commandes à la fois, toute la journée, à faire avec le panier commun. Une commande livrée est remplacée par une nouvelle 20 min plus tard.</li><li>Le bonus est facultatif : livré avec lui, la commande rapporte 50 % de plus.</li>
-      <li>Chaque jardinier qui a planté au moins ${SG_CONTRIB} graines depuis la commande précédente reçoit la récompense.</li>
+      <li>Chaque légume du panier se souvient de qui l’a planté et récolté : à la livraison, tous ceux qui ont fait pousser ou cueilli un légume de la commande reçoivent la récompense entière.</li>
       <li>À la 10ᵉ commande livrée ensemble (${g.delivered} / 10), chacun gagne la déco <b>${DECOS.friend_bench}</b>.</li></ul>
     <div class="row"><button class="btn" data-act="sgConfirm" data-arg="">Compris</button></div></div></div>`;
   if (c === "delete") return pop("Supprimer le jardin ?", `« ${esc(g.name)} » sera effacé pour tout le monde : bacs, panier et commandes. Tous les jardiniers en sortent.`, "sgDelete", "", "Supprimer");
@@ -207,13 +221,31 @@ function sgEmbedHTML() {
   if (!sgG()) return S.level < SG_LVL ? "" : `<section class="panel"><h2>Jardin commun</h2>${sgCardHTML()}</section>`;
   return `<section class="panel sg-embed">${viewSG(true)}</section>`;
 }
+/* Qui recevra la récompense d'une commande : ceux qui ont planté ou récolté les légumes qu'elle prendra dans le panier
+   (les plus anciens d'abord, comme le serveur). Les légumes récoltés avant ce suivi n'ont pas de nom :
+   pour eux, l'ancienne règle (3 graines plantées depuis la dernière livraison). */
+function sgParts(o, withBonus) {
+  const g = sgG(), ids = new Set(); let anon = false;
+  const items = { ...(o.items || {}) }; if (withBonus && o.bonus) for (const k in o.bonus) items[k] = (items[k] || 0) + o.bonus[k];
+  for (const [k, q] of Object.entries(items)) {
+    const have = +g?.basket?.[k] || 0, lst = g?.basket_by?.[k] || [], old = Math.max(0, have - lst.length), n = Math.min(q, have);
+    if (Math.min(n, old) > 0) anon = true;
+    lst.slice(0, Math.max(0, n - old)).forEach(e => (e || []).forEach(id => id && ids.add(id)));
+    // Pas encore assez dans le panier : ceux qui font pousser ce légume dans les bacs (les plus avancés d'abord) l'auront aussi.
+    if (q > n) (g?.plots || []).filter(p => p?.seed === k && p.by).sort((a, b) => (+b.grown || 0) - (+a.grown || 0)).slice(0, q - n).forEach(p => ids.add(p.by));
+  }
+  return (SG.data?.members || []).filter(m => ids.has(m.id) || (anon && (+m.contrib || 0) >= SG_CONTRIB));
+}
+const sgPartLine = (o, withBonus) => { const ok = sgParts(o, withBonus);
+  return `<div class="sg-part"><small class="muted">${ok.length ? "Pour :" : "Pour ceux qui plantent ou récoltent ses légumes"}</small>${ok.map(m => `<button class="fr-av" data-act="sgWho" data-arg="${esc(m.id)}" title="${esc(m.me ? "Toi" : m.name || "")}">${sgAv(m)}</button>`).join("")}</div>`; };
 function viewSG(embed) {
   const g = sgG();
   if (SG.chatOpen) sgChatSeen();
   if (!g) return `<div class="sheet tall visit-sheet sg-sheet" role="dialog" aria-modal="true" aria-label="Jardin commun"><div class="sheet-head"><h2>Jardin commun</h2>${SHEET_X}</div>
     <p class="small muted" style="margin:0">${SG.error ? esc(SG.error) : "Tu ne fais plus partie de ce jardin."}</p></div>`;
   const me = sgMe(), members = SG.data.members || [], owner = me?.owner, planted = me?.planted || 0, leftSeeds = Math.max(0, SG_PLANTS_DAY - planted);
-  const allowed = (SG.data.allowed || []).filter(k => PLANTS[k]);
+  // Graines à planter : par ordre alphabétique.
+  const allowed = (SG.data.allowed || []).filter(k => PLANTS[k]).sort((a, b) => PLANTS[a].name.localeCompare(PLANTS[b].name, "fr"));
   const basket = Object.entries(g.basket || {}).filter(([k, q]) => PLANTS[k] && +q > 0);
   const picker = SG.pick != null ? `<div class="sg-pick"><div class="row spread"><b>Planter dans le bac ${SG.pick + 1}</b><button class="btn ghost sm" data-act="sgPick" data-arg="">Annuler</button></div>
       <p class="small muted" style="margin:0">${leftSeeds ? `Encore ${leftSeeds} graine${leftSeeds > 1 ? "s" : ""} gratuite${leftSeeds > 1 ? "s" : ""} aujourd’hui` : "Plus de graine aujourd’hui, reviens demain !"}</p>
@@ -225,7 +257,7 @@ function viewSG(embed) {
     const growing = bonus ? g.plots.filter(p => p?.seed && bonus[p.seed] && sgPlot(p).st !== "ripe").length : 0;
     const bk = bonus ? Object.keys(bonus)[0] : null;
     const wait = o.done ? Math.max(1, Math.ceil(((+o.done_at || 0) + SG_ORDER_GAP - sgNow()) / 60000)) : 0;
-    const btns = o.done ? `<span class="sg-done">✓ Livrée${o.with_bonus ? " avec le bonus" : ""}${o.done_at ? ` · nouvelle commande dans ${wait} min` : ""}</span>`
+    const btns = o.done ? `<span class="sg-done">✓ Livrée${o.with_bonus ? " avec le bonus" : ""}${o.done_at ? ` · nouvelle dans ${wait} min` : ""}</span>`
       : bonusOk ? `<span class="sg-btns"><button class="btn sm" data-act="sgDeliver" data-arg="${i}:1" ${SG.busy ? "disabled" : ""}>Livrer avec le bonus</button><button class="btn ghost sm" data-act="sgDeliver" data-arg="${i}:0" ${SG.busy ? "disabled" : ""}>Sans le bonus</button></span>`
       : SG.confirm === "deliver:" + i ? `<span class="sg-btns"><button class="btn sm" data-act="sgDeliver" data-arg="${i}:0:ok">Livrer quand même</button><button class="btn ghost sm" data-act="sgConfirm" data-arg="">Attendre</button></span>`
       : `<button class="btn sm" data-act="sgDeliver" data-arg="${i}:0" ${ok && !SG.busy ? "" : "disabled"}>Livrer</button>`;
@@ -234,7 +266,7 @@ function viewSG(embed) {
       ${bonus ? `<div class="sg-bonus"><span class="sg-bonus-t">Bonus +50 %</span>${chips(bonus, o.done && o.with_bonus)}${!o.done && growing ? `<small class="muted">${growing} ${PLANTS[bk].name.toLowerCase()} en train de pousser</small>` : !o.done ? `<small class="muted">facultatif</small>` : ""}</div>` : ""}
       ${SG.confirm === "deliver:" + i ? `<p class="small sg-warn">${growing} ${PLANTS[bk].name.toLowerCase()} pousse${growing > 1 ? "nt" : ""} pour le bonus. Livrer sans attendre ?</p>` : ""}
       <div class="sg-reward"><small class="muted">Récompense :</small> ${coin}${fmt(o.coins)} <span class="muted">+${o.xp} XP</span>${o.wild && WILD[o.wild] ? ` <span class="g-give">+ ${wildArt(o.wild)}${WILD[o.wild].name}</span>` : ""}</div>
-      ${btns}</div>`; }).join("");
+      ${o.done ? "" : sgPartLine(o, bonusOk)}${btns}</div>`; }).join("");
   const friends = (typeof FR !== "undefined" ? FR.list : []).filter(f => f.direction === "friend" && !members.some(m => m.id === f.user_id) && !(SG.data.pending || []).some(p => p.id === f.user_id));
   const room = members.length + (SG.data.pending || []).length < 4;
   return `<div class="${embed ? "sg-sheet sg-in" : "sheet tall visit-sheet sg-sheet"}"${embed ? ` aria-label="Jardin commun"` : ` role="dialog" aria-modal="true" aria-label="Jardin commun"`}>
@@ -302,7 +334,7 @@ const SG_ACTS = {
     catch (e) { SG.data.chat = sgChat().filter(m => !m.local); toast(esc(sgErr(e))); render(true); }
   },
   sgFold() { SG.fold = !SG.fold; SG.say = false; SG.chatAnim = false; render(true); const c = document.getElementById("chat-body"); if (c) c.scrollTop = c.scrollHeight; },
-  sgSayPlant() { if (sgWait()) return; SG.say = !SG.say; SG.chatAnim = false; render(true); },
+  sgSayPlant(c) { if (sgWait()) return; c = [...SG_SAY_PLANT, ...SG_SAY_WHO].includes(c) ? c : "jemoccupe"; SG.say = SG.say === c ? false : c; SG.chatAnim = false; render(true); },
   sgOpen() { if (!sgOn()) return; if (typeof tutoFlag === "function") tutoFlag("sg_opened");
     // Ordinateur : le jardin commun est déjà ouvert dans l'onglet Amis.
     if (wide() && FRIENDS_ON) { closeModal(); SG.chatOpen = false; if (tab !== "friends") A.tab("friends"); else render(true); loadSG(true); return; }
@@ -313,6 +345,8 @@ const SG_ACTS = {
     if (s.st === "ripe") return sgCall("sg_harvest", { slot: i }, () => { SFX.play("harvest"); buzz(8); });
     sgCall("sg_water", { slot: i }, () => { SFX.play("water"); });
   },
+  // Touche une photo « Pour : » : le pseudo et le nombre de graines plantées
+  sgWho(id) { const m = sgMember(id); if (m) toast(`🌱 <b>${m.me ? "Toi" : esc(m.name || "Un ami")}</b> a planté ou récolté des légumes de cette commande`); },
   sgPick(i) { SG.pick = i === "" ? null : +i; render(true); },
   sgPlant(k) { const i = SG.pick; if (i == null) return; SG.pick = null; sgCall("sg_plant", { slot: i, p_seed: k }, () => { SFX.play("plant"); buzz(8); }); },
   sgDeliver(arg) {
@@ -321,7 +355,7 @@ const SG_ACTS = {
     const growing = b !== "1" && o.bonus ? sgG().plots.some(p => p?.seed && o.bonus[p.seed] && sgPlot(p).st !== "ripe") : false;
     if (growing && !ok) { SG.confirm = "deliver:" + i; render(true); return; }
     SG.confirm = null;
-    sgCall("sg_deliver", { idx: +i, with_bonus: b === "1" }, n => { SFX.play("success"); toast(`🧺 Commande livrée ! ${+n ? `${n} jardinier${n > 1 ? "s" : ""} récompensé${n > 1 ? "s" : ""}.` : "Personne n’avait planté assez de graines cette fois."}`); }); },
+    sgCall("sg_deliver", { idx: +i, with_bonus: b === "1" }, n => { SG.deliveredAt = Date.now(); SFX.play("success"); toast("🧺 Commande commune livrée"); }); },
   sgInviteOpen() { SG.invite = true; if (typeof loadFriends === "function") loadFriends(); render(true); },
   sgInvite(id) { sgCall("sg_invite", { target: id }, () => { SFX.play("click"); toast("Invitation envoyée 🌱"); }); },
   sgUninvite(id) { sgCall("sg_uninvite", { target: id }); },

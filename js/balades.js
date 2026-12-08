@@ -82,8 +82,8 @@ function gameCountdown() {
   const box = document.createElement("div"); box.className = "g-count"; g.el.appendChild(box);
   const step = () => {
     if (GAME !== g) return;
-    if (n === 0) { box.remove(); gameStart(); return; }
-    box.textContent = n; box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); SFX.play("click"); n--;
+    if (n === 0) { box.remove(); SFX.play("go"); gameStart(); return; }
+    box.textContent = n; box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); SFX.play("count", n); n--;
     g.timers.push(setTimeout(step, 700));
   };
   step();
@@ -226,7 +226,7 @@ const BUSH = () => `<img class="bush-svg" src="assets/img/balades/bush-${season(
 const TREES = () => `<div class="forest-bg" style="background-image:url('assets/img/balades/foret-${season()}.webp')"></div>`;
 // Vitesse de défilement (px par ms) : la même sur grand écran que sur un téléphone (sinon tout file),
 // et un peu plus calme qu'avant (4.0.6).
-const foretSpeed = W => Math.min(W, 480) * FORET_SPAN / FORET_CROSS * .8;
+const foretSpeed = W => Math.min(W, 480) * FORET_SPAN / FORET_CROSS * 1.15; // 4.0.73 : encore un peu plus vif (4.0.29 : .95, 4.0.11 : .8)
 const FORET_DEPTH = .5; // la lisière défile deux fois moins vite que le chemin : effet de profondeur
 function foretPick() { const m = foretMain(); return Math.random() < .55 ? m : pick(FORET_ITEMS.filter(k => k !== m)); }
 
@@ -354,7 +354,9 @@ const GAME_IMPL = {
         <div class="g-field foret-field"><div class="path" style="background-image:url('assets/img/balades/chemin-${season()}.webp')"></div>${TREES()}<span class="p-msg"></span></div>
         <p class="g-hint">Touche les buissons qui frémissent !</p>`;
       g.el.querySelector(".foret-field").addEventListener("pointerdown", ev => {
-        const b = ev.target.closest(".bush"); if (!b || g.state !== "play") return; ev.preventDefault(); GAME_IMPL.foret.tap(g, b);
+        // Plusieurs buissons l'un devant l'autre : on prend en priorité celui qui frémit (même s'il est derrière).
+        const under = document.elementsFromPoint(ev.clientX, ev.clientY).map(e => e.closest?.(".bush")).filter(Boolean);
+        const b = under.find(x => x.classList.contains("has")) || under[0]; if (!b || g.state !== "play") return; ev.preventDefault(); GAME_IMPL.foret.tap(g, b);
       });
     },
     tap(g, el) {
@@ -387,7 +389,7 @@ const GAME_IMPL = {
         const el = document.createElement("button"); el.className = "bush lane" + lane + (item ? " has" : ""); el.setAttribute("aria-label", "Buisson");
         el.style.setProperty("--d", (Math.random() * -1.4).toFixed(2) + "s"); el.innerHTML = BUSH();
         field.appendChild(el); g.bushes.push({ el, t: e, item });
-        g.next = e + rand(650, 1100);
+        g.next = e + rand(560, 950); // 4.0.73 : un peu plus souvent, comme le défilement est plus rapide
       }
       g.bushes = g.bushes.filter(b => {
         const x = W * 1.1 - (e - b.t) * foretSpeed(W);
@@ -429,19 +431,19 @@ const GAME_IMPL = {
       b.style.left = (x * 100) + "%"; b.style.top = (y * 100) + "%"; b.hidden = false; b.className = "bobber land";
       g.st = "wait"; g.bite = e + rand(1200, 3500); g.nibbles = [];
       const n = Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) g.nibbles.push(e + rand(500, g.bite - e - 300));
-      GAME_IMPL.peche.hint(g, "Attends que le bouchon plonge…"); SFX.play("water");
+      GAME_IMPL.peche.hint(g, "Attends que le bouchon plonge…"); g.timers.push(setTimeout(() => { if (GAME === g && g.st === "wait") SFX.play("plouf"); }, 220));
     },
     reset(g) { const b = g.el.querySelector(".bobber"); b.hidden = true; b.className = "bobber"; g.st = "ready"; GAME_IMPL.peche.hint(g, "Touche l’étang pour lancer ta ligne"); },
     tap(g, ev) {
       const e = performance.now() - g.t0 - g.paused;
       if (g.st === "ready") return GAME_IMPL.peche.cast(g, e, ev);
-      if (g.st === "wait") { GAME_IMPL.peche.msg(g, "Trop tôt, ça a filé !", "miss"); GAME_IMPL.peche.reset(g); buzz(15); return; }
+      if (g.st === "wait") { GAME_IMPL.peche.msg(g, "Trop tôt, ça a filé !", "miss"); SFX.play("splash"); GAME_IMPL.peche.reset(g); buzz(15); return; }
       if (g.st === "bite") {
         const r = Math.random(), k = r < .5 ? "algue" : r < .82 ? "cresson" : "menthe", v = PECHE_PTS[k];
         g.score += v; g.caught.push(k); g.el.querySelector(".g-score b").textContent = g.score;
         g.el.querySelectorAll(".gb-slot")[g.caught.length - 1].innerHTML = wildArt(k);
         GAME_IMPL.peche.msg(g, `${WILD[k].name} ! +${v}`, k === "menthe" ? "gold" : "");
-        SFX.play(v > 2 ? "coin" : "harvest"); buzz(12); GAME_IMPL.peche.reset(g);
+        SFX.play("splash"); SFX.play(v > 2 ? "coin" : "harvest"); buzz(12); GAME_IMPL.peche.reset(g);
         if (g.caught.length >= PECHE_BASKET) { // panier plein : bonus du temps restant
           const left = Math.floor((PECHE_T - e) / 1000); g.score += left; g.st = "done";
           g.el.querySelector(".g-score b").textContent = g.score;
@@ -455,9 +457,9 @@ const GAME_IMPL = {
       if (e >= PECHE_T) { gameEnd(); return; }
       const b = g.el.querySelector(".bobber");
       if (g.st === "wait") {
-        if (g.nibbles.length && e >= g.nibbles[0]) { g.nibbles.shift(); b.className = "bobber"; void b.offsetWidth; b.className = "bobber nibble"; }
-        if (e >= g.bite) { g.st = "bite"; g.until = e + PECHE_WIN; b.className = "bobber bite"; GAME_IMPL.peche.hint(g, "Plouf ! Touche vite !"); buzz([30, 30, 30]); }
-      } else if (g.st === "bite" && e >= g.until) { GAME_IMPL.peche.msg(g, "Il s’est échappé…", "miss"); GAME_IMPL.peche.reset(g); }
+        if (g.nibbles.length && e >= g.nibbles[0]) { g.nibbles.shift(); b.className = "bobber"; void b.offsetWidth; b.className = "bobber nibble"; SFX.play("nibble"); }
+        if (e >= g.bite) { g.st = "bite"; g.until = e + PECHE_WIN; b.className = "bobber bite"; GAME_IMPL.peche.hint(g, "Plouf ! Touche vite !"); SFX.play("bite"); buzz([30, 30, 30]); }
+      } else if (g.st === "bite" && e >= g.until) { GAME_IMPL.peche.msg(g, "Il s’est échappé…", "miss"); SFX.play("splash"); GAME_IMPL.peche.reset(g); }
       GAME_IMPL.peche.line(g);
     },
     // On garde toutes ses prises (5 au plus) ; un peu d'XP selon le score.
@@ -510,7 +512,7 @@ const GAME_IMPL = {
       const pop = document.createElement("span"); pop.className = "g-pop" + (v > 1 ? " gold" : ""); pop.textContent = "+" + v;
       pop.style.left = (br.left + br.width / 2 - fr.left) + "px"; pop.style.top = (br.top - fr.top) + "px"; field.appendChild(pop);
       g.timers.push(setTimeout(() => pop.remove(), 800));
-      SFX.play(v > 1 ? "coin" : "plant"); buzz(8);
+      SFX.play(v > 1 ? "coin" : "flower"); buzz(8);
     },
     frame(g, e) {
       const bar = g.el.querySelector(".g-time i"); bar.style.width = Math.max(0, 100 - e / RUCHE_T * 100).toFixed(1) + "%";

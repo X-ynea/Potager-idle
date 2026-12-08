@@ -195,6 +195,270 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.1.4
+- Recettes : la même icône de saison que les légumes (Cuisine, Marché, Vendre, inventaire). Entourée : recette avec une plante exclusive de sa saison, celles qui comptent pour le succès « Cuisine de saison » (grisée hors saison). Simple : recette avec un légume de la saison en cours.
+
+### 4.1.3
+- Marché, Vendre : la vue ne change plus de largeur selon l’objet choisi (longs textes, gros prix). Boutons « Vendre 1 » / « Vendre tout » plus propres, le prix en dessous.
+
+### 4.1.2
+- Cuisine : nouveau filtre « Saison » (avec l’icône de la saison) qui ne montre que les recettes utilisant un légume de la saison en cours, faisables d’abord.
+
+### 4.1.1
+- Jardin commun : les commandes ne dépassent plus de l’écran sur téléphone (le message « ✓ Livrée… » passe à la ligne et est raccourci en « nouvelle dans 20 min »).
+
+### 4.1.0
+
+*7 décembre 2026 · synchronisation entre appareils fiabilisée*
+
+- Synchro entre appareils : à l'ouverture et au retour sur le jeu, écran « Récupération de ta partie… » tant que la partie en ligne n'est pas lue (bouton « Jouer sans attendre » après 12 s si la connexion est lente). Le jeu ne tourne pas pendant ce temps.
+- Quand deux appareils ont joué, on garde celui où tu as joué en dernier (dernier geste), et plus celui qui a le plus d'XP : un téléphone resté de côté ne peut plus écraser ce que tu as fait sur l'ordi.
+
+### 4.0.100
+- Bilan de la semaine : lisible en mode sombre ; « ✓ Récompenses déjà récupérées pendant la semaine » quand tout avait été récupéré dans la fiche, et « Il te manquait ton quart de part » quand l’objectif est atteint sans ta participation. « Rien à gagner » reste pour un objectif pas atteint.
+
+### 4.0.99
+- Objectifs de la semaine : les deux marchent pareil. La cible compte une part par jardinier qui a fait au moins un quart de sa part (2 au moins), et chacun peut apporter sa part et un tiers en plus : on aide le groupe, mais on ne finit pas un objectif tout seul.
+
+### 4.0.98
+- Objectif de tous les joueurs : la cible compte une part par joueur qui participe vraiment cette semaine (au moins un quart de sa part), 2 au moins, au lieu des joueurs de la semaine précédente. docs/objectifs.sql à relancer (en attendant : les joueurs qui ont fait au moins une action cette semaine).
+
+### 4.0.97
+- Objectif de tous les joueurs : chacun peut apporter sa part et un tiers en plus (au lieu de 2 parts), pour qu’on ne puisse pas le finir tout seul.
+
+### 4.0.96
+- Objectif de tous les joueurs : la cible compte une part par joueur de la semaine précédente (2 au moins), comme entre amis. Avant, il fallait au moins l’équivalent de 3 parts même à deux joueurs.
+
+### 4.0.95
+- Objectif de tous les joueurs : comme entre amis, ta part = une part, et tu peux apporter jusqu’à 2 parts pour aider tout le monde.
+- Objectifs de la semaine : une ligne « Ton apport à l’objectif : 70 / 120 max » sur la carte et dans la fiche ; la barre « Ta part » garde toujours son nombre (avec ✓ une fois récupérée) ; les règles de la fiche sont en liste à puces, plus claires.
+- Hérisson gardien : un interrupteur « Actif / Au repos » à la place du bouton, avec une description qui dit ce qui se passe.
+- Mode sombre : les récompenses prêtes des objectifs, les récoltes dorées, les chiffres dorés (succès, ta part…) et le bouton « Tout arroser » se lisent bien.
+
+### 4.0.94
+- Jardin commun, mode sombre : le bonus des commandes se lit bien (titre en jaune, légume sur fond sombre).
+
+### 4.0.93
+- Icône des plantes de saison exclusives : l’anneau est à l’intérieur, elle fait la même taille que les autres icônes.
+
+### 4.0.92
+- Les plantes qu’on ne peut acheter qu’à leur saison ont un anneau de la couleur de leur saison autour de l’icône (même hors saison), pour les repérer d’un coup d’œil.
+
+### 4.0.91
+- Herbier, Marché et inventaire : l’icône de saison s’affiche sur toutes les plantes, en couleur pour la saison en cours et en grisé pour les autres.
+
+### 4.0.90
+- Jardin commun : les graines à planter sont rangées par ordre alphabétique.
+
+### 4.0.89
+- Décorer : le compte des décos (« 5/5 ») revient à côté de « Terminé », en rouge quand le jardin est plein ; le toucher rouvre le panneau des décos.
+
+### 4.0.88
+- Réglage d’une déco : les boutons sur deux colonnes (taille, devant / derrière, retourner / retirer).
+
+### 4.0.87
+- Onglets collés en haut : plus de bande de couleur qui dépasse au-dessus de la barre d’onglets quand on n’a pas fait défiler ; l’ombre n’apparaît que quand ils sont vraiment collés.
+
+### 4.0.86
+- Réglage d’une déco : deux boutons pour la faire passer devant ou derrière les autres décos (sinon, la plus basse passe devant). Tous les boutons tiennent sur une ligne.
+
+### 4.0.85
+- Réglage d’une déco : un bouton corbeille à côté des tailles pour la retirer du jardin (à la place du bouton tout en bas).
+
+### 4.0.84
+- Décos : tailles beaucoup plus libres, de 28 % de la taille normale jusqu’à 4 fois plus grande (au lieu de ±36 %).
+
+### 4.0.83
+- « Rechercher une mise à jour » : plus de bandeau « Recherche… », directement le résultat. La vérification compare avec la version en ligne, et recharge le jeu si une nouvelle version est trouvée.
+
+### 4.0.82
+- Décorer : toucher une déco ne fait plus défiler la page. Sur ordinateur, le panneau ne la fait jamais défiler ; sur téléphone, seulement à l’ouverture et si le jardin est caché sous le panneau.
+
+### 4.0.81
+- Réglage d’une déco : boutons en icônes seules (− plus petite, ＋ plus grande, ⇋ retourner), sans cadre pointillé sur l’aperçu.
+
+### 4.0.80
+- Décos : le cadre pointillé (et la zone à toucher) suit la forme de chaque déco au lieu d’une grande case, et les décos peuvent dépasser du jardin de tous les côtés, y compris en bas.
+
+### 4.0.79
+- « Décorer » ouvre directement le panneau des décos (sur le côté sur ordinateur, en bas sur téléphone). On fait glisser une déco du panneau vers le jardin, ou on la touche pour la poser sur une place libre. Le jardin reste utilisable : on y déplace les décos, et les toucher ouvre leur réglage. « ✓ Terminé » ferme le tout.
+
+### 4.0.78
+- Décorations du jardin, nouveau système : plus d’emplacements fixes, on pose les décos où on veut en les faisant glisser (mode « Décorer »). Toucher une déco ouvre sa fiche : taille, retourner, remplacer ou retirer. Le bouton « ＋ Ajouter » montre combien on en a.
+- Nouvelle amélioration au Marché, « Coin déco » : 3 décos au départ, puis 4 (niv. 6), 5 (niv. 12), 6 (niv. 18), 8 (niv. 24) et 10 (niv. 30).
+- Les décos déjà posées gardent leur place. Les amis voient tes décos là où tu les as mises (docs/visites.sql à relancer).
+
+### 4.0.77
+- Tous les onglets restent collés en haut quand on fait défiler : Plantes / Hybrides dans « Que planter ? », les onglets du Marché, Récoltes / Balades / Plats, Cuisine / Serre… Dans une fenêtre, ils restent sous le titre ; deux rangées d’onglets s’empilent.
+
+### 4.0.76
+- Encore moins de bandeaux : plus de « Recette apprise », plus de « Objectif terminé » quand l’Arroseur ou le Hérisson termine un objectif, plus de « Bon retour ! » à l’ouverture.
+
+### 4.0.75
+- Moins de bandeaux :
+  - Serre : les graines mystère d’un hybride découvert s’affichent dans la fenêtre du croisement (« +5 graines, dont 3 mystère ») au lieu d’un bandeau en plus.
+  - Succès : leurs bandeaux attendent que la fenêtre de niveau, du cadeau du jour, du bilan ou du croisement soit fermée, puis arrivent un par un.
+  - Jardin commun : une livraison affiche juste « Commande commune livrée » (le détail est dans les nouvelles), et un seul bandeau quand c’est toi qui livres.
+
+### 4.0.74
+- Objectif entre amis : le petit trait sur la barre devient un vrai palier à 50 % (4 graines de saison et de l’XP), en plus de l’objectif atteint et de la récompense de ta part. La carte indique « palier x/2 ».
+
+### 4.0.73
+- Balade en forêt : le chemin défile environ 20 % plus vite, et les buissons arrivent un peu plus souvent.
+
+### 4.0.72
+- Pêche : un « plouf » quand le bouchon tombe dans l’eau, une petite goutte quand un poisson mordille, un petit signal quand le « ! » apparaît, et des éclaboussures quand on retire la ligne.
+- Tous les jeux : le compte à rebours a ses notes (3, 2, 1 qui montent, puis un petit carillon au départ).
+
+### 4.0.71
+- Sons : fini le « woosh ». Planter (et poser une déco, acheter une parcelle) fait un petit pop et deux notes de kalimba ; déloger un escargot ou un caillou de la cueillette fait un petit « boing ». À la ruche, chaque fleur butinée joue une note au hasard de la gamme, comme une petite mélodie.
+
+### 4.0.70
+- Fiche de l’objectif de tous les joueurs : la part de toi et de tes amis, comme pour l’objectif entre amis (ceux sous le quart de part sont grisés). docs/objectifs.sql à relancer.
+
+### 4.0.69
+- Objectif de tous les joueurs : même condition que entre amis. Tant que tu n’as pas fait un quart de ta part, la carte est grisée avec la condition pour participer, et ses paliers ne te sont pas donnés.
+
+### 4.0.68
+- Objectif entre amis, nouvelle règle : un ami compte dans la cible dès qu’il a fait un quart de sa part dans la semaine (se connecter ne suffit plus), et chacun peut apporter jusqu’à 2 parts pour compenser ceux qui jouent peu. « Ta part » reste d’une part.
+- Tant que tu n’as pas fait ton quart de part, la carte de l’objectif entre amis est grisée avec la condition pour participer, et sa récompense n’est pas donnée.
+- Plus besoin de relancer docs/objectifs.sql pour cette règle (le calcul se fait dans le jeu).
+
+### 4.0.67
+- Objectif entre amis : seuls les amis actifs cette semaine (venus jouer depuis lundi, ou qui ont déjà participé) comptent dans la cible. Les amis absents n’empêchent plus de réussir ; ils apparaissent grisés, « absent », dans la fiche (docs/objectifs.sql à relancer).
+
+### 4.0.66
+- Courgette cerise : plus de fond blanc entre les tiges des plants.
+
+### 4.0.65
+- Nouveau succès « Gardien des secrets » : découvrir les 8 succès cachés. Il rapporte 1 000 pièces, de l’XP et le titre « Gardien des secrets ».
+
+### 4.0.64
+- Nouvelles images pour le Poireau soleil, la Courgette cerise et la Laitue poivrée (graine, pousses, plante mûre, récolte et sac).
+
+### 4.0.63
+- Jardin commun : un message que le serveur ne connaît pas encore affiche une explication claire au lieu de « Le jardin commun ne répond pas ».
+
+### 4.0.62
+- Discussion du jardin commun : « Tu peux récolter : … ? » propose les plantes qui poussent dans les bacs (les mûres d’abord, marquées « mûr ») au lieu des pseudos. « Hé … ! » garde le choix du jardinier (docs/jardin-commun.sql à relancer).
+
+### 4.0.61
+- Discussion du jardin commun : deux nouveaux messages adressés à un jardinier, avec le choix de son pseudo : « Hé … ! 👋 » et « …, tu peux récolter pour avoir ta part de la commande ? 🧺 ». Un message qui t’est adressé est entouré (à activer en relançant docs/jardin-commun.sql dans Supabase).
+
+### 4.0.60
+- Jardin : une petite étiquette ⏳ apparaît sur un bac quand une plante y reste mûre plus de 10 h (en heures), ou qu’un escargot y reste plus de 20 min jeu ouvert (en minutes). Un petit indice…
+
+### 4.0.59
+- Succès caché « Escargot de compagnie » : retour à la règle d’avant, seule l’heure passée jeu ouvert compte (le succès se débloque toujours sans avoir à retirer l’escargot).
+
+### 4.0.58
+- Succès caché « Escargot de compagnie » : l’heure compte aussi jeu fermé, et le succès se débloque dès qu’elle est passée, sans avoir à retirer l’escargot.
+
+### 4.0.57
+- Ordinateur : la page ne se décale plus sur le côté quand la barre de défilement apparaît (par exemple en plantant au jardin commun).
+
+### 4.0.56
+- Succès : les titres des succès cachés sont visibles (la condition reste secrète).
+
+### 4.0.55
+- Marché › Vendre : « Vendre toute la récolte » vend aussi les légumes dorés (ils ne servent qu’à la vente), et ils comptent pour le succès caché.
+
+### 4.0.54
+- Jardin commun : les photos « Pour : » montrent aussi ceux qui font pousser dans les bacs les légumes qui manquent encore à la commande.
+
+### 4.0.53
+- Jardin commun : chaque légume du panier se souvient de qui l’a planté et récolté. À la livraison, ce sont eux qui reçoivent la récompense (récolter compte aussi), au lieu de « 3 graines plantées depuis la dernière livraison ». Les photos « Pour : » suivent la nouvelle règle (à activer en relançant docs/jardin-commun.sql dans Supabase).
+
+### 4.0.52
+- Sauvegarde : corrige des retours en arrière sur un même appareil. En quittant le jeu, l'envoi en ligne part parfois deux fois ; si le premier n'arrivait pas, la partie en ligne plus ancienne pouvait reprendre le dessus (pièces dépensées, ventes…). Un onglet ou une fenêtre du jeu resté ouvert en arrière-plan n'écrase plus la partie plus récente, et reprend celle-ci quand on revient dessus.
+
+### 4.0.51
+- Jardin commun : toucher une photo « Pour : » affiche le pseudo du jardinier et ses graines plantées.
+
+### 4.0.50
+- Jardin commun : sous la récompense de chaque commande, les photos des jardiniers qui la recevront (au moins 3 graines plantées depuis la dernière livraison).
+
+### 4.0.49
+- Jardin commun : chaque commande en cours indique ta participation (graines plantées depuis la dernière livraison, 3 pour avoir ta part).
+
+### 4.0.48
+- Jardin commun : nouveau message « Non 🙅 » dans le tchat (à activer en relançant docs/jardin-commun.sql dans Supabase).
+
+### 4.0.47
+- Marché › Vendre : retrait du bouton « Tout vendre » global (on garde les boutons par rayon).
+
+### 4.0.45
+- Hérisson gardien : on peut le laisser se reposer (Marché › Bonus) pour retrouver les embêtements, et donc débloquer « Escargot de compagnie » ou continuer « Jardinier vigilant ». Le réveiller nettoie les bacs.
+
+### 4.0.44
+- Atelier : les onglets Cuisine et Serre restent collés en haut de l’écran quand on fait défiler.
+
+### 4.0.43
+
+- Jardin commun : « Je m’occupe de… » propose aussi les légumes des bonus en premier, comme « Qui peut planter… ? ».
+
+### 4.0.42
+
+- Arrosage entre amis : tu peux arroser jusqu’à 4 jardins par jour (un jardin reçoit toujours 2 arrosages par jour au plus).
+- « J’aime ton jardin » : un cœur par ami et par jour, au lieu d’un par semaine.
+- Jardin commun : quand un autre jardinier livre une commande, une nouvelle arrive dans ta boîte aux lettres (avec ou sans bonus, et si tu as reçu ta part).
+
+### 4.0.41
+
+- Discussion du jardin commun : le message « Qui peut planter… ? » montre aussi la petite image du légume.
+
+### 4.0.40
+
+- Jardin commun : « Qui peut planter… ? » propose toutes les graines (utile quand on n’en a plus), avec les légumes des bonus en premier, marqués « bonus ».
+
+### 4.0.39
+
+- Jardin commun : « Qui peut planter… ? » propose seulement les légumes des bonus des commandes en cours.
+
+### 4.0.38
+
+- Fiche d’un objectif de la semaine : une récompense atteinte passe en jaune, comme un objectif du jour terminé, puis s’estompe une fois récupérée.
+
+### 4.0.37
+
+- Discussion du jardin commun : nouveau message tout prêt « Qui peut planter… ? », avec le choix de la plante.
+
+### 4.0.36
+
+- Objectifs de la semaine : une petite étoile au bout de la barre « Ta part » quand elle est remplie. Dans la fiche d’un objectif, chaque récompense atteinte peut être récupérée tout de suite avec « Récupérer » ; ce qui n’est pas récupéré arrive tout seul avec le bilan du lundi.
+
+### 4.0.35
+
+- Objectifs de la semaine : la carte entière passe en jaune quand l’objectif est atteint en entier, et l’étiquette « lundi » disparaît (les récompenses arrivent avec le bilan du lundi).
+
+### 4.0.34
+
+- Objectifs de la semaine : seule l’étiquette « 🎁 lundi » est en jaune, la carte garde sa couleur habituelle.
+
+### 4.0.33
+
+- Objectifs de la semaine : plus de bouton « Récupérer ». Les récompenses (objectif atteint, paliers, ta part) sont données d’office à la fin de la semaine, et une fenêtre « Bilan de la semaine » résume ce que chacun a accompli et gagné. Pendant la semaine, « 🎁 lundi » indique ce qui est déjà acquis.
+
+### 4.0.32
+
+- Objectif entre amis : un petit repère sur la barre montre la hauteur d’une part (ce que chacun peut apporter).
+
+### 4.0.31
+
+- Objectifs de la semaine : une petite barre « Ta part » sous chaque objectif. Quand tu as fait toute ta part (le maximum qui compte pour toi), tu reçois 3 graines de saison et un peu d’XP, même si l’objectif n’est pas atteint par tout le monde.
+
+### 4.0.30
+
+- Le jeu ne reste plus bloqué sur l’écran du logo quand on le rouvre après longtemps : la mise à jour qui s’installait à l’ouverture faisait attendre la page le temps de recopier toutes les images. Elle se fait maintenant en arrière-plan.
+
+### 4.0.29
+
+- Balade en forêt : défilement un peu plus vif, et quand deux buissons se chevauchent, toucher vise en priorité celui qui frémit, même s’il est derrière.
+
+### 4.0.28
+
+- Ordinateur : les fenêtres ne se décalent plus quand leur contenu devient assez long pour défiler (par exemple en choisissant une graine dans le jardin commun).
+
 ### 4.0.27
 
 - En achetant l’Arroseur automatique ou le Hérisson gardien, un objectif du jour d’arrosage ou d’embêtements en cours est terminé tout de suite, avec sa récompense.
