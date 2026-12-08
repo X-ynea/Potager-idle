@@ -1,10 +1,10 @@
 "use strict";
-/* ---------------- Thème de Noël (4.2.1) : du 20 décembre au 1er janvier ----------------
+/* ---------------- Thème de Noël (4.2.1) : du 1er décembre au 1er janvier ----------------
    Sans toucher aux saisons (bonus, plantes, voisins de saison restent ceux de la saison en cours) :
    des cadeaux à la place des nuisibles, des lutins ailés à la place des visiteurs (ils comptent pour les mêmes succès),
    le renne et le père Noël au village, un bonnet sur la photo de profil, un sapin pour l'onglet Jardin et une guirlande
    en haut. Un réglage permet de couper le thème. La date vient de gameDate() (js/avent.js) : modifiable en version de test. */
-const noelDate = () => { const d = gameDate(); return d.getMonth() === 11 && d.getDate() >= 20 || d.getMonth() === 0 && d.getDate() === 1; };
+const noelDate = () => { const d = gameDate(); return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() === 1; };
 const noelOn = () => noelDate() && typeof S === "object" && S && S.settings?.noel !== false;
 
 // Remplace le nuisible de la saison : il se retire pareil et compte pour les mêmes succès et objectifs.

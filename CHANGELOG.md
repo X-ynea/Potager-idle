@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.2.3
+- Le thème de Noël (et les accessoires de Noël) dure tout le mois de décembre, jusqu’au 1er janvier.
+
 ### 4.2.2
 - Accessoires de Noël sur la photo de profil, visibles aussi par les amis (liste d’amis, discussions, échanges, visites ; pas sur les miniatures) : bonnet, bois de renne, serre-tête sapin, bonnet de lutin, couronne de houx ou étoile. À choisir dans le profil ; tant qu’on n’a pas choisi, un accessoire tiré au hasard pour la période, et l’option « Aléatoire » en change tous les 3 jours.
 
