@@ -75,7 +75,25 @@ function avOpen(day) {
 /* ---------------- Fenêtres ---------------- */
 // Ordre des cases dans la grille (mélangé, toujours le même).
 const AV_ORDER = [7, 15, 2, 20, 11, 5, 18, 1, 13, 9, 22, 4, 16, 8, 24, 3, 12, 19, 6, 14, 10, 21, 17, 23];
-const AV_GARLAND = `<div class="av-garland" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="left:${4 + i * 7}%;color:${["#ffd84a", "#ff6b5a", "#7fd0ff", "#9be36a"][i % 4]};--d:${(i % 4) * .4}s"></i>`).join("")}</div>`;
+// Guirlande lumineuse : dessinée à la largeur exacte de son cadre (un nombre entier de festons, jamais coupée).
+const AV_GARLAND = `<div class="av-garland" aria-hidden="true"></div>`;
+const GARLAND_COLORS = ["#ffd84a", "#ff6b5a", "#7fd0ff", "#9be36a"];
+function drawGarlands() {
+  for (const el of document.querySelectorAll(".av-garland, .noel-garland")) {
+    const W = Math.round(el.clientWidth); if (!W || +el.dataset.w === W) continue;
+    el.dataset.w = W;
+    const n = Math.max(3, Math.round(W / 38)), w = W / n, H = 22;
+    let wire = "", bulbs = "";
+    for (let i = 0; i < n; i++) {
+      const x0 = (i * w).toFixed(1), x1 = ((i + 1) * w).toFixed(1), xm = ((i + .5) * w).toFixed(1);
+      wire += `M${x0} 2Q${xm} 16 ${x1} 2`;
+      bulbs += `<g class="gl-b" style="--d:${(i % 4) * .4}s;color:${GARLAND_COLORS[i % 4]}"><rect x="${(+xm - 2.2).toFixed(1)}" y="7.4" width="4.4" height="3" rx=".8" fill="#2f5a34"/><ellipse cx="${xm}" cy="14.6" rx="3.6" ry="4.8" fill="currentColor"/></g>`;
+    }
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${wire}" fill="none" stroke="#2f7a3a" stroke-width="2.6" stroke-linecap="round"/>${bulbs}</svg>`;
+  }
+}
+{ let q = 0; const kick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; drawGarlands(); }); };
+  new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true }); addEventListener("resize", kick); }
 const AV_LOCK = `<svg class="av-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.8" fill="currentColor"/><path d="M5.2 7V5.3a2.8 2.8 0 0 1 5.6 0V7" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>`;
 function avDaysToXmas() { const d = gameDate(), x = new Date(d.getFullYear(), 11, 25); return Math.round((x - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); }
 function viewAvent() {

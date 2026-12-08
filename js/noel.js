@@ -21,6 +21,8 @@ function noelApply() {
   const on = noelOn();
   if (document.body.classList.contains("noel") === on && (noelTabSvg !== null) === on) return;
   document.body.classList.toggle("noel", on);
+  const top = document.querySelector(".top"), g = top?.querySelector(".noel-garland");
+  if (on && top && !g) top.insertAdjacentHTML("afterbegin", `<div class="noel-garland" aria-hidden="true"></div>`); else if (!on) g?.remove();
   const svg = document.querySelector('.tabs [data-arg="garden"] svg'); if (!svg) return;
   if (on && noelTabSvg === null) { noelTabSvg = svg.outerHTML; svg.outerHTML = SAPIN_SVG; }
   else if (!on && noelTabSvg !== null) { svg.outerHTML = noelTabSvg; noelTabSvg = null; }

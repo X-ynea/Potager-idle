@@ -2405,9 +2405,9 @@ html { scrollbar-gutter: stable; }
 :root { --av-wood-a: #c98b52; --av-wood-b: #a2683a; --av-wood-in: #8a5429; --av-wood-hi: #e2ad74; --av-wood-sh: #7a4a24; --av-open: #fff8ea; --av-open-line: #f0dcc4; --av-lock-f: saturate(.45) brightness(1.02) opacity(.72); }
 :root[data-theme="dark"] { --av-wood-a: #b8743f; --av-wood-b: #8a5129; --av-wood-in: #6e3f1f; --av-wood-hi: #c98a52; --av-wood-sh: #5a3218; --av-open: var(--panel-2); --av-open-line: var(--line); --av-lock-f: saturate(.35) brightness(.8); }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] { --av-wood-a: #b8743f; --av-wood-b: #8a5129; --av-wood-in: #6e3f1f; --av-wood-hi: #c98a52; --av-wood-sh: #5a3218; --av-open: var(--panel-2); --av-open-line: var(--line); --av-lock-f: saturate(.35) brightness(.8); } }
-.av-garland { position: absolute; left: 0; right: 0; top: 0; height: 22px; pointer-events: none;
-  background: radial-gradient(ellipse 60% 100% at 50% 0, transparent 62%, #2f7a3a 64% 74%, transparent 76%) 0 -4px / 40px 22px repeat-x; }
-.av-garland i { position: absolute; top: 12px; width: 8px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: currentColor; box-shadow: 0 0 6px 1px currentColor; animation: avTwinkle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.av-garland { position: absolute; left: 0; right: 0; top: 0; height: 22px; pointer-events: none; }
+.av-garland svg, .noel-garland svg { display: block; overflow: visible; }
+.gl-b ellipse { filter: drop-shadow(0 0 3px currentColor); animation: avTwinkle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 @keyframes avTwinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
 .av-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 30px 14px 14px; color: #fff; background: linear-gradient(135deg, #b8322a, #7e1f1b 55%, #2f6b3a); display: grid; gap: 10px; justify-items: start; }
 .av-hero h3 { margin: 0; font-family: var(--f-display); font-size: 1.3rem; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
@@ -2459,15 +2459,7 @@ html { scrollbar-gutter: stable; }
 /* ---------------- Thème de Noël (4.2.1) ---------------- */
 /* Guirlande lumineuse en haut : dans une bande ajoutée au-dessus de la barre (elle ne cache rien, et ne capte pas les touchers). */
 body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
-body.noel .top::before, body.noel .top::after { content: ""; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 20px; pointer-events: none; }
-body.noel .top::before { background: radial-gradient(ellipse 60% 100% at 50% 0, transparent 60%, #2f7a3a 63% 73%, transparent 76%) 0 -6px / 36px 20px repeat-x; }
-body.noel .top::after {
-  background:
-    radial-gradient(4px 5px at 18px 11px, #ffd84a 92%, transparent) 0 0 / 144px 20px repeat-x,
-    radial-gradient(4px 5px at 54px 11px, #ff6b5a 92%, transparent) 0 0 / 144px 20px repeat-x,
-    radial-gradient(4px 5px at 90px 11px, #7fd0ff 92%, transparent) 0 0 / 144px 20px repeat-x,
-    radial-gradient(4px 5px at 126px 11px, #9be36a 92%, transparent) 0 0 / 144px 20px repeat-x;
-  filter: drop-shadow(0 0 3px rgba(255,230,120,.8)); animation: noelBlink 2.4s ease-in-out infinite; }
+.noel-garland { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 22px; pointer-events: none; overflow: hidden; }
 @keyframes noelBlink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 /* Bonnet sur la photo de profil (barre du haut et fiche profil) */
 body.noel .brand { position: relative; overflow: visible; }
