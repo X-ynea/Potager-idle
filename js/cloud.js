@@ -53,6 +53,17 @@ const CLOUD = (() => {
   // (dernier geste du joueur, pas le temps qui passe jeu fermé), et à défaut celle qui a le plus d'XP.
   const remoteWins = rs => { const ra = +rs?.resetAt || 0, la = +S.resetAt || 0; if (ra !== la) return ra > la;
     const rp = +rs?.playedAt || 0, lp = +S.playedAt || 0; return rp && lp ? rp >= lp : totalXp(rs) >= totalXp(S); };
+  /* Filet de sécurité (4.2.4) : quand deux appareils ont joué chacun de leur côté, la partie gagnante récupère quand même
+     les découvertes de l'autre (hybrides, plantes découvertes, recettes apprises, plantes dorées, décos gagnées, succès).
+     Jamais après une remise à zéro volontaire. Renvoie le nombre d'éléments repris. */
+  const UNLOCKS = ["hybrids", "discovered", "recipes", "goldenFound", "goalDecos"];
+  function mergeUnlocks(win, lose) {
+    if (!win || !lose || (+win.resetAt || 0) !== (+lose.resetAt || 0)) return 0;
+    let n = 0;
+    for (const k of UNLOCKS) { if (!Array.isArray(lose[k])) continue; const a = Array.isArray(win[k]) ? win[k] : (win[k] = []); for (const x of lose[k]) if (!a.includes(x)) { a.push(x); n++; } }
+    if (lose.ach) { win.ach = win.ach || {}; for (const id in lose.ach) if ((+lose.ach[id] || 0) > (+win.ach[id] || 0)) { win.ach[id] = lose.ach[id]; n++; } }
+    return n;
+  }
   const rowOf = rows => Array.isArray(rows) ? rows[0] : null;
   // Écriture conditionnelle ; en cas de conflit, on départage puis on réessaie une fois.
   async function write(depth = 0) {
@@ -67,7 +78,12 @@ const CLOUD = (() => {
   async function resolve(r, depth) {
     if (!r) { setBase(""); return depth < 2 ? write(depth + 1) : false; }
     setBase(r.updated_at);
-    if (remoteWins(r.data)) { useRemote(r.data); return false; }
+    if (remoteWins(r.data)) {
+      const got = mergeUnlocks(r.data, S); useRemote(r.data);
+      if (got) toast("Tes découvertes de cet appareil ont été gardées.");
+      return got && depth < 2 ? write(depth + 1) : false; // la partie fusionnée repart en ligne
+    }
+    mergeUnlocks(S, r.data);
     return depth < 2 ? write(depth + 1) : false;
   }
   async function push() {

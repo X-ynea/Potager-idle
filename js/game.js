@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.2.3" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.2.4" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -612,7 +612,7 @@ const A = {
     const h = HYBRID_BY_PAIR[pairKey(L.a, L.b)];
     if (h) {
       S.seeds[h] = cnt(S.seeds, h) + 2;
-      if (!S.hybrids.includes(h)) { S.hybrids.push(h); addXp(25); const myst = releaseMysterySeeds(h) || 0; openReveal(h, true, myst); }
+      if (!S.hybrids.includes(h)) { S.hybrids.push(h); addXp(25); if (typeof CLOUD !== "undefined" && CLOUD.signedIn) setTimeout(() => CLOUD.push().catch(() => {}), 500); /* découverte : en ligne tout de suite */ const myst = releaseMysterySeeds(h) || 0; openReveal(h, true, myst); }
       else { addXp(6); openReveal(h, false); }
     } else if (L.a === L.b) {
       S.seeds[L.a] = cnt(S.seeds, L.a) + 1; addXp(1); S.stats.selfCross = (S.stats.selfCross || 0) + 1;
@@ -1736,11 +1736,22 @@ document.addEventListener("error", ev => {
   setTimeout(() => { const u = (el.getAttribute(attr) || "").split("?")[0]; if (u) el.setAttribute(attr, `${u}?r=${Date.now()}`); }, 1500 * (n + 1));
 }, true);
 /* ---------------- Events ---------------- */
+let lastGesture = Date.now();
 document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-act]");
   if (!el) { if (ev.target.id === "modal" && !$("#modal .visit-sheet")) closeModal(); return; } // pages entières (visite, jardin commun) : on ferme avec la croix
   if (el.disabled) return;
-  const fn = A[el.dataset.act]; if (fn) { if (S) S.playedAt = Date.now(); fn(el.dataset.arg, ev); } // dernier geste : départage les appareils
+  const fn = A[el.dataset.act]; if (!fn) return;
+  let stale = false;
+  if (typeof CLOUD !== "undefined" && CLOUD.signedIn && !CLOUD.blocked) {
+    if (CLOUD.waiting && !el.closest("#cloudwait")) return; // partie en ligne en cours de lecture : on ne joue pas encore
+    // Premier geste après une pause (écran resté allumé pendant qu'on jouait sur un autre appareil) : on relit la partie
+    // en ligne, et ce geste-là ne compte pas comme « joué récemment » (sinon cette partie plus ancienne passerait devant).
+    stale = Date.now() - lastGesture > 30e3 && Date.now() - CLOUD.lastSync > 10e3;
+    if (stale) CLOUD.sync(false, true);
+  }
+  lastGesture = Date.now();
+  if (S && !stale) S.playedAt = Date.now(); fn(el.dataset.arg, ev); // dernier geste : départage les appareils
 });
 document.addEventListener("change", ev => {
   const el = ev.target.closest("[data-input]"); if (el && A[el.dataset.input]) A[el.dataset.input](el.value, ev);

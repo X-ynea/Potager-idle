@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.2.4
+- Sauvegarde en ligne, filet de sécurité : quand deux appareils ont joué chacun de leur côté, la partie gardée récupère quand même les découvertes de l’autre (hybrides, plantes découvertes, recettes, plantes dorées, décos gagnées, succès). Une nouvelle découverte à la Serre part en ligne tout de suite.
+- Écran resté allumé pendant qu’on jouait ailleurs : au premier geste après 30 s sans jouer, le jeu relit d’abord la partie en ligne (ce geste ne fait plus passer la partie ancienne pour la plus récente).
+
 ### 4.2.3
 - Le thème de Noël (et les accessoires de Noël) dure tout le mois de décembre, jusqu’au 1er janvier.
 
