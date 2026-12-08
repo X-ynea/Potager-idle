@@ -1,6 +1,6 @@
 /* Service worker de Potager idle : rend le jeu jouable hors-ligne.
    À chaque mise à jour du jeu, augmente VERSION pour que les téléphones téléchargent la nouvelle version. */
-const VERSION = "potager-v601";
+const VERSION = "potager-v602";
 const FILES = [
   "./",
   "index.html",
@@ -20,6 +20,8 @@ const FILES = [
   "js/news.js",
   "js/balades.js",
   "js/jardin.js",
+  "js/avent.js",
+  "js/noel.js",
   "js/cloud-config.js",
   "js/cloud.js",
   "confidentialite.html",

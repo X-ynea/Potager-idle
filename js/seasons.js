@@ -42,7 +42,7 @@ const SEASONS = {
   },
 };
 // Images déjà fournies (les autres sont dessinées en attendant : voir docs/prompts-images.md).
-const SEASON_IMG = new Set(["ui-snail", "ui-butterfly", "ui-weeds", "ui-leaves", "ui-ladybug", "ui-dragonfly", "ui-robin", "ui-frost"]);
+const SEASON_IMG = new Set(["ui-snail", "ui-butterfly", "ui-weeds", "ui-leaves", "ui-ladybug", "ui-dragonfly", "ui-robin", "ui-frost", "ui-gift", "ui-elf"]);
 
 /* Lundi 16 novembre 2026 : début d'une semaine d'automne. */
 const SEASON_ANCHOR_DAY = Date.UTC(2026, 10, 16) / 864e5;
@@ -60,8 +60,8 @@ const season = () => seasonAt(Date.now());
 const seasonDaysLeft = () => { const d = dayNum(Date.now()) - SEASON_ANCHOR_DAY; return 7 - (((d % 7) + 7) % 7); };
 const nextSeason = s => SEASON_ORDER[(SEASON_ORDER.indexOf(s) + 1) % 4];
 const inSeason = k => !!PLANTS[k]?.season && PLANTS[k].season === season();
-const PEST = () => SEASONS[season()].pest;
-const VISITOR = () => SEASONS[season()].visitor;
+const PEST = () => typeof noelOn === "function" && noelOn() ? NOEL_PEST : SEASONS[season()].pest;
+const VISITOR = () => typeof noelOn === "function" && noelOn() ? NOEL_VISITOR() : SEASONS[season()].visitor;
 
 /* Icônes de saison : fleur, soleil, feuille, flocon. */
 const SEASON_ICON = {

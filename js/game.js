@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.1.4" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.2.1" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -468,12 +468,14 @@ function genOrder() {
   const used = new Set(S.orders.map(o => o.v));
   // Les voisins de saison ne passent que pendant leur saison, et demandent volontiers les plantes de saison.
   // Jamais deux fois le même voisin en même temps.
-  const here = VILLAGERS.map((_, i) => i).filter(i => (!VILLAGERS[i].season || VILLAGERS[i].season === season()) && (!VILLAGERS[i].balade || !gameLocked(VILLAGERS[i].balade)));
+  const here = VILLAGERS.map((_, i) => i).filter(i => (!VILLAGERS[i].noel || noelOn()) && (!VILLAGERS[i].season || VILLAGERS[i].season === season()) && (!VILLAGERS[i].balade || !gameLocked(VILLAGERS[i].balade)));
   const free = here.filter(i => !used.has(i) && i !== S.lastVillager);
   const guest = free.find(i => VILLAGERS[i].season);
   // v4 : un voisin des Balades passe volontiers chercher un de ses plats préférés.
   const fan = free.find(i => VILLAGERS[i].likes && Object.keys(items).some(k => VILLAGERS[i].likes.includes(k)));
-  const v = fan != null && Math.random() < .75 ? fan
+  // Noël : le renne et le père Noël passent souvent.
+  const xmas = free.filter(i => VILLAGERS[i].noel);
+  const v = xmas.length && Math.random() < .4 ? pick(xmas) : fan != null && Math.random() < .75 ? fan
     : guest != null && Object.keys(items).some(k => inSeason(k)) && Math.random() < .7 ? guest : free.length ? pick(free) : pick(here.filter(i => !used.has(i)));
   S.lastVillager = v;
   const lines = VILLAGERS[v].say.concat(ORDER_LINES);
@@ -896,9 +898,9 @@ function viewSettings() {
       <div class="set-row"><span>Fenêtre « Du nouveau » de la v4</span><button class="btn ghost sm" data-act="news4Replay">Revoir</button></div>
       <div class="set-row"><span>Fenêtre « Du nouveau » et conseils de la v3</span><button class="btn ghost sm" data-act="news3Replay">Revoir</button></div>
       <span class="small muted">Saison</span>
-      <div class="seg seg5 test-season">${[["", "Auto"], ...SEASON_ORDER.map(k => [k, SEASONS[k].name])].map(([k, l]) => `<button data-act="setTestSeason" data-arg="${k}" aria-pressed="${(testSeason() || "") === k}">${l}</button>`).join("")}</div></div>` : ""}
+      <div class="seg seg5 test-season">${[["", "Auto"], ...SEASON_ORDER.map(k => [k, SEASONS[k].name])].map(([k, l]) => `<button data-act="setTestSeason" data-arg="${k}" aria-pressed="${(testSeason() || "") === k}">${l}</button>`).join("")}</div>${avTestHTML()}</div>` : ""}
     <div class="set-group"><h3>Confort</h3>
-      <div class="set-row"><span>Sons</span><button class="switch" role="switch" data-act="toggleSound" aria-checked="${S.settings.sound}" aria-label="Sons"></button></div>
+      ${noelSettingHTML()}<div class="set-row"><span>Sons</span><button class="switch" role="switch" data-act="toggleSound" aria-checked="${S.settings.sound}" aria-label="Sons"></button></div>
       ${S.settings.sound ? `<div class="set-row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step="0.05" value="${S.settings.volume ?? .6}" data-input="setVolume" aria-label="Volume"></div>` : ""}
       <div class="set-row"><span>Vibrations à la récolte</span><button class="switch" role="switch" data-act="toggleVibrate" aria-checked="${S.settings.vibrate}" aria-label="Vibrations"></button></div>
       <div class="set-row"><span>Notifications<small class="set-sub">Plantes prêtes ou assoiffées, plats et croisements terminés${FRIENDS_ON ? ", messages, échanges reçus et jardin commun" : ""}</small></span><button class="switch" role="switch" data-act="toggleNotif" aria-checked="${!!S.settings.notif}" aria-label="Notifications"></button></div>
@@ -962,7 +964,7 @@ function views_garden() {
   const seedTiles = keys => `<div class="tiles mini">${keys.map(k => tile(seedArt(k), { act: "invGo", arg: "seed:" + k, label: `Graines de ${PLANTS[k].name.toLowerCase()}`, count: cnt(S.seeds, k), badge: seasonBadge(k) })).join("")}</div>`;
   const qLate = !!dailyQuests().bonus;
   return `<div class="cols garden-cols"><div class="col col-main">${installPrompt && isPhone() && !S.settings.hideInstall ? `<div class="install"><p>Installe Potager idle sur ton téléphone pour y jouer comme une vraie appli, même hors-ligne.</p><button class="btn sm" data-act="install">Installer</button><button class="install-x" data-act="hideInstall" aria-label="Ne plus proposer">✕</button></div>` : ""}
-  <section class="panel garden-panel">
+  ${aventCardHTML()}<section class="panel garden-panel">
     <div class="garden-head n${[S.upg.basket, S.upg.gloves && !guardOn(), S.upg.hose && !S.upg.auto].filter(Boolean).length}">
     <button class="season-bar sz-bg-${season()}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button>
     <div class="garden-tools">
@@ -1478,7 +1480,7 @@ function atelierView(sub) {
 const VIEWS = { garden: views_garden, market: views_market, kitchen: () => atelierView(views_kitchen), lab: () => atelierView(views_lab), village: views_village, friends: views_friends, balades: views_balades };
 let lastSig = "";
 function sig(t) {
-  const base = [tab, season(), S.coins, S.level, msub, labSel.join(","), JSON.stringify(UI)].join("|");
+  const base = [tab, season(), aventSig(), noelOn(), S.coins, S.level, msub, labSel.join(","), JSON.stringify(UI)].join("|");
   switch (tab) {
     case "garden": return base + weeklySig() + JSON.stringify([sgPortalHTML(), sgKnown(), mailCount(), typeof tutoBusy === "function" && tutoBusy(), CLOUD.signedIn, fwActive(t).map(w => w.id), decoSig(), S.quests && S.quests.list.map(q => [q.prog, q.claimed]), S.quests && S.quests.bonus, S.plots.length, S.upg, S.crops, S.wild, S.dishes, S.plots.filter(p => !p.seed).length, S.plots.filter(p => plotState(p, t) === "weed").length, S.plots.filter(p => plotState(p, t) === "ripe").length, S.plots.filter(p => plotState(p, t) === "dry").length]);
     case "market": return base + JSON.stringify([S.seeds, S.crops, S.wild, S.dishes, S.recipes, S.upg, S.plots.length, S.hybrids]);
@@ -1499,6 +1501,7 @@ function swapAround(live, fresh, keep, freshKeep) {
   }
 }
 function render(force) {
+  noelApply();
   if (document.documentElement.dataset.season !== season()) applyTheme();
   const t = now();
   const s = sig(t);
@@ -1564,7 +1567,7 @@ function live(t) {
   const kN = S.cooking.filter(c => c.end <= t).length;
   const lN = S.lab && S.lab.end <= t ? 1 : 0;
   const vN = S.orders.filter(o => Object.entries(o.items).every(([k, q]) => cnt(itemBag(k), k) >= q)).length;
-  badge("b-garden", gN); badge("b-atelier", kN + lN); subBadge("kitchen", kN); subBadge("lab", lN); badge("b-village", vN); if (FRIENDS_ON) badge("b-friends", incoming().length + unreadTotal() + (typeof sgChatNew === "function" && sgOn() ? sgChatNew() : 0));
+  badge("b-garden", gN + avLeft().length); badge("b-atelier", kN + lN); subBadge("kitchen", kN); subBadge("lab", lN); badge("b-village", vN); if (FRIENDS_ON) badge("b-friends", incoming().length + unreadTotal() + (typeof sgChatNew === "function" && sgOn() ? sgChatNew() : 0));
   // Barre de progression sur les onglets Cuisine et Serre pendant une préparation.
   const running = S.cooking.filter(c => c.end > t).map(c => ({ end: c.end, d: RECIPES[c.r].time * 1000 }));
   const next = running.sort((a, b) => a.end - b.end)[0];
@@ -1709,7 +1712,7 @@ function spawnButterfly(stay) {
   if (Math.random() < .5) el.classList.add("rtl"); // arrive de la droite une fois sur deux
   el.innerHTML = `<span class="bf">${visitorArt(vis.key)}</span>`;
   el.addEventListener("click", ev => {
-    ev.stopPropagation(); el.remove(); S.stats.butterflies++; S.stats.visitors = [...new Set([...(S.stats.visitors || []), vis.key])]; questProgress("butterfly"); SFX.play("butterfly");
+    ev.stopPropagation(); el.remove(); S.stats.butterflies++; S.stats.visitors = [...new Set([...(S.stats.visitors || []), vis.count || vis.key])]; questProgress("butterfly"); SFX.play("butterfly");
     const gain = 2 + S.level; earn(gain, ev.clientX || innerWidth / 2, ev.clientY || innerHeight / 2, 3, "butterfly-gain gain-" + vis.key);
     commit();
   });
@@ -1746,7 +1749,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#mod
 document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const re = adoptOtherTab(); tick(now()); render(re); } });
 addEventListener("pagehide", save);
 
-Object.assign(A, TUTO_ACTS, PROFILE_ACTS, CLOUD_ACTS, FRIENDS_ACTS, VISIT_ACTS, WATER_ACTS, TRADE_ACTS, LIKE_ACTS, GOAL_ACTS, NEWS3_ACTS, BALADES_ACTS, SG_ACTS);
+Object.assign(A, AVENT_ACTS, NOEL_ACTS, TUTO_ACTS, PROFILE_ACTS, CLOUD_ACTS, FRIENDS_ACTS, VISIT_ACTS, WATER_ACTS, TRADE_ACTS, LIKE_ACTS, GOAL_ACTS, NEWS3_ACTS, BALADES_ACTS, SG_ACTS);
 /* ---------------- Boot ---------------- */
 let nextButterfly = 0, nextWeed = 0;
 function start() {
@@ -1780,6 +1783,7 @@ function start() {
     watchNotifs(t);
     if (saveCount % 10 === 3) showDaily(); // nouveau jour : cadeau
     if (saveCount % 10 === 6) showSeason(); // nouvelle saison : annonce
+    if (saveCount % 10 === 8) showAvIntro(); // calendrier de l'avent : explication, une fois
     if (++saveCount % 5 === 0) save();
   }, 1000);
 }

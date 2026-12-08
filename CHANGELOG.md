@@ -195,6 +195,13 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.2.1
+- Thème de Noël, du 20 décembre au 1er janvier (réglage « Décorations de Noël » pour le couper) : cadeaux à déballer à la place des nuisibles et lutins ailés à la place des visiteurs (ils comptent pour les mêmes succès et objectifs), Rodolphe le Renne et le Père Noël au village, bonnet sur la photo de profil, sapin dans l’onglet Jardin et guirlande lumineuse en haut. Les saisons ne changent pas.
+
+### 4.2.0
+- Calendrier de l’avent : une case par jour du 1er au 24 décembre (pièces, graines, graines de saison et d’hybride, trouvailles, XP). Le 6, le 13 et le 20 : une déco de Noël ; le 24 : le sapin de Noël. Les cases des jours passés restent à ouvrir ; dès 3 cases en retard, bouton « Tout ouvrir » avec un récap. Fenêtre d’explication à l’ouverture, carte sur le Jardin, succès « Calendrier complet » (titre « Lutin du potager »).
+- Version de test : date réglable (calendrier, Noël) et remise à zéro du calendrier dans les réglages.
+
 ### 4.1.4
 - Recettes : la même icône de saison que les légumes (Cuisine, Marché, Vendre, inventaire). Entourée : recette avec une plante exclusive de sa saison, celles qui comptent pour le succès « Cuisine de saison » (grisée hors saison). Simple : recette avec un légume de la saison en cours.
 

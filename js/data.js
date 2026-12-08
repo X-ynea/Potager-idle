@@ -155,5 +155,8 @@ const VILLAGERS = [
   // v4 : voisins des Balades (ils passent une fois leur jeu ouvert, et demandent volontiers ses plats).
   { name: "Margot la Cane", balade: "peche", likes: ["salade_mer", "soupe_cresson", "the_menthe"], color: "#e8e0c8", ear: "#f2a03a", say: ["Coin ! J’ai nagé jusqu’ici exprès !", "C’est pour le goûter au bord de l’eau."] },
   { name: "Firmin le Renard", balade: "foret", likes: ["confiture_mure", "veloute_chataigne", "gateau_noisette", "tartine_miel", "pesto_ail"], color: "#e07a3a", ear: "#a3521f", say: ["Je reviens de la forêt, j’ai une faim de loup… enfin, de renard !", "Un petit quelque chose pour ma promenade ?"] },
+  // 4.2 : voisins de Noël, du 20 décembre au 1er janvier (thème de Noël activé).
+  { name: "Rodolphe le Renne", noel: true, color: "#b67b45", ear: "#7a4a24", say: ["Je fais le plein avant la grande tournée !", "Mon nez brille de bonheur !"] },
+  { name: "Le Père Noël", noel: true, color: "#e8413a", ear: "#c9261f", say: ["Ho ho ho ! Pour les lutins de l’atelier.", "Il me faut des forces pour la nuit de Noël !"] },
 ];
 

@@ -185,7 +185,7 @@ function sgPlotInner(p, i, t) {
 }
 // Chaque commande du jardin commun est passée par un voisin (illustré), le même pour tous les jardiniers.
 function sgVillager(g, i) {
-  const pool = VILLAGERS.map((v, k) => k).filter(k => k < VILLAGER_IMAGES && !VILLAGERS[k].season);
+  const pool = VILLAGERS.map((v, k) => k).filter(k => k < VILLAGER_IMAGES && !VILLAGERS[k].season && !VILLAGERS[k].noel);
   // Chaque nouvelle commande a son voisin (tiré de son numéro).
   const seed = `${g.id}:${g.orders?.[i]?.id ?? parisDay() + ":" + i}`; let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return VILLAGERS[pool[h % pool.length]];

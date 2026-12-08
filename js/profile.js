@@ -45,7 +45,7 @@ function viewProfile() {
         <label class="pf-opt upload"><input type="file" accept="image/*" data-file="avatar" hidden><span>+</span><small>Ma photo</small></label>
         ${discordUser()?.avatar ? `<button class="pf-opt${!P.avatar ? " sel" : ""}" data-act="profileSet" data-arg="avatar:"><img src="${discordUser().avatar}" alt=""><small>Discord</small></button>` : ""}
         <button class="pf-opt${P.avatar === "leaf" || (!P.avatar && !discordUser()?.avatar) ? " sel" : ""}" data-act="profileSet" data-arg="avatar:leaf"><img src="assets/img/interface/xp-leaf.webp" alt=""><small>Feuille</small></button>
-        ${VILLAGERS.slice(0, VILLAGER_IMAGES).map((v, i) => `<button class="pf-opt${P.avatar === "v:" + i ? " sel" : ""}" data-act="profileSet" data-arg="avatar:v:${i}"><img src="assets/img/voisins/villager-${i}.webp" alt=""><small>${shortName(v.name)}</small></button>`).join("")}
+        ${VILLAGERS.slice(0, VILLAGER_IMAGES).map((v, i) => v.noel ? "" : `<button class="pf-opt${P.avatar === "v:" + i ? " sel" : ""}" data-act="profileSet" data-arg="avatar:v:${i}"><img src="assets/img/voisins/villager-${i}.webp" alt=""><small>${shortName(v.name)}</small></button>`).join("")}
       </div></div>` : ""}
     ${pick === "banner" ? `<div class="set-group"><h3>Bannière</h3>
       <div class="pf-grid banners">

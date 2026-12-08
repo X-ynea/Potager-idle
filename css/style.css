@@ -2401,3 +2401,82 @@ html { scrollbar-gutter: stable; }
 .btn:has(.sb-l) { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; row-gap: 2px; }
 .meta { grid-template-columns: repeat(auto-fit, minmax(min(78px, 100%), 1fr)); }
 .meta .mi { min-width: 0; }
+/* ---------------- Calendrier de l'avent (4.2.0) ---------------- */
+:root { --av-wood-a: #c98b52; --av-wood-b: #a2683a; --av-wood-in: #8a5429; --av-wood-hi: #e2ad74; --av-wood-sh: #7a4a24; --av-open: #fff8ea; --av-open-line: #f0dcc4; --av-lock-f: saturate(.45) brightness(1.02) opacity(.72); }
+:root[data-theme="dark"] { --av-wood-a: #b8743f; --av-wood-b: #8a5129; --av-wood-in: #6e3f1f; --av-wood-hi: #c98a52; --av-wood-sh: #5a3218; --av-open: var(--panel-2); --av-open-line: var(--line); --av-lock-f: saturate(.35) brightness(.8); }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] { --av-wood-a: #b8743f; --av-wood-b: #8a5129; --av-wood-in: #6e3f1f; --av-wood-hi: #c98a52; --av-wood-sh: #5a3218; --av-open: var(--panel-2); --av-open-line: var(--line); --av-lock-f: saturate(.35) brightness(.8); } }
+.av-garland { position: absolute; left: 0; right: 0; top: 0; height: 22px; pointer-events: none;
+  background: radial-gradient(ellipse 60% 100% at 50% 0, transparent 62%, #2f7a3a 64% 74%, transparent 76%) 0 -4px / 40px 22px repeat-x; }
+.av-garland i { position: absolute; top: 12px; width: 8px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: currentColor; box-shadow: 0 0 6px 1px currentColor; animation: avTwinkle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes avTwinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.av-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 30px 14px 14px; color: #fff; background: linear-gradient(135deg, #b8322a, #7e1f1b 55%, #2f6b3a); display: grid; gap: 10px; justify-items: start; }
+.av-hero h3 { margin: 0; font-family: var(--f-display); font-size: 1.3rem; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.av-all { background: #ffd84a; color: #5a3218; box-shadow: 0 3px 0 #b8901a; }
+.av-sheet { display: flex !important; flex-direction: column; }
+.av-sheet > * { flex: none; }
+.av-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; padding-top: 6px; }
+.av-door { position: relative; aspect-ratio: 1; border-radius: 14px; border: 0; padding: 0; font: inherit; display: grid; place-items: center; color: #fff6e6;
+  background: linear-gradient(160deg, var(--av-wood-a), var(--av-wood-b)); box-shadow: inset 0 0 0 3px var(--av-wood-in), inset 0 0 0 5px var(--av-wood-hi), 0 3px 0 var(--av-wood-sh); }
+.av-door b { position: relative; z-index: 1; font-family: var(--f-display); font-size: 1.45rem; text-shadow: 0 2px 0 var(--av-wood-sh); }
+.av-door.ready { cursor: pointer; animation: avGlow 1.6s ease-in-out infinite; }
+.av-door.ready::after { content: ""; position: absolute; right: 9px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: #f4c03e; box-shadow: 0 1px 0 #7a4b20; }
+.av-door.ready:active { transform: scale(.95); }
+@keyframes avGlow { 0%,100% { box-shadow: inset 0 0 0 3px var(--av-wood-in), inset 0 0 0 5px var(--av-wood-hi), 0 3px 0 var(--av-wood-sh); } 50% { box-shadow: inset 0 0 0 3px var(--av-wood-in), inset 0 0 0 5px #ffd84a, 0 3px 0 var(--av-wood-sh), 0 0 14px 3px rgba(255,216,74,.65); } }
+.av-door.locked { filter: var(--av-lock-f); cursor: default; }
+.av-door .av-lock { position: absolute; right: 6px; bottom: 6px; width: 15px; height: 15px; color: rgba(255,255,255,.8); }
+.av-door.gift { background: linear-gradient(160deg, #d0453a, #8e2a24); box-shadow: inset 0 0 0 3px #6e1d18, 0 3px 0 #5a1612; }
+.av-door.gift.ready { animation: none; box-shadow: inset 0 0 0 3px #6e1d18, 0 3px 0 #5a1612, 0 0 14px 3px rgba(255,216,74,.6); }
+.av-door.gift::after { display: none; }
+.av-door .av-rib { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent 43%, #f4c03e 43% 57%, transparent 57%); pointer-events: none; }
+.av-door .av-bow { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 1.5rem; line-height: 1; z-index: 2; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.av-door.gift b { background: #8e2a24; border-radius: 10px; padding: 0 6px; text-shadow: none; }
+.av-door.open { background: var(--av-open); box-shadow: inset 0 0 0 2px var(--av-open-line); color: var(--ink); animation: none; }
+.av-door.open > img, .av-door.open > svg, .av-door.open > .av-coin { width: 58%; height: 58%; object-fit: contain; }
+.av-coin { display: block; }
+.av-door.open .av-n { position: absolute; top: 4px; left: 7px; font-family: var(--f-display); font-size: .8rem; color: var(--muted); }
+.av-door.open .av-q { position: absolute; bottom: 3px; right: 7px; font-weight: 900; font-size: .78rem; }
+.av-foot { font-size: .8rem; color: var(--muted); text-align: center; margin: 0; }
+/* Carte du jardin */
+.av-card { position: relative; overflow: hidden; display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 30px 14px 12px; margin-bottom: 12px;
+  border: 0; border-radius: 18px; font: inherit; text-align: left; color: #fff; cursor: pointer; background: linear-gradient(135deg, #b8322a, #7e1f1b 55%, #2f6b3a); box-shadow: var(--shadow); }
+.av-card .av-door { width: 52px; height: 52px; aspect-ratio: auto; }
+.av-card .av-door.open { background: rgba(255,255,255,.15); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); color: #fff; }
+.av-card .av-door b { font-size: 1.2rem; }
+.av-card-t b { display: block; font-family: var(--f-display); font-size: 1.08rem; text-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.av-card-t small { font-weight: 700; opacity: .95; }
+.av-card .fr-badge { position: static; }
+/* Ouverture d'une case, récap, explication */
+.av-stage { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.av-big { position: relative; width: 112px; height: 112px; animation: gp-pop .55s cubic-bezier(.2,1.6,.4,1); }
+.av-big > img, .av-big > svg, .av-big > .av-coin { width: 100%; height: 100%; object-fit: contain; }
+.av-got { margin: 0; display: grid; gap: 2px; }
+.av-got b { font-family: var(--f-display); font-size: 1.15rem; }
+.av-acts { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+.av-acts .btn { flex: 1 1 0; min-width: 0; }
+.av-recap .lv-art > img, .av-recap .lv-art > svg, .av-recap .lv-art > .av-coin { width: 100%; height: 100%; object-fit: contain; }
+.av-hero-intro { width: 100%; justify-items: center; text-align: center; }
+.av-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; text-align: left; max-width: 420px; }
+/* ---------------- Thème de Noël (4.2.1) ---------------- */
+/* Guirlande lumineuse en haut : dans une bande ajoutée au-dessus de la barre (elle ne cache rien, et ne capte pas les touchers). */
+body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
+body.noel .top::before, body.noel .top::after { content: ""; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 20px; pointer-events: none; }
+body.noel .top::before { background: radial-gradient(ellipse 60% 100% at 50% 0, transparent 60%, #2f7a3a 63% 73%, transparent 76%) 0 -6px / 36px 20px repeat-x; }
+body.noel .top::after {
+  background:
+    radial-gradient(4px 5px at 18px 11px, #ffd84a 92%, transparent) 0 0 / 144px 20px repeat-x,
+    radial-gradient(4px 5px at 54px 11px, #ff6b5a 92%, transparent) 0 0 / 144px 20px repeat-x,
+    radial-gradient(4px 5px at 90px 11px, #7fd0ff 92%, transparent) 0 0 / 144px 20px repeat-x,
+    radial-gradient(4px 5px at 126px 11px, #9be36a 92%, transparent) 0 0 / 144px 20px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(255,230,120,.8)); animation: noelBlink 2.4s ease-in-out infinite; }
+@keyframes noelBlink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+/* Bonnet sur la photo de profil (barre du haut et fiche profil) */
+body.noel .brand { position: relative; overflow: visible; }
+body.noel .brand::after, body.noel .pf-avatar::after { content: ""; position: absolute; pointer-events: none; background: url("../assets/img/interface/hat-noel.webp") center / contain no-repeat; transform: rotate(14deg); z-index: 2; }
+body.noel .brand::after { width: 30px; height: 30px; top: -15px; right: -9px; }
+body.noel .pf-avatar::after { width: 62px; height: 62px; top: -30px; right: -18px; }
+/* Visiteur et nuisible de Noël */
+.butterfly.v-elf .bf img { animation: hop .4s ease-in-out infinite alternate; }
+.float.gain-gift { color: #d8302c; }
+.float.gain-elf { color: #2f8a3e; }
+.pest.pest-gift { display: block; width: 40%; right: 5%; bottom: 13%; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); animation: giftWiggle 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes giftWiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }

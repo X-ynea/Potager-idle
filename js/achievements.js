@@ -27,6 +27,8 @@ const ACHIEVEMENTS = [
     tiers: [{ n: 1, c: 150, x: 40 }, { n: 4, c: 1200, x: 300 }] },
   { id: "seasoncook", cat: "kitchen", name: "Cuisine de saison", desc: n => `Cuisiner ${n === 8 ? "les 8" : n} recette${n > 1 ? "s" : ""} de saison`, value: () => (S.stats.cookedSet || []).filter(r => RECIPES[r] && Object.keys(RECIPES[r].need).some(k => PLANTS[k]?.only)).length,
     tiers: [{ n: 1, c: 120, x: 30 }, { n: 4, c: 600, x: 150 }, { n: 8, c: 2500, x: 500, title: "Chef des saisons" }] },
+  { id: "advent", cat: "daily", name: "Calendrier complet", desc: "Ouvrir les 24 cases du calendrier de l’avent", value: () => (S.advent?.open || []).length,
+    tiers: [{ n: 24, c: 1000, x: 250, title: "Lutin du potager" }] },
   { id: "allvisitors", cat: "daily", name: "Carnet d’observation", desc: "Attraper chacun des 4 visiteurs : papillon, libellule, coccinelle et rouge-gorge", value: () => (S.stats.visitors || []).length,
     tiers: [{ n: 4, c: 800, x: 200, title: "Naturaliste" }] },
   { id: "goldrush", cat: "garden", name: "Ruée vers l’or", desc: n => `Récolter ${n} légumes dorés au total`, value: () => st("golden"),
@@ -52,8 +54,8 @@ const ACHIEVEMENTS = [
 
   { id: "neighbor", cat: "village", name: "Bon voisin", desc: n => `Livrer ${n} commandes`, value: () => st("orders"),
     tiers: [{ n: 10, c: 100, x: 30 }, { n: 50, c: 600, x: 150, deco: "wheelbarrow" }, { n: 150, c: 2000, x: 400, title: "Pilier du village" }] },
-  { id: "friends", cat: "village", name: "Ami de tous", desc: "Livrer une commande à chacun des voisins", value: () => (S.stats.served || []).length,
-    tiers: [{ n: VILLAGERS.length, c: 500, x: 120, title: "Ami du village", deco: "signpost" }] },
+  { id: "friends", cat: "village", name: "Ami de tous", desc: "Livrer une commande à chacun des voisins", value: () => (S.stats.served || []).filter(i => !VILLAGERS[i]?.noel).length,
+    tiers: [{ n: VILLAGERS.filter(v => !v.noel).length, c: 500, x: 120, title: "Ami du village", deco: "signpost" }] },
   { id: "bigdelivery", cat: "village", name: "Grosse livraison", desc: "Livrer une commande de 500 pièces ou plus", value: () => st("bigOrder"), tiers: [{ n: 1, c: 200, x: 50 }] },
 
   // v4 : Balades
@@ -118,6 +120,7 @@ const DECOS = {
   boat: "Petite barque", forage_basket: "Panier de cueillette", insect_hotel: "Hôtel à insectes", // v4 : Balades
   friend_bench: "Banc de l’amitié", // v4 : 10 commandes livrées au jardin commun
   sundial: "Cadran solaire", glasshouse: "Petite serre", toolshed: "Cabane à outils", pumpkin: "Citrouille dorée", // grands paliers 35 à 50
+  noel_couronne: "Couronne de Noël", noel_sucredorge: "Sucres d’orge", noel_traineau: "Traîneau de cadeaux", noel_sapin: "Sapin de Noël", // 4.2 : calendrier de l'avent
 };
 // Décos dont l'image n'est pas encore prête : cachées partout (elles apparaissent dès qu'on les retire d'ici).
 const DECO_PENDING = new Set([]);
@@ -135,7 +138,7 @@ if (FRIENDS_ON) Object.assign(DECO_SCALE, { f_printemps: 1.1, f_ete: .9, f_autom
 const decoSource = d => { for (const ach of ACHIEVEMENTS) for (let i = 0; i < ach.tiers.length; i++) if (ach.tiers[i].deco === d) return { ach, i }; return null; };
 const decoUnlocked = d => { if ((S.goalDecos || []).includes(d)) return true; const s = decoSource(d); return !!s && ((S.ach || {})[s.ach.id] || 0) > s.i; };
 // Décos des objectifs de la semaine : d'où elles viennent (affiché tant qu'elles ne sont pas gagnées).
-const GOAL_DECO_SRC = d => { if (d === "friend_bench") return "Jardin commun · 10 commandes livrées ensemble"; const m = /^([fg])_(\w+)$/.exec(d); return m && SEASONS[m[2]] ? `Objectif ${m[1] === "f" ? "entre amis" : "de tous"} · ${SEASONS[m[2]].name.toLowerCase()}` : ""; };
+const GOAL_DECO_SRC = d => { if (d === "friend_bench") return "Jardin commun · 10 commandes livrées ensemble"; if (typeof AV_DECO_DAY !== "undefined" && AV_DECO_DAY[d]) return `Calendrier de l’avent · case du ${AV_DECO_DAY[d]}`; const m = /^([fg])_(\w+)$/.exec(d); return m && SEASONS[m[2]] ? `Objectif ${m[1] === "f" ? "entre amis" : "de tous"} · ${SEASONS[m[2]].name.toLowerCase()}` : ""; };
 const BONUS_TEXT = { xp: "+5 % d’XP sur tout", coins: "+5 % de pièces sur tout", cook: "Cuisson 10 % plus rapide", gold: "+1 % de chance de récolte dorée" };
 // Nombre de paliers obtenus qui donnent ce bonus (les bonus « gold » s'additionnent).
 const bonusCount = b => ACHIEVEMENTS.reduce((n, a) => n + a.tiers.filter((t, i) => t.bonus === b && (S.ach || {})[a.id] > i).length, 0);
