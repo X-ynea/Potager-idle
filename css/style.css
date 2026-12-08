@@ -2392,3 +2392,12 @@ html { scrollbar-gutter: stable; }
 .sg-orders { grid-template-columns: minmax(0, 1fr); }
 .sg-order > .sg-done { white-space: normal; justify-self: stretch; text-align: center; border-radius: 12px; }
 .sg-order .sg-need, .sg-order .sg-reward { min-width: 0; flex-wrap: wrap; }
+/* Fiches : largeur fixe quel que soit l'objet choisi (long texte, gros prix) — la vue ne bouge plus */
+.detail, .d-acts { min-width: 0; }
+.panel { grid-template-columns: minmax(0, 1fr); }
+.d-acts .btn { flex: 1 1 0; min-width: 0; }
+.btn .sb-l { white-space: nowrap; }
+.btn .sb-p { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn:has(.sb-l) { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; row-gap: 2px; }
+.meta { grid-template-columns: repeat(auto-fit, minmax(min(78px, 100%), 1fr)); }
+.meta .mi { min-width: 0; }

@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.1.3
+- Marché, Vendre : la vue ne change plus de largeur selon l’objet choisi (longs textes, gros prix). Boutons « Vendre 1 » / « Vendre tout » plus propres, le prix en dessous.
+
 ### 4.1.2
 - Cuisine : nouveau filtre « Saison » (avec l’icône de la saison) qui ne montre que les recettes utilisant un légume de la saison en cours, faisables d’abord.
 

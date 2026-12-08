@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.1.2" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.1.3" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1279,7 +1279,7 @@ function invBody(ctx, cat, selKey = ctx) {
     const uses = (cat === "crops" || cat === "wild") && !isGold(k) ? RORDER.filter(r => RECIPES[r].need[k]) : [];
     det = detail(selKey, itemArt(k), itemName(k), itemDesc(k), mi("En stock", n) + mi("Prix", fmt(v)) + mi("Total", fmt(n * v)),
       uses.length ? `<p class="uses">Sert pour : ${uses.map(r => RECIPES[r].name).join(", ")}</p>` : "",
-      `<button class="btn big ghost" data-act="sell" data-arg="${k}:one">Vendre 1&nbsp;· ${priceTag(v)}</button><button class="btn big" data-act="sell" data-arg="${k}:all">Vendre tout&nbsp;· ${priceTag(n * v)}</button>`);
+      `<button class="btn big ghost" data-act="sell" data-arg="${k}:one"><span class="sb-l">Vendre 1</span><span class="sb-p">${priceTag(v)}</span></button><button class="btn big" data-act="sell" data-arg="${k}:all"><span class="sb-l">Vendre tout</span><span class="sb-p">${priceTag(n * v)}</span></button>`);
   }
   const grid = keys.map(x => tile(cat === "seeds" ? seedArt(x) : itemArt(x), { act: "sel", arg: `${selKey}:${x}`, sel: x === k, label: itemName(x), count: cnt(cat === "seeds" ? bag : itemBag(x), x) })).join("");
   const fill = Math.max(8, Math.ceil(keys.length / 4) * 4) - keys.length;
