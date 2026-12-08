@@ -40,7 +40,7 @@ const NOEL_ACTS = {
    Il voyage avec la photo publique, ajouté en fin d'adresse (#h=<clé>) : les anciennes versions l'ignorent. */
 const NOEL_HATS = [
   ["bonnet", "Bonnet"], ["renne", "Bois de renne"], ["sapin", "Serre-tête sapin"], ["lutin", "Bonnet de lutin"],
-  ["houx", "Couronne de houx"], ["oreilles", "Cache-oreilles"], ["etoile", "Étoile"],
+  ["houx", "Couronne de houx"], ["etoile", "Étoile"],
 ];
 const HAT_KEYS = NOEL_HATS.map(h => h[0]);
 const hatSrc = k => `assets/img/interface/hat-${k}.webp`;
