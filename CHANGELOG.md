@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.1.4
+- Recettes : la même icône de saison que les légumes (Cuisine, Marché, Vendre, inventaire). Entourée : recette avec une plante exclusive de sa saison, celles qui comptent pour le succès « Cuisine de saison » (grisée hors saison). Simple : recette avec un légume de la saison en cours.
+
 ### 4.1.3
 - Marché, Vendre : la vue ne change plus de largeur selon l’objet choisi (longs textes, gros prix). Boutons « Vendre 1 » / « Vendre tout » plus propres, le prix en dessous.
 

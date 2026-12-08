@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.1.3" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.1.4" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -958,7 +958,7 @@ function views_garden() {
   // Inventaire de l’accueil : par ordre alphabétique.
   const abc = (a, b) => byName(a, b, itemName); goldKeys.sort(abc); cropKeys.sort(abc); wildKeys.sort(abc); dishKeys.sort(abc); seedKeys.sort(abc);
   // Toucher un objet mène au marché : graines vers l'achat, récoltes et plats vers la vente.
-  const miniTiles = keys => `<div class="tiles mini">${keys.map(k => tile(itemArt(k), { act: "invGo", arg: k, label: itemName(k), count: cnt(itemBag(k), k), badge: PLANTS[k] ? seasonBadge(k) : "" })).join("")}</div>`;
+  const miniTiles = keys => `<div class="tiles mini">${keys.map(k => tile(itemArt(k), { act: "invGo", arg: k, label: itemName(k), count: cnt(itemBag(k), k), badge: itemBadge(k) })).join("")}</div>`;
   const seedTiles = keys => `<div class="tiles mini">${keys.map(k => tile(seedArt(k), { act: "invGo", arg: "seed:" + k, label: `Graines de ${PLANTS[k].name.toLowerCase()}`, count: cnt(S.seeds, k), badge: seasonBadge(k) })).join("")}</div>`;
   const qLate = !!dailyQuests().bonus;
   return `<div class="cols garden-cols"><div class="col col-main">${installPrompt && isPhone() && !S.settings.hideInstall ? `<div class="install"><p>Installe Potager idle sur ton téléphone pour y jouer comme une vraie appli, même hors-ligne.</p><button class="btn sm" data-act="install">Installer</button><button class="install-x" data-act="hideInstall" aria-label="Ne plus proposer">✕</button></div>` : ""}
@@ -1281,7 +1281,7 @@ function invBody(ctx, cat, selKey = ctx) {
       uses.length ? `<p class="uses">Sert pour : ${uses.map(r => RECIPES[r].name).join(", ")}</p>` : "",
       `<button class="btn big ghost" data-act="sell" data-arg="${k}:one"><span class="sb-l">Vendre 1</span><span class="sb-p">${priceTag(v)}</span></button><button class="btn big" data-act="sell" data-arg="${k}:all"><span class="sb-l">Vendre tout</span><span class="sb-p">${priceTag(n * v)}</span></button>`);
   }
-  const grid = keys.map(x => tile(cat === "seeds" ? seedArt(x) : itemArt(x), { act: "sel", arg: `${selKey}:${x}`, sel: x === k, label: itemName(x), count: cnt(cat === "seeds" ? bag : itemBag(x), x) })).join("");
+  const grid = keys.map(x => tile(cat === "seeds" ? seedArt(x) : itemArt(x), { act: "sel", arg: `${selKey}:${x}`, sel: x === k, label: itemName(x), count: cnt(cat === "seeds" ? bag : itemBag(x), x), badge: cat === "seeds" ? seasonBadge(x) : itemBadge(x) })).join("");
   const fill = Math.max(8, Math.ceil(keys.length / 4) * 4) - keys.length;
   return det + (ctx === "sell" && selKey === ctx && keys.length > 1 ? sortBar("sell", [["price", "Prix"], ["total", "Total"], ["name", "A → Z"]]) : "") + `<div class="tiles">${grid}${emptyTiles(fill)}</div>`;
 }
@@ -1329,7 +1329,7 @@ function marketRecipes() {
   const sorted = [...RORDER].sort((x, y) => (RECIPES[x].lvl > S.level) - (RECIPES[y].lvl > S.level) || (RECIPES[x].lvl > S.level ? RECIPES[x].lvl - RECIPES[y].lvl : 0));
   const tileFor = x => {
     const e = RECIPES[x], o = S.recipes.includes(x), l = e.lvl > S.level, h = !o && !l && missingHyb(x).length > 0;
-    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, under: o ? `<span class="under-name">${e.name}</span>` : l ? `Niv. ${e.lvl}` : h ? "Hybride ?" : priceTag(e.price) });
+    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, badge: l || h ? "" : recipeBadge(x), under: o ? `<span class="under-name">${e.name}</span>` : l ? `Niv. ${e.lvl}` : h ? "Hybride ?" : priceTag(e.price) });
   };
   // Celles qui restent à apprendre d'abord (sur ordinateur : les apprises à gauche, les autres à droite).
   const todo = sorted.filter(x => !S.recipes.includes(x)), learned = sorted.filter(x => S.recipes.includes(x));
@@ -1405,7 +1405,7 @@ function views_kitchen(parts) {
   const btn = `<button class="btn big peach" data-act="cook" data-arg="${r}" ${ok && free ? "" : "disabled"}>${!ok ? "Il manque des ingrédients" : !free ? "Fourneaux occupés" : `Cuisiner · ${dur(d.time * 1000)}`}</button>`;
   const det = detail("kitchen", dishArt(r), d.name, d.desc, mi("Cuisson", dur(d.time * 1000)) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp) + mi("En stock", cnt(S.dishes, r)), ingList(d.need), btn);
   const grid = (!rec.length && km === "orders" ? `<p class="small muted k-none">Aucune commande du village ne demande un plat que tu sais cuisiner.</p>`
-    : !rec.length && km === "season" ? `<p class="small muted k-none">Aucune de tes recettes n’utilise un légume de ${SEASONS[season()].name.toLowerCase()}. Regarde au Marché !</p>` : "") + rec.map(x => tile(dishArt(x), { act: "sel", arg: "kitchen:" + x, sel: x === r, label: RECIPES[x].name, count: cnt(S.dishes, x), dot: canCook(x), want: S.orders.some(o => o.items[x]) })).join("") +
+    : !rec.length && km === "season" ? `<p class="small muted k-none">Aucune de tes recettes n’utilise un légume de ${SEASONS[season()].name.toLowerCase()}. Regarde au Marché !</p>` : "") + rec.map(x => tile(dishArt(x), { act: "sel", arg: "kitchen:" + x, sel: x === r, label: RECIPES[x].name, badge: recipeBadge(x), count: cnt(S.dishes, x), dot: canCook(x), want: S.orders.some(o => o.items[x]) })).join("") +
     `<div class="tile-wrap"><button class="tile more" data-act="goRecipes" aria-label="Apprendre des recettes">+</button><span class="under">Recettes</span></div>`;
   if (parts) return { head, det, list: `<div class="row spread"><h2>Recettes</h2><span class="small muted">${S.recipes.length} apprise${S.recipes.length > 1 ? "s" : ""}</span></div>${sortBar("kitchen", KITCHEN_SORTS())}<div class="tiles">${grid}</div>` };
   return head + `<section class="panel">${det}${sortBar("kitchen", KITCHEN_SORTS())}<div class="tiles">${grid}</div></section>`;

@@ -79,6 +79,15 @@ const seasonBadge = k => { const d = PLANTS[k]; if (!d?.season) return "";
   const note = d.only ? " · seulement à sa saison" : "", off = inSeason(k) ? "" : " (pas en ce moment)";
   return seasonIcon(d.season, cls).replace(/title="([^"]*)"/, `title="$1${off}${note}"`); };
 
+// Même icône sur les recettes (4.1.4) : entourée si la recette utilise une plante exclusive de sa saison
+// (celles du succès « Cuisine de saison »), simple et en couleur si elle utilise un légume de la saison en cours.
+const recipeBadge = r => { const ks = Object.keys(RECIPES[r]?.need || {}).filter(k => PLANTS[k]?.season);
+  const ex = ks.find(k => PLANTS[k].only);
+  if (ex) return seasonIcon(PLANTS[ex].season, "sz-badge only" + (inSeason(ex) ? "" : " off")).replace(/title="[^"]*"/, `title="Recette de saison (${PLANTS[ex].name.toLowerCase()}, seulement en ${SEASONS[PLANTS[ex].season].name.toLowerCase()}) · compte pour « Cuisine de saison »"`);
+  const cur = ks.find(inSeason);
+  return cur ? seasonIcon(PLANTS[cur].season, "sz-badge").replace(/title="[^"]*"/, `title="Avec un légume de saison (${PLANTS[cur].name.toLowerCase()})"`) : ""; };
+const itemBadge = k => RECIPES[k] ? recipeBadge(k) : PLANTS[k] ? seasonBadge(k) : "";
+
 /* Ce qui bloque un bac : même mécanique, élément différent selon la saison. */
 const PEST_SVG = {
   weeds: `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke-linecap="round" fill="none">
