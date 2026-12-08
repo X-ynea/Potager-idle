@@ -87,7 +87,7 @@ function sgPlot(p) {
 }
 const sgMember = id => (SG.data?.members || []).find(m => m.id === id);
 const sgMe = () => (SG.data?.members || []).find(m => m.me);
-const sgAv = m => m?.me ? `<img src="${esc(avatarSrc())}" alt="">` : friendAvatar(m?.avatar);
+const sgAv = m => m?.me ? myAvatarHTML() : friendAvatar(m?.avatar);
 const sgBasketN = () => Object.values(sgG()?.basket || {}).reduce((a, b) => a + (+b || 0), 0);
 const sgOrderOk = o => Object.entries(o.items || {}).every(([k, q]) => (+sgG()?.basket?.[k] || 0) >= q);
 

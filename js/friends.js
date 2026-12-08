@@ -9,6 +9,13 @@ const FR = { msgs: {}, unread: {}, msgSel: null, blockConfirm: false, sending: f
 // Photo publique : portrait de voisin, photo importée réduite (64 px) ou photo Discord.
 let pubAvatarCache = { src: null, out: null };
 async function publicAvatar() {
+  const out = await publicAvatarBase(), h = typeof myHat === "function" ? myHat() : null;
+  if (!h) return out;
+  // Avec un accessoire de Noël : adresse réelle de l'image + #h=<clé> (les anciennes versions affichent juste l'image).
+  const src = !out ? "assets/img/interface/xp-leaf.webp" : out.startsWith("v:") ? `assets/img/voisins/villager-${+out.slice(2)}.webp` : out;
+  return `${src}#h=${h}`;
+}
+async function publicAvatarBase() {
   const a = profile().avatar;
   if (a === "leaf") return null;
   if (a && a.startsWith("v:")) return a;
@@ -19,7 +26,7 @@ async function publicAvatar() {
   }
   return CLOUD.user?.avatar || null;
 }
-const friendAvatar = a => `<img src="${!a ? "assets/img/interface/xp-leaf.webp" : a.startsWith("v:") ? `assets/img/voisins/villager-${+a.slice(2)}.webp` : a.replace(/"/g, "")}" alt="" loading="lazy">`;
+const friendAvatar = a => `<img src="${!a ? "assets/img/interface/xp-leaf.webp" : a.startsWith("v:") ? `assets/img/voisins/villager-${parseInt(a.slice(2))}.webp` : a.replace(/#h=[a-z]+$/, "").replace(/"/g, "")}" alt="" loading="lazy">${typeof hatHTML === "function" ? hatHTML(hatOf(a)) : ""}`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const seenAgo = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 5 ? "en ligne récemment" : m < 60 ? `vu il y a ${m} min` : m < 1440 ? `vu il y a ${Math.round(m / 60)} h` : `vu il y a ${Math.round(m / 1440)} j`; };
 // Onglet « Amis » en bas de l'écran (version de test pour l'instant).

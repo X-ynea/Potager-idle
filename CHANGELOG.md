@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.2.2
+- Accessoires de Noël sur la photo de profil, visibles aussi par les amis (liste d’amis, jardin commun, objectifs, échanges…) : bonnet, bois de renne, serre-tête sapin, bonnet de lutin, couronne de houx, cache-oreilles ou étoile. À choisir dans le profil ; tant qu’on n’a pas choisi, un accessoire tiré au hasard pour la période, et l’option « Aléatoire » en change tous les 3 jours.
+
 ### 4.2.1
 - Thème de Noël, du 20 décembre au 1er janvier (réglage « Décorations de Noël » pour le couper) : cadeaux à déballer à la place des nuisibles et lutins ailés à la place des visiteurs (ils comptent pour les mêmes succès et objectifs), Rodolphe le Renne et le Père Noël au village, bonnet sur la photo de profil, sapin dans l’onglet Jardin et guirlande lumineuse en haut. Les saisons ne changent pas.
 

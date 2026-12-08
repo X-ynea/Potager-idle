@@ -2461,11 +2461,22 @@ html { scrollbar-gutter: stable; }
 body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 .noel-garland { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 22px; pointer-events: none; overflow: hidden; }
 @keyframes noelBlink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
-/* Bonnet sur la photo de profil (barre du haut et fiche profil) */
-body.noel .brand { position: relative; overflow: visible; }
-body.noel .brand::after, body.noel .pf-avatar::after { content: ""; position: absolute; pointer-events: none; background: url("../assets/img/interface/hat-noel.webp") center / contain no-repeat; transform: rotate(14deg); z-index: 2; }
-body.noel .brand::after { width: 30px; height: 30px; top: -15px; right: -9px; }
-body.noel .pf-avatar::after { width: 62px; height: 62px; top: -30px; right: -18px; }
+/* Accessoires de Noël sur les photos de profil (la sienne et celles des amis) : posés par-dessus, ils dépassent du rond */
+.av-hat { position: absolute; pointer-events: none; background: center / contain no-repeat; z-index: 2; width: 80%; height: 80%; left: 10%; top: -42%; }
+.av-hat.hat-bonnet { width: 78%; height: 78%; left: auto; right: -24%; top: -30%; transform: rotate(14deg); }
+.av-hat.hat-lutin { width: 82%; height: 82%; left: auto; right: -28%; top: -34%; transform: rotate(12deg); }
+.av-hat.hat-oreilles { width: 124%; height: 124%; left: -12%; top: -40%; }
+.av-hat.hat-etoile { width: 50%; height: 50%; left: 25%; top: -30%; }
+.av-hat.hat-houx { width: 104%; height: 104%; left: -2%; top: -66%; }
+.av-hat.hat-renne { width: 100%; height: 100%; left: 0; top: -66%; }
+.av-hat.hat-sapin { width: 92%; height: 92%; left: 4%; top: -64%; }
+.brand:has(> .av-hat), .pf-avatar:has(> .av-hat) { position: relative; overflow: visible; }
+:is(.fr-av, .fw-av):has(> .av-hat) { position: relative; overflow: visible; }
+:is(.fr-av, .fw-av):has(> .av-hat) > img { border-radius: 50%; }
+.fw-av:has(> .av-hat) + .fw-av { z-index: 1; }
+/* Choix de l'accessoire dans le profil */
+.hat-opt .hat-ico { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--tile-sel); font-family: var(--f-display); font-size: 1.4rem; color: var(--leaf-deep); }
+.hat-opt .hat-ico img { width: 40px; height: 40px; border-radius: 0; object-fit: contain; }
 /* Visiteur et nuisible de Noël */
 .butterfly.v-elf .bf img { animation: hop .4s ease-in-out infinite alternate; }
 .float.gain-gift { color: #d8302c; }

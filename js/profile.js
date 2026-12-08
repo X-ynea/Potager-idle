@@ -30,7 +30,7 @@ function viewProfile() {
     <div class="sheet-head"><h2>Profil</h2>${SHEET_X}</div>
     <div class="pf-card">
       <button class="pf-banner${banner.startsWith("data:") ? " photo" : ""}" style="background-image:url('${banner}')" data-act="profilePick" data-arg="banner" aria-label="Changer la bannière"><span class="pf-edit">${PENCIL}</span></button>
-      <button class="pf-avatar" data-act="profilePick" data-arg="avatar" aria-label="Changer la photo de profil"><img src="${avatarSrc()}" alt=""><span class="pf-edit">${PENCIL}</span></button>
+      <button class="pf-avatar" data-act="profilePick" data-arg="avatar" aria-label="Changer la photo de profil"><img src="${avatarSrc()}" alt="">${typeof myHat === "function" ? hatHTML(myHat()) : ""}<span class="pf-edit">${PENCIL}</span></button>
       <div class="pf-id">
         ${UI.editName ? `<input id="pf-name" class="pf-name" maxlength="20" value="${profileName().replace(/"/g, "&quot;")}" placeholder="Ton pseudo" aria-label="Pseudo" autocomplete="off" spellcheck="false" enterkeyhint="done">`
           : `<button class="pf-name-btn" data-act="editName" aria-label="Modifier le pseudo"><b>${profileName().replace(/[<>&]/g, "")}</b><span class="pf-edit inline">${PENCIL}</span></button>`}
@@ -52,6 +52,7 @@ function viewProfile() {
         <label class="pf-opt upload"><input type="file" accept="image/*" data-file="banner" hidden><span>+</span><small>Mon image</small></label>
         ${BANNERS.map(([k, l, src]) => `<button class="pf-opt${P.banner === k ? " sel" : ""}" data-act="profileSet" data-arg="banner:${k}" style="background-image:url('${src}')"><small>${l}</small></button>`).join("")}
       </div></div>` : ""}
+    ${typeof noelHatPickerHTML === "function" ? noelHatPickerHTML() : ""}
     <div class="set-group"><h3>Titre affiché</h3>
       ${titles.length ? `<div class="basket">${["", ...titles].map(ti => `<button class="chip title-chip" data-act="setTitle" data-arg="${ti}" aria-pressed="${(S.title || "") === ti}">${ti || "Aucun"}</button>`).join("")}</div>`
         : `<p class="small muted" style="margin:0">Certains succès débloquent un titre à afficher à côté de ton nom.</p>`}
@@ -104,6 +105,8 @@ function updateBrand() {
   b.classList.toggle("has-avatar", !!profile().avatar && profile().avatar !== "leaf" || (!profile().avatar && !!discordUser()?.avatar));
   b.classList.remove("has-req"); // demandes et messages : badge sur l’onglet « Amis »
   b.setAttribute("aria-label", `Profil de ${profileName()}`);
+  const h = typeof myHat === "function" ? myHat() : null, cur = b.querySelector(".av-hat");
+  if ((cur?.dataset.k || null) !== h) { cur?.remove(); if (h) { b.insertAdjacentHTML("beforeend", hatHTML(h)); b.querySelector(".av-hat").dataset.k = h; } }
 }
 const PROFILE_ACTS = {
   openProfile() { UI.profilePick = null; modalView = viewProfile; $("#modal").innerHTML = viewProfile(); openModal(); },

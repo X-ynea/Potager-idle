@@ -176,7 +176,7 @@ function viewBoard(id) {
     : BOARD.error || (rows.filter(r => !r.me).length ? "" : "Aucun ami n’a encore joué cette semaine. Invite-les à te battre, sans pression !");
   return `<div class="sheet board-sheet" role="dialog" aria-modal="true" aria-label="Scores de la semaine">
     <div class="sheet-head"><div><h2>${G.name}</h2><span class="small muted">Meilleurs scores de la semaine · encore ${left} jour${left > 1 ? "s" : ""}</span></div>${SHEET_X}</div>
-    ${rows.length ? `<div class="goal-members">${rows.map((r, i) => `<div class="goal-m board-row${r.me ? " me" : ""}"><span class="b-rank">${i === 0 && rows.length > 1 ? "👑" : i + 1}</span><span class="fr-av">${r.me ? `<img src="${esc(CLOUD.user?.avatar || "assets/img/interface/xp-leaf.webp")}" alt="">` : friendAvatar(r.avatar)}</span><b>${r.me ? "Toi" : esc(r.name)}</b><span class="num">${r.score}</span></div>`).join("")}</div>`
+    ${rows.length ? `<div class="goal-members">${rows.map((r, i) => `<div class="goal-m board-row${r.me ? " me" : ""}"><span class="b-rank">${i === 0 && rows.length > 1 ? "👑" : i + 1}</span><span class="fr-av">${r.me ? myAvatarHTML() : friendAvatar(r.avatar)}</span><b>${r.me ? "Toi" : esc(r.name)}</b><span class="num">${r.score}</span></div>`).join("")}</div>`
       : `<p class="small muted" style="margin:0">Personne n’a encore joué cette semaine.</p>`}
     ${note ? `<p class="small muted" style="margin:0">${esc(note)}</p>` : ""}
     <p class="small muted" style="margin:0">Le tableau repart à zéro chaque lundi.<br>Pas de récompense, juste le plaisir !</p></div>`;

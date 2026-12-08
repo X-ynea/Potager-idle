@@ -19,6 +19,7 @@ let noelTabSvg = null;
 // Appelé à chaque rendu : classe « noel » sur la page, et sapin à la place de la pousse dans l'onglet Jardin.
 function noelApply() {
   const on = noelOn();
+  if (typeof updateBrand === "function") updateBrand(); // accessoire sur la photo (il change aussi tous les 3 jours en aléatoire)
   if (document.body.classList.contains("noel") === on && (noelTabSvg !== null) === on) return;
   document.body.classList.toggle("noel", on);
   const top = document.querySelector(".top"), g = top?.querySelector(".noel-garland");
@@ -31,3 +32,41 @@ const noelSettingHTML = () => noelDate() ? `<div class="set-row"><span>Décorati
 const NOEL_ACTS = {
   toggleNoel() { S.settings.noel = S.settings.noel === false; save(); render(true); },
 };
+
+/* ---------------- Accessoires de tête (4.2.2) ----------------
+   Pendant la période de Noël, un accessoire sur la photo de profil, visible aussi par les amis.
+   profile().hat : absent = un accessoire tiré au hasard pour la période (tant qu'on n'a pas choisi),
+   "rnd" = aléatoire qui change tous les 3 jours, "none" = rien, sinon la clé choisie.
+   Il voyage avec la photo publique, ajouté en fin d'adresse (#h=<clé>) : les anciennes versions l'ignorent. */
+const NOEL_HATS = [
+  ["bonnet", "Bonnet"], ["renne", "Bois de renne"], ["sapin", "Serre-tête sapin"], ["lutin", "Bonnet de lutin"],
+  ["houx", "Couronne de houx"], ["oreilles", "Cache-oreilles"], ["etoile", "Étoile"],
+];
+const HAT_KEYS = NOEL_HATS.map(h => h[0]);
+const hatSrc = k => `assets/img/interface/hat-${k}.webp`;
+function myHat() {
+  if (!noelOn()) return null;
+  const P = profile(), y = avYear();
+  if (P.hat === "none") return null;
+  if (HAT_KEYS.includes(P.hat)) return P.hat;
+  if (typeof P.hatSeed !== "number") P.hatSeed = Math.floor(Math.random() * 1e6);
+  if (P.hat === "rnd") return HAT_KEYS[(Math.floor(dayNum(gameDate()) / 3) * 7919 + P.hatSeed) % HAT_KEYS.length];
+  return HAT_KEYS[(P.hatSeed + y) % HAT_KEYS.length];
+}
+// Accessoire posé sur un avatar (le parent doit le laisser dépasser : voir .has-hat dans le CSS).
+const hatHTML = k => k && HAT_KEYS.includes(k) && noelOn() ? `<i class="av-hat hat-${k}" style="background-image:url('${hatSrc(k)}')" aria-hidden="true"></i>` : "";
+const hatOf = a => { const m = /#h=([a-z]+)$/.exec(a || ""); return m ? m[1] : null; };
+const myAvatarHTML = () => `<img src="${esc(avatarSrc())}" alt="">${hatHTML(myHat())}`;
+function noelHatPickerHTML() {
+  if (!noelOn()) return "";
+  const P = profile(), cur = P.hat === "none" || P.hat === "rnd" || HAT_KEYS.includes(P.hat) ? P.hat : null;
+  const opt = (k, label, inner) => `<button class="pf-opt hat-opt${cur === k ? " sel" : ""}" data-act="setHat" data-arg="${k}">${inner}<small>${label}</small></button>`;
+  return `<div class="set-group"><h3>Accessoire de Noël</h3><p class="muted small" style="margin:0 0 8px">Tes amis le voient aussi, jusqu’au 1<sup>er</sup> janvier.</p>
+    <div class="pf-grid">${opt("rnd", "Aléatoire", `<span class="hat-ico rnd">?</span>`)}
+      ${NOEL_HATS.map(([k, n]) => opt(k, n, `<span class="hat-ico"><img src="${hatSrc(k)}" alt=""></span>`)).join("")}
+      ${opt("none", "Aucun", `<span class="hat-ico none">–</span>`)}</div>
+    ${cur === "rnd" ? `<p class="muted small" style="margin:8px 0 0">Un accessoire différent tous les 3 jours.</p>` : !cur ? `<p class="muted small" style="margin:8px 0 0">Pour l’instant, un accessoire tiré au hasard pour toute la période. Choisis-en un, ou « Aléatoire » pour en changer tous les 3 jours.</p>` : ""}</div>`;
+}
+Object.assign(NOEL_ACTS, {
+  setHat(k) { profile().hat = k; SFX.play("click"); commit(); updateBrand(); profileChanged(); },
+});
