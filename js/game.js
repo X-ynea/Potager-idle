@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.2.4" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.2.5" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -92,7 +92,8 @@ function decosFromSlots(slots, off, flip) {
 }
 function migrate(s) {
   // Hybrides remplacés (0.19.0) : on convertit graines, récoltes, découvertes et parcelles.
-  const HYB_MAP = { rubis: "coeur", basilomate: "lanterne", bledor: "azur", citrouillotte: "amethyste" };
+  // (4.2.5 : « rubis » retiré de la liste : la clé sert depuis la 2.26 à l'Asperge rubis, qui devenait une Patate cœur à chaque chargement.)
+  const HYB_MAP = { basilomate: "lanterne", bledor: "azur", citrouillotte: "amethyste" };
   const DISH_MAP = { confiture: "gnocchis", pesto: "lanterne_soupe" };
   const remap = (bag, map) => { if (!bag) return; for (const [o, n] of Object.entries(map)) if (bag[o]) { bag[n] = (bag[n] || 0) + bag[o]; delete bag[o]; } };
   remap(s.seeds, HYB_MAP); remap(s.crops, HYB_MAP); remap(s.dishes, DISH_MAP);
@@ -1737,7 +1738,10 @@ document.addEventListener("error", ev => {
 }, true);
 /* ---------------- Cadeaux par lien (?cadeau=<code>) : pour rendre ce qu'un souci a fait perdre ----------------
    Le code est retenu sur l'appareil, puis donné une seule fois par partie, après la récupération de la partie en ligne. */
-const GIFTS = { "rubis-k7q2": { id: "rubis-2026-12", seeds: { rubis: 10, betterave: 5 }, crops: { rubis: 10 }, msg: "Pour te faire pardonner : 10 graines et 10 asperges rubis, et 5 graines de betterave." } };
+const GIFTS = {
+  "rubis-k7q2": { id: "rubis-2026-12", seeds: { betterave: 5 }, msg: "5 graines de betterave." },
+  "rubis-m3x8": { id: "rubis-2026-12b", hybrids: ["rubis"], seeds: { rubis: 10 }, crops: { rubis: 10 }, msg: "L’Asperge rubis est de retour : découverte, 10 graines et 10 asperges rubis." },
+};
 try { const c = new URLSearchParams(location.search).get("cadeau"); if (c) { if (GIFTS[c]) localStorage.setItem("potager-gift", c); const u = new URL(location.href); u.searchParams.delete("cadeau"); history.replaceState(null, "", u); } } catch (e) {}
 function giftCheck() {
   let c = null; try { c = localStorage.getItem("potager-gift"); } catch (e) {}
@@ -1745,6 +1749,7 @@ function giftCheck() {
   if (typeof CLOUD !== "undefined" && CLOUD.enabled() && (!CLOUD.signedIn || CLOUD.blocked || !CLOUD.lastSync)) return; // partie en ligne pas encore là
   try { localStorage.removeItem("potager-gift"); } catch (e) {}
   S.gifts = S.gifts || {}; if (S.gifts[g.id]) return;
+  for (const k of g.hybrids || []) if (!S.hybrids.includes(k)) S.hybrids.push(k);
   for (const [k, n] of Object.entries(g.seeds || {})) S.seeds[k] = cnt(S.seeds, k) + n;
   for (const [k, n] of Object.entries(g.crops || {})) S.crops[k] = cnt(S.crops, k) + n;
   S.gifts[g.id] = Date.now(); S.playedAt = Date.now(); commit(); toast(`🎁 ${g.msg}`, 7000);
