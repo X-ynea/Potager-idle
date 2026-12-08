@@ -2474,6 +2474,8 @@ body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 :is(.fr-av, .fw-av):has(> .av-hat) { position: relative; overflow: visible; }
 :is(.fr-av, .fw-av):has(> .av-hat) > img { border-radius: 50%; }
 .fw-av:has(> .av-hat) + .fw-av { z-index: 1; }
+/* Pas d'accessoire sur les miniatures (32 px et moins) : on ne le voit que sur les vraies photos */
+:is(.fw-av, .tr-pick-f .fr-av, .goal-m .fr-av, .sg-avs .fr-av, .sg-msg .fr-av, .sg-part .fr-av, .sg-say-who .fr-av) > .av-hat { display: none; }
 /* Choix de l'accessoire dans le profil */
 .hat-opt .hat-ico { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--tile-sel); font-family: var(--f-display); font-size: 1.4rem; color: var(--leaf-deep); }
 .hat-opt .hat-ico img { width: 40px; height: 40px; border-radius: 0; object-fit: contain; }
