@@ -1735,6 +1735,21 @@ document.addEventListener("error", ev => {
   el.dataset.retry = n + 1;
   setTimeout(() => { const u = (el.getAttribute(attr) || "").split("?")[0]; if (u) el.setAttribute(attr, `${u}?r=${Date.now()}`); }, 1500 * (n + 1));
 }, true);
+/* ---------------- Cadeaux par lien (?cadeau=<code>) : pour rendre ce qu'un souci a fait perdre ----------------
+   Le code est retenu sur l'appareil, puis donné une seule fois par partie, après la récupération de la partie en ligne. */
+const GIFTS = { "rubis-k7q2": { id: "rubis-2026-12", seeds: { rubis: 10, betterave: 5 }, crops: { rubis: 10 }, msg: "Pour te faire pardonner : 10 graines et 10 asperges rubis, et 5 graines de betterave." } };
+try { const c = new URLSearchParams(location.search).get("cadeau"); if (c) { if (GIFTS[c]) localStorage.setItem("potager-gift", c); const u = new URL(location.href); u.searchParams.delete("cadeau"); history.replaceState(null, "", u); } } catch (e) {}
+function giftCheck() {
+  let c = null; try { c = localStorage.getItem("potager-gift"); } catch (e) {}
+  const g = c && GIFTS[c]; if (!g || !S) return;
+  if (typeof CLOUD !== "undefined" && CLOUD.enabled() && (!CLOUD.signedIn || CLOUD.blocked || !CLOUD.lastSync)) return; // partie en ligne pas encore là
+  try { localStorage.removeItem("potager-gift"); } catch (e) {}
+  S.gifts = S.gifts || {}; if (S.gifts[g.id]) return;
+  for (const [k, n] of Object.entries(g.seeds || {})) S.seeds[k] = cnt(S.seeds, k) + n;
+  for (const [k, n] of Object.entries(g.crops || {})) S.crops[k] = cnt(S.crops, k) + n;
+  S.gifts[g.id] = Date.now(); S.playedAt = Date.now(); commit(); toast(`🎁 ${g.msg}`, 7000);
+  if (typeof CLOUD !== "undefined" && CLOUD.signedIn) CLOUD.push().catch(() => {});
+}
 /* ---------------- Events ---------------- */
 let lastGesture = Date.now();
 document.addEventListener("click", ev => {
@@ -1780,7 +1795,7 @@ function start() {
   let saveCount = 0;
   setInterval(() => {
     if (CLOUD.waiting) return; // partie en ligne pas encore récupérée
-    const t = now(); tick(t);
+    const t = now(); tick(t); giftCheck();
     if (!document.hidden && tab === "garden" && t >= nextButterfly && !tutoLocked()) { spawnButterfly(); nextButterfly = t + rand(90, 200) * 1000; }
     // « Escargot de compagnie » : seul le temps passé jeu ouvert compte (pas la nuit, jeu fermé) ; débloqué sans avoir à le retirer.
     if (!document.hidden) for (const q of S.plots) if (q.weed && q.weedKind === "snail") { q.snailTime = (q.snailTime || 0) + 1000; if (q.snailTime >= 3600e3) S.stats.petSnail = 1; }
