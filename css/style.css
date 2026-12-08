@@ -2463,10 +2463,10 @@ body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 @keyframes noelBlink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 /* Accessoires de Noël sur les photos de profil (la sienne et celles des amis) : posés par-dessus, ils dépassent du rond */
 .av-hat { position: absolute; pointer-events: none; background: center / contain no-repeat; z-index: 2; width: 80%; height: 80%; left: 10%; top: -42%; }
-.av-hat.hat-bonnet { width: 83%; height: 83%; left: -26%; top: -50%; transform: rotate(-22deg); transform-origin: 50% 75%; }
-.av-hat.hat-lutin { width: 61%; height: 61%; left: 51%; top: -54%; transform: rotate(24deg); transform-origin: 50% 75%; }
+.av-hat.hat-bonnet { width: 94%; height: 94%; left: -27%; top: -63%; transform: rotate(-10deg); transform-origin: 50% 75%; }
+.av-hat.hat-lutin { width: 70%; height: 70%; left: 43%; top: -54%; transform: rotate(22deg); transform-origin: 50% 75%; }
 .av-hat.hat-renne { width: 110%; height: 110%; left: -5%; top: -82%; }
-.av-hat.hat-sapin { width: 47%; height: 47%; left: 65%; top: -26%; transform: rotate(28deg); transform-origin: 50% 75%; }
+.av-hat.hat-sapin { width: 54%; height: 54%; left: 49%; top: -38%; transform: rotate(22deg); transform-origin: 50% 75%; }
 .av-hat.hat-houx { width: 100%; height: 100%; left: 0; top: -86%; }
 .av-hat.hat-etoile { width: 59%; height: 59%; left: 20%; top: -42%; }
 .brand:has(> .av-hat), .pf-avatar:has(> .av-hat) { position: relative; overflow: visible; }
