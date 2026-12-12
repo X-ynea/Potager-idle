@@ -200,6 +200,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 - Succès « Pique-nique » : préparer le Grand pique-nique (1, 5 puis 15 fois, titre « Roi du pique-nique »).
 - Graines du marché : filtre « Saison » (plantes de la saison, et hybrides dont un parent est de saison).
 - Moins de blé et de pommes de terre dans les recettes : soupe de carottes, gnocchis roses, tarte aux fraises, velouté de potiron, velouté lunaire, gratin, soupe de betterave, fondue de poireaux, tarte aux asperges, tourte, velouté nuage, tarte rubis, soupe de cresson, velouté de châtaignes et gâteau aux noisettes changent d’ingrédients.
+- Sur ordinateur, les bacs du jardin sont moins gros.
 - Jardin commun : les commandes livrées par un autre, sans part pour toi, sont regroupées en une seule nouvelle (« X a livré 5 commandes »).
 
 ### 4.2.6

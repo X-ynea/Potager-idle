@@ -2485,3 +2485,5 @@ body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 .float.gain-elf { color: #2f8a3e; }
 .pest.pest-gift { display: block; width: 40%; right: 5%; bottom: 13%; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); animation: giftWiggle 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes giftWiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
+/* Ordinateur : bacs moins gros (plus d'herbe autour, le jardin garde sa largeur) */
+@media (min-width: 1000px) { .garden { --side: 13%; } .garden .plots { margin-inline: var(--side); } }
