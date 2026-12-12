@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.2.6
+- Vente : le prix affiché compte maintenant le bonus de pièces (+5 %), comme ce qu’on reçoit vraiment.
+- Noël : les amis qui n’ont pas encore la mise à jour ont aussi un accessoire au hasard sur leur photo ; pas d’accessoire sur les petites photos à côté des plantes du jardin commun.
+
 ### 4.2.5
 - Correction : l’Asperge rubis (graines, récoltes et découverte) se transformait en Patate cœur à chaque chargement de la partie, à cause d’une ancienne conversion de la version 0.19.
 

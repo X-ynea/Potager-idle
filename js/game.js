@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.2.5" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.2.6" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1278,11 +1278,11 @@ function invBody(ctx, cat, selKey = ctx) {
     det = detail(selKey, seedArt(k), `Graines de ${d.name.toLowerCase()}`, d.desc, mi("En stock", cnt(bag, k)) + mi("Pousse", growDur(d.time * 1000 / plantSpeed(k))) + mi("Vente", fmt(d.sell)),
       "", `<button class="btn big" data-act="plantFromInv" data-arg="${k}">Planter au jardin</button>`);
   } else {
-    const n = cnt(itemBag(k), k), v = itemVal(k);
+    const n = cnt(itemBag(k), k), v = Math.round(itemVal(k) * coinMult()); // prix réellement reçu (bonus de pièces compris)
     const uses = (cat === "crops" || cat === "wild") && !isGold(k) ? RORDER.filter(r => RECIPES[r].need[k]) : [];
-    det = detail(selKey, itemArt(k), itemName(k), itemDesc(k), mi("En stock", n) + mi("Prix", fmt(v)) + mi("Total", fmt(n * v)),
+    det = detail(selKey, itemArt(k), itemName(k), itemDesc(k), mi("En stock", n) + mi("Prix", fmt(v)) + mi("Total", fmt(Math.round(n * itemVal(k) * coinMult()))),
       uses.length ? `<p class="uses">Sert pour : ${uses.map(r => RECIPES[r].name).join(", ")}</p>` : "",
-      `<button class="btn big ghost" data-act="sell" data-arg="${k}:one"><span class="sb-l">Vendre 1</span><span class="sb-p">${priceTag(v)}</span></button><button class="btn big" data-act="sell" data-arg="${k}:all"><span class="sb-l">Vendre tout</span><span class="sb-p">${priceTag(n * v)}</span></button>`);
+      `<button class="btn big ghost" data-act="sell" data-arg="${k}:one"><span class="sb-l">Vendre 1</span><span class="sb-p">${priceTag(v)}</span></button><button class="btn big" data-act="sell" data-arg="${k}:all"><span class="sb-l">Vendre tout</span><span class="sb-p">${priceTag(Math.round(n * itemVal(k) * coinMult()))}</span></button>`);
   }
   const grid = keys.map(x => tile(cat === "seeds" ? seedArt(x) : itemArt(x), { act: "sel", arg: `${selKey}:${x}`, sel: x === k, label: itemName(x), count: cnt(cat === "seeds" ? bag : itemBag(x), x), badge: cat === "seeds" ? seasonBadge(x) : itemBadge(x) })).join("");
   const fill = Math.max(8, Math.ceil(keys.length / 4) * 4) - keys.length;
@@ -1344,7 +1344,7 @@ const sellVal = D => k => D[k] ? D[k].sell || 0 : 0; // objet inconnu (ancienne 
 const SELL_ALL = { crops: ["Vendre toute la récolte", () => S.crops, sellVal(PLANTS)], wild: ["Vendre toutes les trouvailles", () => S.wild, sellVal(WILD)], dishes: ["Vendre tous les plats", () => S.dishes, sellVal(RECIPES)] };
 const sellAllTotal = c => { const [, bag, val] = SELL_ALL[c]; return Object.keys(bag()).reduce((t, k) => t + cnt(bag(), k) * val(k), 0)
   + (c === "crops" ? Object.keys(S.golden || {}).filter(k => isGold(k) && PLANTS[goldBase(k)]).reduce((t, k) => t + cnt(S.golden, k) * itemVal(k), 0) : 0); };
-const sellAllBtn = c => { const tot = sellAllTotal(c); return tot ? `<button class="btn peach" data-act="sellAll" data-arg="${c}">${SELL_ALL[c][0]}&nbsp;· ${priceTag(tot)}</button>` : ""; };
+const sellAllBtn = c => { const tot = Math.round(sellAllTotal(c) * coinMult()); /* avec le bonus de pièces, comme à la vente */ return tot ? `<button class="btn peach" data-act="sellAll" data-arg="${c}">${SELL_ALL[c][0]}&nbsp;· ${priceTag(tot)}</button>` : ""; };
 function marketSell() {
   const tot = ORDER.reduce((s, k) => s + cnt(S.crops, k) * PLANTS[k].sell, 0);
   const cats = [["crops", "Récoltes"], ["wild", "Balades"], ["dishes", "Plats"]];

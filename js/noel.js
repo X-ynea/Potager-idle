@@ -55,6 +55,9 @@ function myHat() {
 }
 // Accessoire posé sur un avatar (le parent doit le laisser dépasser : voir .has-hat dans le CSS).
 const hatHTML = k => k && HAT_KEYS.includes(k) && noelOn() ? `<i class="av-hat hat-${k}" style="background-image:url('${hatSrc(k)}')" aria-hidden="true"></i>` : "";
+// Ami sans accessoire (ancienne version, ou profil pas encore mis à jour) : un accessoire au hasard, fixe pour sa photo
+// et qui change tous les 3 jours. Ceux qui ont choisi « Aucun » ne l'envoient pas : ils en ont un aussi, tant pis, c'est Noël.
+const friendHat = a => { let h = 7; for (const c of String(a || "leaf").slice(-40)) h = (h * 31 + c.charCodeAt(0)) % 1e6; return HAT_KEYS[(h + Math.floor(dayNum(gameDate()) / 3)) % HAT_KEYS.length]; };
 const hatOf = a => { const m = /#h=([a-z]+)$/.exec(a || ""); return m ? m[1] : null; };
 const myAvatarHTML = () => `<img src="${esc(avatarSrc())}" alt="">${hatHTML(myHat())}`;
 function noelHatPickerHTML() {
