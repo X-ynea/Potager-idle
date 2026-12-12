@@ -174,8 +174,15 @@ const AVENT_ACTS = {
 };
 const avTestHTML = () => {
   const y = new Date().getFullYear(), cur = testDate() || "";
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const opts = [["", "Auto"], [`${y}-12-08`, "8 déc."], [`${y}-12-20`, "20 déc."], [`${y}-12-24`, "24 déc."], [`${y}-12-26`, "26 déc."], [`${y + 1}-01-01`, "1er janv."]];
+  // 4.4 : le jour de chaque fête (sa prochaine date à partir d'aujourd'hui, la vraie date).
+  const now = new Date(), fetes = Object.keys(FETES).filter(k => k !== "noel").map(k => {
+    const w = feteNext(k, now); return w && [iso(w.day), FETES[k].tag]; }).filter(Boolean);
   return `<span class="small muted">Date (calendrier de l’avent, Noël)</span>
     <div class="seg seg6 test-season">${opts.map(([k, l]) => `<button data-act="setTestDate" data-arg="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>
+    <span class="small muted">Jour des fêtes (le thème et la boutique durent une semaine avant et après)</span>
+    <div class="seg test-fetes">${fetes.map(([k, l]) => `<button data-act="setTestDate" data-arg="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>
+    <div class="set-row"><span>Autre date</span><input type="date" value="${cur}" data-input="setTestDate" aria-label="Date de test"></div>
     <div class="set-row"><span>Calendrier de l’avent</span><button class="btn ghost sm" data-act="avReset">Remettre à zéro</button></div>`;
 };
