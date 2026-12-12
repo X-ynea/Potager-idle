@@ -50,7 +50,7 @@ const FLOWS = {
       hl: () => tutoEclair(), done: () => tutoF("eclair") || S.plots.some(p => p.seed === "radis_eclair" && p.waterUntil > now()) },
     { text: () => `Tu vois ? Une fois arrosé, ça pousse à toute vitesse : l’anneau vert se remplit, l’anneau bleu montre l’eau qui reste. Un arrosage tient ${UPG.water.values[S.upg.water]} minutes. Dès que l’étoile brille, cueille ton radis !`,
       hl: () => tutoEclair(), done: () => tutoF("eclair") },
-    { text: () => `Oh, regarde : ${(["libellule", "coccinelle"].includes(VISITOR().name) ? "une " : "un ") + VISITOR().name} ! Les petits visiteurs passent de temps en temps au-dessus du jardin. Touche-le avant qu’il s’envole : il laisse quelques pièces.`,
+    { text: () => `Oh, regarde : ${(["libellule", "coccinelle"].includes(VISITOR().name) || VISITOR().fem ? "une " : "un ") + VISITOR().name} ! Les petits visiteurs passent de temps en temps au-dessus du jardin. Touche-le avant qu’il s’envole : il laisse quelques pièces.`,
       enter: () => { tutoState().mark = { b: S.stats.butterflies }; },
       tick: () => { if (!document.querySelector(".butterfly")) spawnButterfly(true); },
       hl: ".butterfly", done: () => S.stats.butterflies > (tutoMark().b ?? 0) },

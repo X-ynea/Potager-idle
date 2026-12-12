@@ -6,7 +6,7 @@
    en haut. Un réglage permet de couper le thème. La date vient de gameDate() (js/avent.js) : modifiable en version de test. */
 const noelDate = () => { const d = gameDate(); return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() === 1; };
 // Plantes et recettes de Noël : en vente du 25 décembre au 1er janvier (même si le thème est coupé).
-const xmasShop = () => { const d = gameDate(); return d.getMonth() === 11 && d.getDate() >= 25 || d.getMonth() === 0 && d.getDate() === 1; };
+const xmasShop = () => feteShop("noel"); // (js/fetes.js)
 const noelOn = () => noelDate() && typeof S === "object" && S && S.settings?.noel !== false;
 
 // Remplace le nuisible de la saison : il se retire pareil et compte pour les mêmes succès et objectifs.
@@ -16,19 +16,14 @@ const NOEL_PEST = { key: "gift", one: "Un cadeau", name: "cadeau", remove: "Déb
 // Remplace le visiteur de la saison ; attraper un lutin compte comme le visiteur de la saison (carnet d'observation).
 const NOEL_VISITOR = () => ({ key: "elf", name: "lutin", plural: "lutins", label: "Attraper le lutin", count: SEASONS[season()].visitor.key });
 
-const SAPIN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6.5h-2.6l4.4 5.5h-2.8l4.5 5H3.5L8 14H5.2l4.4-5.5H7z" fill="currentColor"/><rect x="10.6" y="19" width="2.8" height="3" rx=".6" fill="currentColor"/></svg>`;
-let noelTabSvg = null;
-// Appelé à chaque rendu : classe « noel » sur la page, et sapin à la place de la pousse dans l'onglet Jardin.
+// Appelé à chaque rendu : classe « noel » sur la page et guirlande en haut (le sapin de l'onglet Jardin : feteApply, js/fetes.js).
 function noelApply() {
   const on = noelOn();
   if (typeof updateBrand === "function") updateBrand(); // accessoire sur la photo (il change aussi tous les 3 jours en aléatoire)
-  if (document.body.classList.contains("noel") === on && (noelTabSvg !== null) === on) return;
+  if (document.body.classList.contains("noel") === on) return;
   document.body.classList.toggle("noel", on);
   const top = document.querySelector(".top"), g = top?.querySelector(".noel-garland");
   if (on && top && !g) top.insertAdjacentHTML("afterbegin", `<div class="noel-garland" aria-hidden="true"></div>`); else if (!on) g?.remove();
-  const svg = document.querySelector('.tabs [data-arg="garden"] svg'); if (!svg) return;
-  if (on && noelTabSvg === null) { noelTabSvg = svg.outerHTML; svg.outerHTML = SAPIN_SVG; }
-  else if (!on && noelTabSvg !== null) { svg.outerHTML = noelTabSvg; noelTabSvg = null; }
 }
 const noelSettingHTML = () => noelDate() ? `<div class="set-row"><span>Décorations de Noël</span><button class="switch" role="switch" data-act="toggleNoel" aria-checked="${S.settings.noel !== false}" aria-label="Décorations de Noël"></button></div>` : "";
 const NOEL_ACTS = {

@@ -60,8 +60,9 @@ const season = () => seasonAt(Date.now());
 const seasonDaysLeft = () => { const d = dayNum(Date.now()) - SEASON_ANCHOR_DAY; return 7 - (((d % 7) + 7) % 7); };
 const nextSeason = s => SEASON_ORDER[(SEASON_ORDER.indexOf(s) + 1) % 4];
 const inSeason = k => !!PLANTS[k]?.season && PLANTS[k].season === season();
-const PEST = () => typeof noelOn === "function" && noelOn() ? NOEL_PEST : SEASONS[season()].pest;
-const VISITOR = () => typeof noelOn === "function" && noelOn() ? NOEL_VISITOR() : SEASONS[season()].visitor;
+// Thème de fête (js/fetes.js) ou de Noël (js/noel.js) : un autre embêtement et un autre visiteur que ceux de la saison.
+const PEST = () => typeof noelOn === "function" && noelOn() ? NOEL_PEST : typeof fetePestNow === "function" && fetePestNow() || SEASONS[season()].pest;
+const VISITOR = () => typeof noelOn === "function" && noelOn() ? NOEL_VISITOR() : typeof feteVisitorNow === "function" && feteVisitorNow() || SEASONS[season()].visitor;
 
 /* Icônes de saison : fleur, soleil, feuille, flocon. */
 const SEASON_ICON = {
@@ -74,14 +75,15 @@ const seasonIcon = (s, cls = "") => `<span class="sz-ico sz-${s} ${cls}" title="
 // Petite icône posée sur la vignette d'une plante de saison (herbier, graines, marché…).
 // En couleur pour la saison en cours, en grisé pour les autres saisons (4.0.91).
 // Plantes qu'on ne trouve qu'à leur saison (« only ») : un anneau de la couleur de la saison autour de l'icône.
-const seasonBadge = k => { const d = PLANTS[k]; if (!d?.season) return "";
+const seasonBadge = k => { const d = PLANTS[k]; if (!d?.season) return d?.fete && typeof feteBadge === "function" ? feteBadge(d.fete) : "";
   const cls = "sz-badge" + (inSeason(k) ? "" : " off") + (d.only ? " only" : "");
   const note = d.only ? " · seulement à sa saison" : "", off = inSeason(k) ? "" : " (pas en ce moment)";
   return seasonIcon(d.season, cls).replace(/title="([^"]*)"/, `title="$1${off}${note}"`); };
 
 // Même icône sur les recettes (4.1.4) : entourée si la recette utilise une plante exclusive de sa saison
 // (celles du succès « Cuisine de saison »), simple et en couleur si elle utilise un légume de la saison en cours.
-const recipeBadge = r => { const ks = Object.keys(RECIPES[r]?.need || {}).filter(k => PLANTS[k]?.season);
+const recipeBadge = r => { if (RECIPES[r]?.fete && typeof feteBadge === "function") return feteBadge(RECIPES[r].fete);
+  const ks = Object.keys(RECIPES[r]?.need || {}).filter(k => PLANTS[k]?.season);
   const ex = ks.find(k => PLANTS[k].only);
   if (ex) return seasonIcon(PLANTS[ex].season, "sz-badge only" + (inSeason(ex) ? "" : " off")).replace(/title="[^"]*"/, `title="Recette de saison (${PLANTS[ex].name.toLowerCase()}, seulement en ${SEASONS[PLANTS[ex].season].name.toLowerCase()}) · compte pour « Cuisine de saison »"`);
   const cur = ks.find(inSeason);
@@ -105,11 +107,11 @@ const PEST_SVG = {
 };
 function pestArt(key) {
   if (SEASON_IMG.has("ui-" + key)) return `<img class="pest pest-${key}" src="assets/img/interface/ui-${key}.webp" alt="">`;
-  return `<span class="pest pest-${key}">${PEST_SVG[key] || ""}</span>`;
+  return `<span class="pest pest-${key}">${PEST_SVG[key] || (typeof FETE_PEST_SVG === "object" && FETE_PEST_SVG[key]) || ""}</span>`;
 }
 
 // Même élément, en simple icône (objectifs du jour, fiche de saison).
-const pestIcon = key => SEASON_IMG.has("ui-" + key) ? `<img src="assets/img/interface/ui-${key}.webp" alt="">` : PEST_SVG[key] || "";
+const pestIcon = key => SEASON_IMG.has("ui-" + key) ? `<img src="assets/img/interface/ui-${key}.webp" alt="">` : PEST_SVG[key] || (typeof FETE_PEST_SVG === "object" && FETE_PEST_SVG[key]) || "";
 /* Visiteurs ailés : papillon, libellule, coccinelle, rouge-gorge. */
 const VISITOR_SVG = {
   dragonfly: `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#bfe6ff" fill-opacity=".85" stroke="#6bb6e6" stroke-width="1.2">
@@ -129,7 +131,7 @@ const VISITOR_SVG = {
 };
 function visitorArt(key) {
   if (SEASON_IMG.has("ui-" + key)) return `<img src="assets/img/interface/ui-${key}.webp" alt="">`;
-  return VISITOR_SVG[key] || `<img src="assets/img/interface/ui-butterfly.webp" alt="">`;
+  return VISITOR_SVG[key] || (typeof FETE_VISITOR_SVG === "object" && FETE_VISITOR_SVG[key]) || `<img src="assets/img/interface/ui-butterfly.webp" alt="">`;
 }
 
 /* Particules de saison : pétales, pollen doré, feuilles mortes, flocons. Boucles CSS infinies. */

@@ -195,6 +195,18 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.4.0
+- Fêtes de l'année : chaque fête a ses graines et ses recettes (toutes végétariennes), en vente une semaine avant et une semaine après (Noël : toujours du 25 décembre au 1er janvier). On les garde ensuite. Elles apparaissent au marché 3 semaines avant, avec l'icône de leur fête (grisée hors période).
+  - Épiphanie : Galette des rois. Chandeleur : Crêpes de la Chandeleur. Thanksgiving : Tarte à la citrouille. 1er avril : Poisson d'avril farci.
+  - Nouvel An chinois : Pak-choï et Mandarine ; Raviolis du Nouvel An et Tangyuan à la mandarine ; hybride Mandarine de feu (mandarine × tomate).
+  - Saint-Valentin : Rose et Cacao ; Cœur fondant et Macarons à la rose ; hybride Rose de minuit (rose × myrtille).
+  - Saint-Patrick : Trèfle et Houblon ; Colcannon au trèfle et Bière de la Saint-Patrick.
+  - Pâques : Vanille et Rhubarbe ; Brioche de Pâques et Crumble à la rhubarbe ; hybride Rhubarbe pastel (rhubarbe × radis).
+  - Halloween : Ail et Physalis ; Soupe de sorcière et Tartelettes lanternes ; hybride Potiron fantôme (potiron × ail).
+- Thèmes de fête (Nouvel An chinois, Saint-Valentin, Saint-Patrick, Pâques, 1er avril, Halloween), une semaine avant et après : guirlande en haut, icône de l'onglet Jardin, un embêtement et un visiteur de fête (enveloppes rouges et dragon de papier, lettres d'amour et cœur ailé, pots d'or et farfadet, œufs en chocolat et cloche de Pâques, poissons d'avril et poisson volant, toiles d'araignée et chauve-souris ; ils comptent pour les mêmes succès et objectifs), et un voisin de fête au village. Deux fêtes en même temps : le thème de la plus proche. Réglage « Décorations de … » pour le couper.
+- Nouveaux succès « Gourmand des fêtes » (recettes de fête) et « Fleurs de fête » (hybrides de fête). « Livre de recettes » et « Herbier complet » ne comptent pas les recettes et hybrides de fête.
+- docs/echanges-valeurs.sql regénéré (plantes et recettes de Noël et des fêtes échangeables) : à relancer dans Supabase.
+
 ### 4.3.1
 - Jardin commun : le bonus de pièces des succès (+5 %) compte aussi pour les commandes communes (et la récompense affichée le montre).
 - Images de la potée au chou et de la fondue de poireaux refaites (elles étaient coupées).

@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.3.1" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.4.0" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -54,12 +54,13 @@ const itemDesc = k => isGold(k) ? `Une ${PLANTS[goldBase(k)].name.toLowerCase()}
 // Une plante déjà récoltée reste disponible, même si son niveau de déblocage a changé.
 // Niveau à partir duquel une plante est accessible (pour un hybride : quand ses deux parents le sont).
 const plantLvl = k => PLANTS[k].hybrid ? Math.max(...PLANTS[k].parents.map(p => PLANTS[p].lvl)) : PLANTS[k].lvl;
-const seedAvailable = k => { const d = PLANTS[k]; if (d.xmas) return S.discovered.includes(k) || cnt(S.seeds, k) > 0 || d.lvl <= S.level && xmasShop();
-  return d.hybrid ? S.hybrids.includes(k) : d.lvl <= S.level || S.discovered.includes(k); };
-// Recette de Noël pas encore apprise : seulement du 25 décembre au 1er janvier.
-const recipeLocked = r => RECIPES[r].lvl > S.level || (!!RECIPES[r].xmas && !S.recipes.includes(r) && !xmasShop());
-// Graines achetables maintenant : les plantes exclusives ne sont vendues que pendant leur saison.
-const seedBuyable = k => seedAvailable(k) && (!PLANTS[k].only || PLANTS[k].season === season()) && (!PLANTS[k].xmas || xmasShop());
+const seedAvailable = k => { const d = PLANTS[k]; if (d.hybrid) return S.hybrids.includes(k);
+  if (d.fete) return S.discovered.includes(k) || cnt(S.seeds, k) > 0 || d.lvl <= S.level && feteShop(d.fete);
+  return d.lvl <= S.level || S.discovered.includes(k); };
+// Recette de fête pas encore apprise : seulement pendant sa fête (js/fetes.js).
+const recipeLocked = r => RECIPES[r].lvl > S.level || (!!RECIPES[r].fete && !S.recipes.includes(r) && !feteShop(RECIPES[r].fete));
+// Graines achetables maintenant : les plantes exclusives ne sont vendues que pendant leur saison, celles des fêtes pendant leur fête.
+const seedBuyable = k => seedAvailable(k) && (!PLANTS[k].only || PLANTS[k].season === season()) && (!PLANTS[k].fete || PLANTS[k].hybrid || feteShop(PLANTS[k].fete));
 const seasonNote = k => { const d = PLANTS[k]; if (!d?.season) return ""; const z = SEASONS[d.season];
   return `Plante ${z.of} : pousse 25 % plus vite ${d.season === "ete" ? "l’été" : d.season === "hiver" ? "l’hiver" : d.season === "automne" ? "l’automne" : "au printemps"}${d.only ? `. Graines vendues seulement à cette saison` : ""}.`; };
 
@@ -231,8 +232,8 @@ function unlockItems(L) {
     for (const [k, n] of [...Object.entries(g.hyb), ...Object.entries(g.seeds)]) out.push({ art: seedArt(k), name: `${n} graine${n > 1 ? "s" : ""} ${/^[aeéèêiîoôuh]/i.test(PLANTS[k].name) ? "d’" : "de "}${PLANTS[k].name.toLowerCase()}`, kind: "Panier du jardinier" });
     out.push({ art: `<img src="assets/img/ui-coin.webp" alt="">`, name: `${fmt(g.coins)} pièces`, kind: "Panier du jardinier" });
   }
-  for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].xmas && PLANTS[k].lvl === L) out.push({ art: seedArt(k), name: PLANTS[k].name, kind: PLANTS[k].only ? `Plante ${SEASONS[PLANTS[k].season].of}, en vente à sa saison` : "Nouvelle graine au marché" });
-  for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].xmas) out.push({ art: dishArt(r), name: RECIPES[r].name, kind: "Nouvelle recette au marché" });
+  for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].fete && PLANTS[k].lvl === L) out.push({ art: seedArt(k), name: PLANTS[k].name, kind: PLANTS[k].only ? `Plante ${SEASONS[PLANTS[k].season].of}, en vente à sa saison` : "Nouvelle graine au marché" });
+  for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].fete) out.push({ art: dishArt(r), name: RECIPES[r].name, kind: "Nouvelle recette au marché" });
   for (const u in UPG) { const i = UPG[u].steps.findIndex(s => s.lvl === L); if (i >= 0) out.push({ art: `<img src="assets/img/${UPG[u].img || "ameliorations/upg-" + u}.webp" alt="">`, name: UPG[u].name, kind: `${UPG[u].desc(UPG[u].values[i + 1])}`, buy: UPG[u].steps[i].cost }); }
   PLOT_STEPS.forEach(s => { if (s.lvl === L) out.push({ art: `<img src="assets/img/ameliorations/upg-plot.webp" alt="">`, name: "Nouvelle parcelle", kind: "Un bac de plus dans le jardin", buy: s.cost }); });
   if (L === 3) out.push({ art: `<img src="assets/img/atelier/greenhouse.webp" alt="">`, name: "La Serre à hybrides", kind: "Croise tes récoltes" });
@@ -250,7 +251,7 @@ function dailyOffer() {
   // Série de jours d'affilée (sans plafond) ; la frise de 7 jours repart à 1 chaque semaine.
   const run = S.daily.last === dayKey(y) ? (S.daily.run || S.daily.streak || 0) + 1 : 1;
   const streak = (run - 1) % 7 + 1, big = streak === 7;
-  const pool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].xmas && seedAvailable(k));
+  const pool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].fete && seedAvailable(k));
   // Une sorte de graine, 2 graines. Fin de semaine : 1 graine de saison et 1 graine d'hybride en plus.
   const seeds = {};
   if (pool.length) seeds[pick(pool)] = 2;
@@ -289,7 +290,7 @@ const GIFT = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" wi
 // Plante exclusive d'une autre saison : on ne peut pas en acheter les graines, donc pas d'objectif dessus.
 const offSeasonPlant = k => !!PLANTS[k].only && PLANTS[k].season !== season();
 const QUEST_TYPES = [
-  { id: "harvestK", w: 5, make: () => { const pool = ORDER.filter(k => !PLANTS[k].hybrid && PLANTS[k].lvl <= S.level && !offSeasonPlant(k) && (!PLANTS[k].xmas || seedBuyable(k))); const k = pick(pool);
+  { id: "harvestK", w: 5, make: () => { const pool = ORDER.filter(k => !PLANTS[k].hybrid && PLANTS[k].lvl <= S.level && !offSeasonPlant(k) && (!PLANTS[k].fete || seedBuyable(k))); const k = pick(pool);
       const n = Math.max(3, Math.min(15, Math.round(2400 / PLANTS[k].time * (1 + S.level / 10)))); return { k, n, text: `Récolter ${n} ${PLANTS[k].name.toLowerCase()}${n > 1 && !/s$/.test(PLANTS[k].name) ? "s" : ""}`, base: PLANTS[k].sell * n }; } },
   { id: "harvest", w: 3, make: () => { const n = 10 + S.level * 2; return { n, text: `Faire ${n} récoltes`, base: n * 8 }; } },
   { id: "cook", w: 4, lvl: 2, make: () => { const n = 2 + Math.floor(S.level / 4); return { n, text: `Cuisiner ${n} plats`, base: n * 45 }; } },
@@ -361,8 +362,8 @@ function showLevelUp() {
 }
 function unlocksAt(L) {
   const out = [];
-  for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].xmas && PLANTS[k].lvl === L) out.push(`graines de ${PLANTS[k].name.toLowerCase()}`);
-  for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].xmas) out.push(`recette « ${RECIPES[r].name} »`);
+  for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].fete && PLANTS[k].lvl === L) out.push(`graines de ${PLANTS[k].name.toLowerCase()}`);
+  for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].fete) out.push(`recette « ${RECIPES[r].name} »`);
   for (const u in UPG) if (UPG[u].steps.some(s => s.lvl === L)) out.push(UPG[u].name.toLowerCase());
   if (PLOT_STEPS.some(s => s.lvl === L)) out.push("une parcelle");
   if (L === 3) out.push("la Serre à hybrides");
@@ -472,13 +473,13 @@ function genOrder() {
   const used = new Set(S.orders.map(o => o.v));
   // Les voisins de saison ne passent que pendant leur saison, et demandent volontiers les plantes de saison.
   // Jamais deux fois le même voisin en même temps.
-  const here = VILLAGERS.map((_, i) => i).filter(i => (!VILLAGERS[i].noel || noelOn()) && (!VILLAGERS[i].season || VILLAGERS[i].season === season()) && (!VILLAGERS[i].balade || !gameLocked(VILLAGERS[i].balade)));
+  const here = VILLAGERS.map((_, i) => i).filter(i => (!VILLAGERS[i].fete || (VILLAGERS[i].fete === "noel" ? noelOn() : feteTheme() === VILLAGERS[i].fete)) && (!VILLAGERS[i].season || VILLAGERS[i].season === season()) && (!VILLAGERS[i].balade || !gameLocked(VILLAGERS[i].balade)));
   const free = here.filter(i => !used.has(i) && i !== S.lastVillager);
   const guest = free.find(i => VILLAGERS[i].season);
   // v4 : un voisin des Balades passe volontiers chercher un de ses plats préférés.
   const fan = free.find(i => VILLAGERS[i].likes && Object.keys(items).some(k => VILLAGERS[i].likes.includes(k)));
-  // Noël : le renne et le père Noël passent souvent.
-  const xmas = free.filter(i => VILLAGERS[i].noel);
+  // Fêtes : leurs voisins (le renne et le père Noël, la colombe de la Saint-Valentin…) passent souvent.
+  const xmas = free.filter(i => VILLAGERS[i].fete);
   const v = xmas.length && Math.random() < .4 ? pick(xmas) : fan != null && Math.random() < .75 ? fan
     : guest != null && Object.keys(items).some(k => inSeason(k)) && Math.random() < .7 ? guest : free.length ? pick(free) : pick(here.filter(i => !used.has(i)));
   S.lastVillager = v;
@@ -904,7 +905,7 @@ function viewSettings() {
       <span class="small muted">Saison</span>
       <div class="seg seg5 test-season">${[["", "Auto"], ...SEASON_ORDER.map(k => [k, SEASONS[k].name])].map(([k, l]) => `<button data-act="setTestSeason" data-arg="${k}" aria-pressed="${(testSeason() || "") === k}">${l}</button>`).join("")}</div>${avTestHTML()}</div>` : ""}
     <div class="set-group"><h3>Confort</h3>
-      ${noelSettingHTML()}<div class="set-row"><span>Sons</span><button class="switch" role="switch" data-act="toggleSound" aria-checked="${S.settings.sound}" aria-label="Sons"></button></div>
+      ${noelSettingHTML()}${feteSettingHTML()}<div class="set-row"><span>Sons</span><button class="switch" role="switch" data-act="toggleSound" aria-checked="${S.settings.sound}" aria-label="Sons"></button></div>
       ${S.settings.sound ? `<div class="set-row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step="0.05" value="${S.settings.volume ?? .6}" data-input="setVolume" aria-label="Volume"></div>` : ""}
       <div class="set-row"><span>Vibrations à la récolte</span><button class="switch" role="switch" data-act="toggleVibrate" aria-checked="${S.settings.vibrate}" aria-label="Vibrations"></button></div>
       <div class="set-row"><span>Notifications<small class="set-sub">Plantes prêtes ou assoiffées, plats et croisements terminés${FRIENDS_ON ? ", messages, échanges reçus et jardin commun" : ""}</small></span><button class="switch" role="switch" data-act="toggleNotif" aria-checked="${!!S.settings.notif}" aria-label="Notifications"></button></div>
@@ -1210,7 +1211,7 @@ function updateGarden(t) {
   document.querySelectorAll("[data-plot]").forEach(el => {
     const i = +el.dataset.plot, p = S.plots[i]; if (!p) return;
     const st = plotState(p, t);
-    const sig = st + (p.seed || "") + (p.seed ? plotStage(p) : "") + plotAge(p, t);
+    const sig = st + (p.seed || "") + (p.seed ? plotStage(p) : "") + plotAge(p, t) + (st === "weed" ? PEST().key : "");
     if (el.dataset.sig !== sig) {
       el.dataset.sig = sig; el.className = "plot " + st; el.innerHTML = plotHTML(p, i, t);
       el.setAttribute("aria-label", plotLabel(p, t));
@@ -1303,13 +1304,13 @@ function marketSeeds() {
     ? detail("seeds", mystery(k), "Variété mystère", `Indice : ${d.hint}`, mi("Où la trouver", "Serre"), "", `<button class="btn big ghost" data-act="tab" data-arg="lab">Essayer un croisement</button>`)
     : detail("seeds", seedArt(k), d.name + (d.hybrid ? ` <small class="hy">Hybride</small>` : "") + (d.season ? " " + seasonIcon(d.season) : ""), d.desc + (d.season ? `<br><span class="sz-note">${seasonNote(k)}</span>` : ""),
       mi("Pousse", growDur(d.time * 1000 / plantSpeed(k))) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp) + mi("En stock", cnt(S.seeds, k)), "",
-      av && !seedBuyable(k) && d.xmas ? `<button class="btn big" disabled>En vente du 25 décembre au 1er janvier</button>`
+      av && !seedBuyable(k) && d.fete ? `<button class="btn big" disabled>${FETES[d.fete].name} : en vente ${feteRange(d.fete)}</button>`
       : av && !seedBuyable(k) ? `<button class="btn big" disabled>En vente ${d.season === "printemps" ? "au printemps" : d.season === "ete" ? "en été" : d.season === "automne" ? "en automne" : "en hiver"}</button>`
       : av ? `<button class="btn big" data-act="buySeed" data-arg="${k}:1" ${S.coins < d.cost ? "disabled" : ""}>Acheter&nbsp;· ${priceTag(d.cost)}</button><button class="btn big ghost" data-act="buySeed" data-arg="${k}:5" ${S.coins < d.cost * 5 ? "disabled" : ""}>×5&nbsp;· ${priceTag(d.cost * 5)}</button>`
-        : `<button class="btn big" disabled>${d.xmas && d.lvl <= S.level ? "Plante de Noël : en vente du 25 décembre au 1er janvier" : `Disponible au niveau ${d.lvl}`}</button>`);
+        : `<button class="btn big" disabled>${d.fete && d.lvl <= S.level ? `Plante ${FETES[d.fete].of} : en vente ${feteRange(d.fete)}` : `Disponible au niveau ${d.lvl}`}</button>`);
   const tileFor = x => {
     const p = PLANTS[x], a = seedAvailable(x), m = p.hybrid && !a;
-    return tile(m ? mystery(x) : seedArt(x), { act: "sel", arg: "seeds:" + x, sel: x === k, label: m ? "Variété mystère" : p.name, locked: !a && !m, count: cnt(S.seeds, x), badge: m ? "" : seasonBadge(x), under: a ? (seedBuyable(x) ? priceTag(p.cost) : p.xmas ? "À Noël" : "Hors saison") : m ? "???" : p.xmas && p.lvl <= S.level ? "25 déc." : `Niv. ${p.lvl}` });
+    return tile(m ? mystery(x) : seedArt(x), { act: "sel", arg: "seeds:" + x, sel: x === k, label: m ? "Variété mystère" : p.name, locked: !a && !m, count: cnt(S.seeds, x), badge: m ? "" : seasonBadge(x), under: a ? (seedBuyable(x) ? priceTag(p.cost) : p.fete ? FETES[p.fete].tag : "Hors saison") : m ? "???" : p.fete && p.lvl <= S.level ? feteStartShort(p.fete) : `Niv. ${p.lvl}` });
   };
   // Tri : achetables d'abord (débloquées, en vente et payables), prix de vente, ordre alphabétique ; les verrouillées à la fin.
   const sm = sortOf("seeds"), ok = x => seedBuyable(x) && S.coins >= PLANTS[x].cost;
@@ -1317,7 +1318,9 @@ function marketSeeds() {
   const srt = l => sm === "none" ? l.sort((a, b) => seedAvailable(b) - seedAvailable(a) || (!seedAvailable(a) && plantLvl(a) - plantLvl(b))) : l.sort(sorter);
   // Filtre « Saison » : les plantes de la saison en cours, et les hybrides dont un parent est de saison.
   const szf = sm === "season" ? x => PLANTS[x].hybrid ? PLANTS[x].parents.some(inSeason) : inSeason(x) : () => true;
-  const base = srt(ORDER.filter(x => !PLANTS[x].hybrid && szf(x))), hyb = srt(ORDER.filter(x => PLANTS[x].hybrid && szf(x)));
+  // Plantes de fête : montrées seulement si on les a déjà eues, ou si leur fête approche (3 semaines avant).
+  const shown = x => !PLANTS[x].fete || PLANTS[x].hybrid || feteShown(PLANTS[x].fete, S.discovered.includes(x) || cnt(S.seeds, x) > 0);
+  const base = srt(ORDER.filter(x => !PLANTS[x].hybrid && szf(x) && shown(x))), hyb = srt(ORDER.filter(x => PLANTS[x].hybrid && szf(x)));
   const found = hyb.filter(seedAvailable).length;
   // Sur ordinateur : la fiche en haut, puis les plantes à gauche et les hybrides à droite.
   return det + sortBar("seeds", [["ready", "Achetables"], ["season", `${seasonIcon(season())}Saison`], ["cost", "Achat"], ["price", "Vente"], ["name", "A → Z"]]) + `<div class="mk-cols"><div class="mk-col"><h3 class="cat-title">Plantes <span class="muted num">${base.filter(seedAvailable).length} / ${base.length}</span></h3><div class="tiles">${base.map(tileFor).join("")}</div></div>
@@ -1327,18 +1330,19 @@ function marketSeeds() {
 const missingHyb = r => Object.keys(RECIPES[r].need).filter(k => PLANTS[k]?.hybrid && !S.hybrids.includes(k));
 function marketRecipes() {
   let r = UI.sel.recipes;
-  if (!RECIPES[r]) r = RORDER.find(x => !S.recipes.includes(x) && RECIPES[x].lvl <= S.level) || RORDER[0];
+  if (!RECIPES[r]) r = RORDER.find(x => !S.recipes.includes(x) && !recipeLocked(x)) || RORDER[0];
   const d = RECIPES[r], own = S.recipes.includes(r), lock = recipeLocked(r), hybLock = !own && missingHyb(r).length > 0;
   const act = own ? `<button class="btn big ghost" data-act="cookGo" data-arg="${r}">Déjà apprise · aller en cuisine</button>`
-    : lock ? `<button class="btn big" disabled>${d.lvl > S.level ? `Disponible au niveau ${d.lvl}` : "Recette de Noël : à apprendre du 25 décembre au 1er janvier"}</button>`
+    : lock ? `<button class="btn big" disabled>${d.lvl > S.level ? `Disponible au niveau ${d.lvl}` : `Recette ${FETES[d.fete].of} : à apprendre ${feteRange(d.fete)}`}</button>`
     : hybLock ? `<button class="btn big ghost" data-act="tab" data-arg="lab">Découvre d’abord l’hybride à la Serre</button>`
     : `<button class="btn big" data-act="buyRecipe" data-arg="${r}" ${S.coins < d.price ? "disabled" : ""}>Apprendre&nbsp;· ${priceTag(d.price)}</button>`;
   const det = detail("recipes", dishArt(r), d.name, d.desc, mi("Cuisson", dur(d.time * 1000)) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp), ingList(d.need), act);
   // Disponibles d'abord, recettes bloquées (niveau trop bas) en bas, par niveau croissant.
-  const sorted = [...RORDER].sort((x, y) => recipeLocked(x) - recipeLocked(y) || (RECIPES[x].lvl > S.level ? RECIPES[x].lvl - RECIPES[y].lvl : 0));
+  // Recettes de fête : montrées seulement si on les connaît, ou si leur fête approche.
+  const sorted = RORDER.filter(x => !RECIPES[x].fete || feteShown(RECIPES[x].fete, S.recipes.includes(x)) || x === r).sort((x, y) => recipeLocked(x) - recipeLocked(y) || (RECIPES[x].lvl > S.level ? RECIPES[x].lvl - RECIPES[y].lvl : 0));
   const tileFor = x => {
     const e = RECIPES[x], o = S.recipes.includes(x), l = recipeLocked(x), h = !o && !l && missingHyb(x).length > 0;
-    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, badge: l || h ? "" : recipeBadge(x), under: o ? `<span class="under-name">${e.name}</span>` : l ? (e.lvl > S.level ? `Niv. ${e.lvl}` : "25 déc.") : h ? "Hybride ?" : priceTag(e.price) });
+    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, badge: l || h ? "" : recipeBadge(x), under: o ? `<span class="under-name">${e.name}</span>` : l ? (e.lvl > S.level ? `Niv. ${e.lvl}` : feteStartShort(e.fete)) : h ? "Hybride ?" : priceTag(e.price) });
   };
   // Celles qui restent à apprendre d'abord (sur ordinateur : les apprises à gauche, les autres à droite).
   const todo = sorted.filter(x => !S.recipes.includes(x)), learned = sorted.filter(x => S.recipes.includes(x));
@@ -1487,7 +1491,7 @@ function atelierView(sub) {
 const VIEWS = { garden: views_garden, market: views_market, kitchen: () => atelierView(views_kitchen), lab: () => atelierView(views_lab), village: views_village, friends: views_friends, balades: views_balades };
 let lastSig = "";
 function sig(t) {
-  const base = [tab, season(), aventSig(), noelOn(), S.coins, S.level, msub, labSel.join(","), JSON.stringify(UI)].join("|");
+  const base = [tab, season(), aventSig(), noelOn(), feteTheme(), S.coins, S.level, msub, labSel.join(","), JSON.stringify(UI)].join("|");
   switch (tab) {
     case "garden": return base + weeklySig() + JSON.stringify([sgPortalHTML(), sgKnown(), mailCount(), typeof tutoBusy === "function" && tutoBusy(), CLOUD.signedIn, fwActive(t).map(w => w.id), decoSig(), S.quests && S.quests.list.map(q => [q.prog, q.claimed]), S.quests && S.quests.bonus, S.plots.length, S.upg, S.crops, S.wild, S.dishes, S.plots.filter(p => !p.seed).length, S.plots.filter(p => plotState(p, t) === "weed").length, S.plots.filter(p => plotState(p, t) === "ripe").length, S.plots.filter(p => plotState(p, t) === "dry").length]);
     case "market": return base + JSON.stringify([S.seeds, S.crops, S.wild, S.dishes, S.recipes, S.upg, S.plots.length, S.hybrids]);
@@ -1508,7 +1512,7 @@ function swapAround(live, fresh, keep, freshKeep) {
   }
 }
 function render(force) {
-  noelApply();
+  noelApply(); feteApply();
   if (document.documentElement.dataset.season !== season()) applyTheme();
   const t = now();
   const s = sig(t);
@@ -1786,7 +1790,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#mod
 document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const re = adoptOtherTab(); tick(now()); render(re); } });
 addEventListener("pagehide", save);
 
-Object.assign(A, AVENT_ACTS, NOEL_ACTS, TUTO_ACTS, PROFILE_ACTS, CLOUD_ACTS, FRIENDS_ACTS, VISIT_ACTS, WATER_ACTS, TRADE_ACTS, LIKE_ACTS, GOAL_ACTS, NEWS3_ACTS, BALADES_ACTS, SG_ACTS);
+Object.assign(A, AVENT_ACTS, NOEL_ACTS, FETE_ACTS, TUTO_ACTS, PROFILE_ACTS, CLOUD_ACTS, FRIENDS_ACTS, VISIT_ACTS, WATER_ACTS, TRADE_ACTS, LIKE_ACTS, GOAL_ACTS, NEWS3_ACTS, BALADES_ACTS, SG_ACTS);
 /* ---------------- Boot ---------------- */
 let nextButterfly = 0, nextWeed = 0;
 function start() {

@@ -37,7 +37,7 @@ const AV_DECO = { 6: "noel_couronne", 13: "noel_sucredorge", 20: "noel_traineau"
 const AV_DECO_DAY = Object.fromEntries(Object.entries(AV_DECO).map(([d, k]) => [k, +d]));
 function avGive(day) {
   const L = S.level, kind = AV_KIND[day];
-  const seedPool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].xmas && seedAvailable(k));
+  const seedPool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].fete && seedAvailable(k));
   const sz = ORDER.filter(k => PLANTS[k].only && PLANTS[k].season === season() && PLANTS[k].lvl <= L);
   const addSeeds = (k, n) => { S.seeds[k] = cnt(S.seeds, k) + n; return { kind: "seeds", k, n }; };
   const addCoins = n => { S.coins += n; return { kind: "coins", n }; };
@@ -91,6 +91,7 @@ function drawGarlands() {
     }
     el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${wire}" fill="none" stroke="#2f7a3a" stroke-width="2.6" stroke-linecap="round"/>${bulbs}</svg>`;
   }
+  if (typeof drawFeteGarlands === "function") drawFeteGarlands();
 }
 { let q = 0; const kick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; drawGarlands(); }); };
   new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true }); addEventListener("resize", kick); }
