@@ -14,7 +14,7 @@ const ACHIEVEMENTS = [
   { id: "double", cat: "garden", name: "Récolte double", desc: "Obtenir une récolte double", value: () => st("doubles"), tiers: [{ n: 1, c: 50, x: 15 }] },
   { id: "full", cat: "garden", name: "Jardin plein", desc: "Avoir toutes ses parcelles plantées en même temps", value: () => st("fullGarden"), tiers: [{ n: 1, c: 40, x: 15 }] },
   { id: "wet", cat: "garden", name: "Toujours humide", desc: n => `Récolter ${n} plantes qui n’ont jamais eu soif`, value: () => st("neverDry"), tiers: [{ n: 20, c: 150, x: 40, deco: "birdbath" }] },
-  { id: "collector", cat: "garden", name: "Collectionneur", desc: "Récolter chacune des 12 plantes de base", value: () => ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && S.discovered.includes(k)).length,
+  { id: "collector", cat: "garden", name: "Collectionneur", desc: "Récolter chacune des 12 plantes de base", value: () => ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].xmas && S.discovered.includes(k)).length,
     tiers: [{ n: 12, c: 400, x: 100, title: "Collectionneur", deco: "scarecrow" }] },
   { id: "seasons", cat: "garden", name: "Quatre saisons", desc: "Récolter les 8 plantes exclusives des saisons", value: () => ORDER.filter(k => PLANTS[k].only && S.discovered.includes(k)).length,
     tiers: [{ n: 2, c: 150, x: 40 }, { n: 8, c: 1500, x: 300, title: "Jardinier des saisons" }] },
@@ -35,8 +35,8 @@ const ACHIEVEMENTS = [
     tiers: [{ n: 10, c: 800, x: 200 }, { n: 50, c: 5000, x: 800, title: "Orpailleur" }] },
   { id: "goldseasons", cat: "garden", name: "Trésor de saison", desc: "Trouver une récolte dorée d’une plante de chaque saison", value: () => new Set((S.goldenFound || []).map(k => PLANTS[k]?.season).filter(Boolean)).size,
     tiers: [{ n: 4, c: 2000, x: 400 }] },
-  { id: "goldall", cat: "garden", name: "Tout l’or du jardin", desc: n => `Trouver toutes les plantes en version dorée (${n})`, value: () => (S.goldenFound || []).filter(k => PLANTS[k] && !PLANTS[k].tuto).length,
-    tiers: [{ n: ORDER.length, c: 20000, x: 2000, title: "Roi Midas du potager" }] },
+  { id: "goldall", cat: "garden", name: "Tout l’or du jardin", desc: n => `Trouver toutes les plantes en version dorée (${n})`, value: () => (S.goldenFound || []).filter(k => PLANTS[k] && !PLANTS[k].tuto && !PLANTS[k].xmas).length,
+    tiers: [{ n: ORDER.filter(k => !PLANTS[k].xmas).length, c: 20000, x: 2000, title: "Roi Midas du potager" }] },
   { id: "first_cross", cat: "lab", name: "Apprenti botaniste", desc: "Réussir son premier croisement", value: () => S.hybrids.length, tiers: [{ n: 1, c: 100, x: 30, title: "Botaniste" }] },
   // Un palier par vague d'hybrides : ceux qui avaient fini l'herbier gardent leur succès (palier I)
   // et ont un nouveau palier à atteindre. Nouveaux hybrides ajoutés au jeu : ajouter un palier ici
@@ -50,6 +50,9 @@ const ACHIEVEMENTS = [
   { id: "chef", cat: "kitchen", name: "Chef", desc: n => `Cuisiner ${fmt(n)} plats`, value: () => st("cooked"),
     tiers: [{ n: 10, c: 100, x: 30 }, { n: 50, c: 500, x: 120 }, { n: 200, c: 2500, x: 400, title: "Chef étoilé", bonus: "cook" }] },
   { id: "book", cat: "kitchen", name: "Livre de recettes", desc: "Connaître toutes les recettes", value: () => S.recipes.length, tiers: [{ n: RORDER.length, c: 1000, x: 200, title: "Gourmet" }] },
+  { id: "picnic", cat: "kitchen", name: "Pique-nique", desc: n => n > 1 ? `Préparer ${n} grands pique-niques` : "Préparer un grand pique-nique avec les trouvailles des balades",
+    value: () => Math.max(st("picnic"), (S.stats.cookedSet || []).includes("pique_nique") ? 1 : 0),
+    tiers: [{ n: 1, c: 600, x: 150 }, { n: 5, c: 2000, x: 400 }, { n: 15, c: 5000, x: 800, title: "Roi du pique-nique" }] },
   { id: "feast", cat: "kitchen", name: "Grand festin", desc: "Cuisiner le Gâteau des moissons", value: () => st("gateau"), tiers: [{ n: 1, c: 3000, x: 500, title: "Maître des moissons", deco: "rabbit" }] },
 
   { id: "neighbor", cat: "village", name: "Bon voisin", desc: n => `Livrer ${n} commandes`, value: () => st("orders"),

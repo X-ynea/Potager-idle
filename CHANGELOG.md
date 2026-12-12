@@ -195,6 +195,13 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.3.0
+- Noël : deux plantes, la Cannelle et la Pomme d’hiver, et deux recettes, Pommes au four et Pain d’épices. Graines et recettes en vente du 25 décembre au 1er janvier ; on les garde ensuite.
+- Succès « Pique-nique » : préparer le Grand pique-nique (1, 5 puis 15 fois, titre « Roi du pique-nique »).
+- Graines du marché : filtre « Saison » (plantes de la saison, et hybrides dont un parent est de saison).
+- Moins de blé et de pommes de terre dans les recettes : soupe de carottes, gnocchis roses, tarte aux fraises, velouté de potiron, velouté lunaire, gratin, soupe de betterave, fondue de poireaux, tarte aux asperges, tourte, velouté nuage, tarte rubis, soupe de cresson, velouté de châtaignes et gâteau aux noisettes changent d’ingrédients.
+- Jardin commun : les commandes livrées par un autre, sans part pour toi, sont regroupées en une seule nouvelle (« X a livré 5 commandes »).
+
 ### 4.2.6
 - Vente, commandes du village et quêtes du jour : le prix affiché compte maintenant le bonus de pièces (+5 %), comme ce qu’on reçoit vraiment.
 - Noël : les amis qui n’ont pas encore la mise à jour ont aussi un accessoire au hasard sur leur photo ; pas d’accessoire sur les petites photos à côté des plantes du jardin commun.

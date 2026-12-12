@@ -5,6 +5,8 @@
    le renne et le père Noël au village, un bonnet sur la photo de profil, un sapin pour l'onglet Jardin et une guirlande
    en haut. Un réglage permet de couper le thème. La date vient de gameDate() (js/avent.js) : modifiable en version de test. */
 const noelDate = () => { const d = gameDate(); return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() === 1; };
+// Plantes et recettes de Noël : en vente du 25 décembre au 1er janvier (même si le thème est coupé).
+const xmasShop = () => { const d = gameDate(); return d.getMonth() === 11 && d.getDate() >= 25 || d.getMonth() === 0 && d.getDate() === 1; };
 const noelOn = () => noelDate() && typeof S === "object" && S && S.settings?.noel !== false;
 
 // Remplace le nuisible de la saison : il se retire pareil et compte pour les mêmes succès et objectifs.

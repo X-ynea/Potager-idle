@@ -65,7 +65,20 @@ async function takeSGNews(notify) {
   let rows; try { rows = await CLOUD.rpc("sg_news"); } catch (e) { return; }
   if (!Array.isArray(rows) || !rows.length) return;
   const list = Array.isArray(S.news) ? S.news : (S.news = []);
-  for (const n of rows) { const f = SG_NEWS[n.kind]; if (!f) continue; const [html, title, body] = f(n);
+  for (const n of rows) { const f = SG_NEWS[n.kind]; if (!f) continue;
+    // Commandes livrées par un autre, sans part pour moi : regroupées en une seule nouvelle (tant qu'elle n'est pas lue).
+    if (n.kind === "delivered" && !n.rewarded) {
+      if (list.some(x => x.k === "g" + n.id || (x.ids || []).includes(n.id))) continue;
+      const grp = `${n.who}|${n.garden}`;
+      let g = list.find(x => x.grp === grp && !x.read);
+      if (!g) { g = { k: "gd" + n.id, grp, ids: [], n: 0, kind: "g", read: false, at: 0 }; list.push(g); }
+      g.ids = [...g.ids, n.id].slice(-50); g.n++; g.at = Math.max(g.at, Date.parse(n.at) || Date.now());
+      const what = g.n > 1 ? `${g.n} commandes` : "une commande";
+      g.html = `🧺 <b>${esc(n.who)}</b> a livré ${what} au jardin « ${esc(n.garden)} ». Pas de récompense cette fois : plante ou récolte les légumes d’une commande pour avoir ta part.`;
+      if (notify) NOTIF.show("sggrp:" + grp, "Jardin commun", `${n.who} a livré ${what}.`, 0);
+      continue;
+    }
+    const [html, title, body] = f(n);
     if (!list.some(x => x.k === "g" + n.id)) list.push({ k: "g" + n.id, at: Date.parse(n.at) || Date.now(), html, kind: "g", read: false });
     if (notify) NOTIF.show("sgnews:" + n.id, title, body, 0); }
   save(); render(true);

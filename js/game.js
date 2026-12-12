@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.2.6" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.3.0" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -54,9 +54,12 @@ const itemDesc = k => isGold(k) ? `Une ${PLANTS[goldBase(k)].name.toLowerCase()}
 // Une plante déjà récoltée reste disponible, même si son niveau de déblocage a changé.
 // Niveau à partir duquel une plante est accessible (pour un hybride : quand ses deux parents le sont).
 const plantLvl = k => PLANTS[k].hybrid ? Math.max(...PLANTS[k].parents.map(p => PLANTS[p].lvl)) : PLANTS[k].lvl;
-const seedAvailable = k => { const d = PLANTS[k]; return d.hybrid ? S.hybrids.includes(k) : d.lvl <= S.level || S.discovered.includes(k); };
+const seedAvailable = k => { const d = PLANTS[k]; if (d.xmas) return S.discovered.includes(k) || cnt(S.seeds, k) > 0 || d.lvl <= S.level && xmasShop();
+  return d.hybrid ? S.hybrids.includes(k) : d.lvl <= S.level || S.discovered.includes(k); };
+// Recette de Noël pas encore apprise : seulement du 25 décembre au 1er janvier.
+const recipeLocked = r => RECIPES[r].lvl > S.level || (!!RECIPES[r].xmas && !S.recipes.includes(r) && !xmasShop());
 // Graines achetables maintenant : les plantes exclusives ne sont vendues que pendant leur saison.
-const seedBuyable = k => seedAvailable(k) && (!PLANTS[k].only || PLANTS[k].season === season());
+const seedBuyable = k => seedAvailable(k) && (!PLANTS[k].only || PLANTS[k].season === season()) && (!PLANTS[k].xmas || xmasShop());
 const seasonNote = k => { const d = PLANTS[k]; if (!d?.season) return ""; const z = SEASONS[d.season];
   return `Plante ${z.of} : pousse 25 % plus vite ${d.season === "ete" ? "l’été" : d.season === "hiver" ? "l’hiver" : d.season === "automne" ? "l’automne" : "au printemps"}${d.only ? `. Graines vendues seulement à cette saison` : ""}.`; };
 
@@ -228,8 +231,8 @@ function unlockItems(L) {
     for (const [k, n] of [...Object.entries(g.hyb), ...Object.entries(g.seeds)]) out.push({ art: seedArt(k), name: `${n} graine${n > 1 ? "s" : ""} ${/^[aeéèêiîoôuh]/i.test(PLANTS[k].name) ? "d’" : "de "}${PLANTS[k].name.toLowerCase()}`, kind: "Panier du jardinier" });
     out.push({ art: `<img src="assets/img/ui-coin.webp" alt="">`, name: `${fmt(g.coins)} pièces`, kind: "Panier du jardinier" });
   }
-  for (const k of ORDER) if (!PLANTS[k].hybrid && PLANTS[k].lvl === L) out.push({ art: seedArt(k), name: PLANTS[k].name, kind: PLANTS[k].only ? `Plante ${SEASONS[PLANTS[k].season].of}, en vente à sa saison` : "Nouvelle graine au marché" });
-  for (const r of RORDER) if (RECIPES[r].lvl === L) out.push({ art: dishArt(r), name: RECIPES[r].name, kind: "Nouvelle recette au marché" });
+  for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].xmas && PLANTS[k].lvl === L) out.push({ art: seedArt(k), name: PLANTS[k].name, kind: PLANTS[k].only ? `Plante ${SEASONS[PLANTS[k].season].of}, en vente à sa saison` : "Nouvelle graine au marché" });
+  for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].xmas) out.push({ art: dishArt(r), name: RECIPES[r].name, kind: "Nouvelle recette au marché" });
   for (const u in UPG) { const i = UPG[u].steps.findIndex(s => s.lvl === L); if (i >= 0) out.push({ art: `<img src="assets/img/${UPG[u].img || "ameliorations/upg-" + u}.webp" alt="">`, name: UPG[u].name, kind: `${UPG[u].desc(UPG[u].values[i + 1])}`, buy: UPG[u].steps[i].cost }); }
   PLOT_STEPS.forEach(s => { if (s.lvl === L) out.push({ art: `<img src="assets/img/ameliorations/upg-plot.webp" alt="">`, name: "Nouvelle parcelle", kind: "Un bac de plus dans le jardin", buy: s.cost }); });
   if (L === 3) out.push({ art: `<img src="assets/img/atelier/greenhouse.webp" alt="">`, name: "La Serre à hybrides", kind: "Croise tes récoltes" });
@@ -247,7 +250,7 @@ function dailyOffer() {
   // Série de jours d'affilée (sans plafond) ; la frise de 7 jours repart à 1 chaque semaine.
   const run = S.daily.last === dayKey(y) ? (S.daily.run || S.daily.streak || 0) + 1 : 1;
   const streak = (run - 1) % 7 + 1, big = streak === 7;
-  const pool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && seedAvailable(k));
+  const pool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].xmas && seedAvailable(k));
   // Une sorte de graine, 2 graines. Fin de semaine : 1 graine de saison et 1 graine d'hybride en plus.
   const seeds = {};
   if (pool.length) seeds[pick(pool)] = 2;
@@ -286,7 +289,7 @@ const GIFT = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" wi
 // Plante exclusive d'une autre saison : on ne peut pas en acheter les graines, donc pas d'objectif dessus.
 const offSeasonPlant = k => !!PLANTS[k].only && PLANTS[k].season !== season();
 const QUEST_TYPES = [
-  { id: "harvestK", w: 5, make: () => { const pool = ORDER.filter(k => !PLANTS[k].hybrid && PLANTS[k].lvl <= S.level && !offSeasonPlant(k)); const k = pick(pool);
+  { id: "harvestK", w: 5, make: () => { const pool = ORDER.filter(k => !PLANTS[k].hybrid && PLANTS[k].lvl <= S.level && !offSeasonPlant(k) && (!PLANTS[k].xmas || seedBuyable(k))); const k = pick(pool);
       const n = Math.max(3, Math.min(15, Math.round(2400 / PLANTS[k].time * (1 + S.level / 10)))); return { k, n, text: `Récolter ${n} ${PLANTS[k].name.toLowerCase()}${n > 1 && !/s$/.test(PLANTS[k].name) ? "s" : ""}`, base: PLANTS[k].sell * n }; } },
   { id: "harvest", w: 3, make: () => { const n = 10 + S.level * 2; return { n, text: `Faire ${n} récoltes`, base: n * 8 }; } },
   { id: "cook", w: 4, lvl: 2, make: () => { const n = 2 + Math.floor(S.level / 4); return { n, text: `Cuisiner ${n} plats`, base: n * 45 }; } },
@@ -358,8 +361,8 @@ function showLevelUp() {
 }
 function unlocksAt(L) {
   const out = [];
-  for (const k of ORDER) if (!PLANTS[k].hybrid && PLANTS[k].lvl === L) out.push(`graines de ${PLANTS[k].name.toLowerCase()}`);
-  for (const r of RORDER) if (RECIPES[r].lvl === L) out.push(`recette « ${RECIPES[r].name} »`);
+  for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].xmas && PLANTS[k].lvl === L) out.push(`graines de ${PLANTS[k].name.toLowerCase()}`);
+  for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].xmas) out.push(`recette « ${RECIPES[r].name} »`);
   for (const u in UPG) if (UPG[u].steps.some(s => s.lvl === L)) out.push(UPG[u].name.toLowerCase());
   if (PLOT_STEPS.some(s => s.lvl === L)) out.push("une parcelle");
   if (L === 3) out.push("la Serre à hybrides");
@@ -426,7 +429,7 @@ function genOrder() {
   const crops = ORDER.filter(k => !PLANTS[k].hybrid && seedBuyable(k));
   const hybs = ORDER.filter(k => PLANTS[k].hybrid && seedAvailable(k));
   // Toutes les recettes accessibles à ce niveau (apprises ou non) : ça donne envie d’acheter celles qui manquent.
-  const dishes = RORDER.filter(r => RECIPES[r].lvl <= S.level && dishFeasible(r));
+  const dishes = RORDER.filter(r => !recipeLocked(r) && dishFeasible(r));
   const ok = t => S.level >= t.lvl && S.plots.length >= (t.plots || 0) && (!t.need || (t.need.includes("dish") ? dishes.length : true) && (t.need.includes("hyb") ? hybs.length : true))
     && t.plan.filter(x => x === "c").length <= crops.length;
   const types = ORDER_TYPES.filter(ok);
@@ -566,7 +569,7 @@ const A = {
     if (tot) questProgress("sell", tot);
     if (tot) { const { x, y } = pos(ev); earn(tot, x, y); } commit();
   },
-  buyRecipe(r) { const d = RECIPES[r]; if (S.coins < d.price || S.recipes.includes(r) || d.lvl > S.level || missingHyb(r).length) return; S.coins -= d.price; S.recipes.push(r); commit(); },
+  buyRecipe(r) { const d = RECIPES[r]; if (S.coins < d.price || S.recipes.includes(r) || recipeLocked(r) || missingHyb(r).length) return; S.coins -= d.price; S.recipes.push(r); commit(); },
   buyUpg(u) {
     S.upgBought017 = true; const step = UPG[u].steps[S.upg[u]]; if (!step || S.coins < step.cost || S.level < step.lvl) return; S.coins -= step.cost; S.upg[u]++; if (u === "guard") S.plots.forEach(p => { p.weed = false; });
     // Un objectif du jour devenu inutile (arroser, chasser les embêtements) : terminé et récompensé tout de suite.
@@ -588,7 +591,7 @@ const A = {
   },
   serve(i, ev) {
     const c = S.cooking[+i]; if (!c || c.end > now()) return;
-    SFX.play("cook"); questProgress("cook"); S.cooking.splice(+i, 1); S.dishes[c.r] = cnt(S.dishes, c.r) + 1; S.stats.cooked++; S.stats.cookedSet = [...new Set([...(S.stats.cookedSet || []), c.r])]; if (c.r === "gateau") S.stats.gateau = st("gateau") + 1;
+    SFX.play("cook"); questProgress("cook"); S.cooking.splice(+i, 1); S.dishes[c.r] = cnt(S.dishes, c.r) + 1; S.stats.cooked++; S.stats.cookedSet = [...new Set([...(S.stats.cookedSet || []), c.r])]; if (c.r === "gateau") S.stats.gateau = st("gateau") + 1; if (c.r === "pique_nique") S.stats.picnic = st("picnic") + 1;
     const { x, y } = pos(ev); addXp(RECIPES[c.r].xp); floatText(`+${RECIPES[c.r].xp} XP`, x, y); commit();
   },
   labPick(k) {
@@ -1300,21 +1303,24 @@ function marketSeeds() {
     ? detail("seeds", mystery(k), "Variété mystère", `Indice : ${d.hint}`, mi("Où la trouver", "Serre"), "", `<button class="btn big ghost" data-act="tab" data-arg="lab">Essayer un croisement</button>`)
     : detail("seeds", seedArt(k), d.name + (d.hybrid ? ` <small class="hy">Hybride</small>` : "") + (d.season ? " " + seasonIcon(d.season) : ""), d.desc + (d.season ? `<br><span class="sz-note">${seasonNote(k)}</span>` : ""),
       mi("Pousse", growDur(d.time * 1000 / plantSpeed(k))) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp) + mi("En stock", cnt(S.seeds, k)), "",
-      av && !seedBuyable(k) ? `<button class="btn big" disabled>En vente ${d.season === "printemps" ? "au printemps" : d.season === "ete" ? "en été" : d.season === "automne" ? "en automne" : "en hiver"}</button>`
+      av && !seedBuyable(k) && d.xmas ? `<button class="btn big" disabled>En vente du 25 décembre au 1er janvier</button>`
+      : av && !seedBuyable(k) ? `<button class="btn big" disabled>En vente ${d.season === "printemps" ? "au printemps" : d.season === "ete" ? "en été" : d.season === "automne" ? "en automne" : "en hiver"}</button>`
       : av ? `<button class="btn big" data-act="buySeed" data-arg="${k}:1" ${S.coins < d.cost ? "disabled" : ""}>Acheter&nbsp;· ${priceTag(d.cost)}</button><button class="btn big ghost" data-act="buySeed" data-arg="${k}:5" ${S.coins < d.cost * 5 ? "disabled" : ""}>×5&nbsp;· ${priceTag(d.cost * 5)}</button>`
-        : `<button class="btn big" disabled>Disponible au niveau ${d.lvl}</button>`);
+        : `<button class="btn big" disabled>${d.xmas && d.lvl <= S.level ? "Plante de Noël : en vente du 25 décembre au 1er janvier" : `Disponible au niveau ${d.lvl}`}</button>`);
   const tileFor = x => {
     const p = PLANTS[x], a = seedAvailable(x), m = p.hybrid && !a;
-    return tile(m ? mystery(x) : seedArt(x), { act: "sel", arg: "seeds:" + x, sel: x === k, label: m ? "Variété mystère" : p.name, locked: !a && !m, count: cnt(S.seeds, x), badge: m ? "" : seasonBadge(x), under: a ? (seedBuyable(x) ? priceTag(p.cost) : "Hors saison") : m ? "???" : `Niv. ${p.lvl}` });
+    return tile(m ? mystery(x) : seedArt(x), { act: "sel", arg: "seeds:" + x, sel: x === k, label: m ? "Variété mystère" : p.name, locked: !a && !m, count: cnt(S.seeds, x), badge: m ? "" : seasonBadge(x), under: a ? (seedBuyable(x) ? priceTag(p.cost) : p.xmas ? "À Noël" : "Hors saison") : m ? "???" : p.xmas && p.lvl <= S.level ? "25 déc." : `Niv. ${p.lvl}` });
   };
   // Tri : achetables d'abord (débloquées, en vente et payables), prix de vente, ordre alphabétique ; les verrouillées à la fin.
   const sm = sortOf("seeds"), ok = x => seedBuyable(x) && S.coins >= PLANTS[x].cost;
   const sorter = (a, b) => (seedAvailable(b) - seedAvailable(a)) || (!seedAvailable(a) && PLANTS[a].lvl - PLANTS[b].lvl) || (sm === "name" ? byName(a, b, x => PLANTS[x].name) : sm === "price" ? PLANTS[b].sell - PLANTS[a].sell : sm === "cost" ? PLANTS[a].cost - PLANTS[b].cost : (ok(b) - ok(a)) || byName(a, b, x => PLANTS[x].name)) || (PLANTS[a].lvl - PLANTS[b].lvl);
   const srt = l => sm === "none" ? l.sort((a, b) => seedAvailable(b) - seedAvailable(a) || (!seedAvailable(a) && plantLvl(a) - plantLvl(b))) : l.sort(sorter);
-  const base = srt(ORDER.filter(x => !PLANTS[x].hybrid)), hyb = srt(ORDER.filter(x => PLANTS[x].hybrid));
+  // Filtre « Saison » : les plantes de la saison en cours, et les hybrides dont un parent est de saison.
+  const szf = sm === "season" ? x => PLANTS[x].hybrid ? PLANTS[x].parents.some(inSeason) : inSeason(x) : () => true;
+  const base = srt(ORDER.filter(x => !PLANTS[x].hybrid && szf(x))), hyb = srt(ORDER.filter(x => PLANTS[x].hybrid && szf(x)));
   const found = hyb.filter(seedAvailable).length;
   // Sur ordinateur : la fiche en haut, puis les plantes à gauche et les hybrides à droite.
-  return det + sortBar("seeds", [["ready", "Achetables"], ["cost", "Achat"], ["price", "Vente"], ["name", "A → Z"]]) + `<div class="mk-cols"><div class="mk-col"><h3 class="cat-title">Plantes <span class="muted num">${base.filter(seedAvailable).length} / ${base.length}</span></h3><div class="tiles">${base.map(tileFor).join("")}</div></div>
+  return det + sortBar("seeds", [["ready", "Achetables"], ["season", `${seasonIcon(season())}Saison`], ["cost", "Achat"], ["price", "Vente"], ["name", "A → Z"]]) + `<div class="mk-cols"><div class="mk-col"><h3 class="cat-title">Plantes <span class="muted num">${base.filter(seedAvailable).length} / ${base.length}</span></h3><div class="tiles">${base.map(tileFor).join("")}</div></div>
     <div class="mk-col"><h3 class="cat-title">Hybrides <span class="muted num">${found} / ${hyb.length}</span></h3><div class="tiles">${hyb.map(tileFor).join("")}</div></div></div>`;
 }
 // Hybrides d'une recette pas encore découverts : on ne peut pas l'apprendre avant.
@@ -1322,17 +1328,17 @@ const missingHyb = r => Object.keys(RECIPES[r].need).filter(k => PLANTS[k]?.hybr
 function marketRecipes() {
   let r = UI.sel.recipes;
   if (!RECIPES[r]) r = RORDER.find(x => !S.recipes.includes(x) && RECIPES[x].lvl <= S.level) || RORDER[0];
-  const d = RECIPES[r], own = S.recipes.includes(r), lock = d.lvl > S.level, hybLock = !own && missingHyb(r).length > 0;
+  const d = RECIPES[r], own = S.recipes.includes(r), lock = recipeLocked(r), hybLock = !own && missingHyb(r).length > 0;
   const act = own ? `<button class="btn big ghost" data-act="cookGo" data-arg="${r}">Déjà apprise · aller en cuisine</button>`
-    : lock ? `<button class="btn big" disabled>Disponible au niveau ${d.lvl}</button>`
+    : lock ? `<button class="btn big" disabled>${d.lvl > S.level ? `Disponible au niveau ${d.lvl}` : "Recette de Noël : à apprendre du 25 décembre au 1er janvier"}</button>`
     : hybLock ? `<button class="btn big ghost" data-act="tab" data-arg="lab">Découvre d’abord l’hybride à la Serre</button>`
     : `<button class="btn big" data-act="buyRecipe" data-arg="${r}" ${S.coins < d.price ? "disabled" : ""}>Apprendre&nbsp;· ${priceTag(d.price)}</button>`;
   const det = detail("recipes", dishArt(r), d.name, d.desc, mi("Cuisson", dur(d.time * 1000)) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp), ingList(d.need), act);
   // Disponibles d'abord, recettes bloquées (niveau trop bas) en bas, par niveau croissant.
-  const sorted = [...RORDER].sort((x, y) => (RECIPES[x].lvl > S.level) - (RECIPES[y].lvl > S.level) || (RECIPES[x].lvl > S.level ? RECIPES[x].lvl - RECIPES[y].lvl : 0));
+  const sorted = [...RORDER].sort((x, y) => recipeLocked(x) - recipeLocked(y) || (RECIPES[x].lvl > S.level ? RECIPES[x].lvl - RECIPES[y].lvl : 0));
   const tileFor = x => {
-    const e = RECIPES[x], o = S.recipes.includes(x), l = e.lvl > S.level, h = !o && !l && missingHyb(x).length > 0;
-    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, badge: l || h ? "" : recipeBadge(x), under: o ? `<span class="under-name">${e.name}</span>` : l ? `Niv. ${e.lvl}` : h ? "Hybride ?" : priceTag(e.price) });
+    const e = RECIPES[x], o = S.recipes.includes(x), l = recipeLocked(x), h = !o && !l && missingHyb(x).length > 0;
+    return tile(dishArt(x), { act: "sel", arg: "recipes:" + x, sel: x === r, label: e.name, locked: l || h, check: o, badge: l || h ? "" : recipeBadge(x), under: o ? `<span class="under-name">${e.name}</span>` : l ? (e.lvl > S.level ? `Niv. ${e.lvl}` : "25 déc.") : h ? "Hybride ?" : priceTag(e.price) });
   };
   // Celles qui restent à apprendre d'abord (sur ordinateur : les apprises à gauche, les autres à droite).
   const todo = sorted.filter(x => !S.recipes.includes(x)), learned = sorted.filter(x => S.recipes.includes(x));

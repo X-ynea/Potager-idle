@@ -37,7 +37,7 @@ const AV_DECO = { 6: "noel_couronne", 13: "noel_sucredorge", 20: "noel_traineau"
 const AV_DECO_DAY = Object.fromEntries(Object.entries(AV_DECO).map(([d, k]) => [k, +d]));
 function avGive(day) {
   const L = S.level, kind = AV_KIND[day];
-  const seedPool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && seedAvailable(k));
+  const seedPool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].only && !PLANTS[k].xmas && seedAvailable(k));
   const sz = ORDER.filter(k => PLANTS[k].only && PLANTS[k].season === season() && PLANTS[k].lvl <= L);
   const addSeeds = (k, n) => { S.seeds[k] = cnt(S.seeds, k) + n; return { kind: "seeds", k, n }; };
   const addCoins = n => { S.coins += n; return { kind: "coins", n }; };

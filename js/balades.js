@@ -235,7 +235,7 @@ function foretPick() { const m = foretMain(); return Math.random() < .55 ? m : p
    Pièces : (4 + niveau) par paire ; tout trouvé = 1 sachet de graines d'une des plantes débloquées. */
 const MEMO_T = 25000, MEMO_PAIRS = 8;
 function memoPool() {
-  const base = ORDER.filter(k => !PLANTS[k].hybrid).sort((a, b) => PLANTS[a].lvl - PLANTS[b].lvl);
+  const base = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].xmas).sort((a, b) => PLANTS[a].lvl - PLANTS[b].lvl);
   const open = base.filter(k => PLANTS[k].lvl <= S.level);
   const pool = open.length >= MEMO_PAIRS ? open : base.slice(0, MEMO_PAIRS);
   return [...pool].sort(() => Math.random() - .5).slice(0, MEMO_PAIRS);
@@ -251,7 +251,7 @@ const BASKET = `<img src="assets/img/balades/cuei-basket.webp" alt="" draggable=
 const GAME_IMPL = {
   cueillette: {
     setup(g) {
-      const pool = ORDER.filter(k => !PLANTS[k].hybrid && (PLANTS[k].lvl <= S.level || IS_TEST));
+      const pool = ORDER.filter(k => !PLANTS[k].hybrid && !PLANTS[k].xmas && (PLANTS[k].lvl <= S.level || IS_TEST));
       g.pool = pool.length ? pool : ["radis", "laitue"]; g.items = []; g.next = 300; g.last = 0; g.bx = .5;
       g.el.innerHTML = `<div class="g-top"><button class="g-x" data-act="gameStop" aria-label="Arrêter">${X_SVG}</button><b class="g-name">${GAMES.cueillette.name}</b><span class="g-score"><span class="g-pts">Points</span><b class="num">0</b></span></div>
         <div class="g-time"><i></i></div>
