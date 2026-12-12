@@ -2504,3 +2504,5 @@ body.fete .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 .float.gain-fish, .float.gain-flyfish { color: #2f8fd6; }
 .float.gain-web, .float.gain-bat { color: #6a4a8a; }
 .butterfly.v-leprechaun .bf svg, .butterfly.v-bell .bf svg { animation: hop .45s ease-in-out infinite alternate; }
+/* Vente sur ordinateur : les vignettes des colonnes plus courtes restent serrées en haut (pas étirées sur la hauteur de la plus longue) */
+.sell-col .tiles { align-content: start; align-self: start; }
