@@ -42,7 +42,9 @@ const SEASONS = {
   },
 };
 // Images déjà fournies (les autres sont dessinées en attendant : voir docs/prompts-images.md).
-const SEASON_IMG = new Set(["ui-snail", "ui-butterfly", "ui-weeds", "ui-leaves", "ui-ladybug", "ui-dragonfly", "ui-robin", "ui-frost", "ui-gift", "ui-elf"]);
+const SEASON_IMG = new Set(["ui-snail", "ui-butterfly", "ui-weeds", "ui-leaves", "ui-ladybug", "ui-dragonfly", "ui-robin", "ui-frost", "ui-gift", "ui-elf",
+  // 4.4 : fêtes (js/fetes.js)
+  "ui-hongbao", "ui-dragon", "ui-letter", "ui-cupid", "ui-pot", "ui-leprechaun", "ui-egg", "ui-bell", "ui-fish", "ui-flyfish", "ui-web", "ui-bat"]);
 
 /* Lundi 16 novembre 2026 : début d'une semaine d'automne. */
 const SEASON_ANCHOR_DAY = Date.UTC(2026, 10, 16) / 864e5;

@@ -32,10 +32,14 @@ def remove_flat_bg(im):
     (pas celle à l'intérieur des objets, comme des fleurs blanches) et adoucit les contours."""
     arr = np.array(im.convert("RGB")).astype(np.float32)
     dark = arr[:6, :6].mean() < 128
+    # Fond sombre (noir, vert foncé…) : sa couleur est la médiane des bords de l'image.
+    edge = np.concatenate([arr[0], arr[-1], arr[:, 0], arr[:, -1]])
+    bgc = np.median(edge, axis=0) if dark else np.array([255.0, 255.0, 255.0])
     # « Distance » au fond : 0 = couleur du fond, 255 = très différent.
-    dist = arr.max(axis=2) if dark else 255 - arr.min(axis=2)
+    dist = np.abs(arr - bgc).max(axis=2) if dark else 255 - arr.min(axis=2)
     if dark:
-        candidate = dist <= 20
+        # Noir pur : marge large ; fond coloré (vert foncé…) : marge étroite, pour garder les noirs des dessins.
+        candidate = dist <= (22 if bgc.max() < 12 else 12)
     else:
         # Blanc uni ou faux damier blanc/gris : gris clairs et neutres (sans couleur).
         candidate = (arr.min(axis=2) >= 170) & (arr.max(axis=2) - arr.min(axis=2) <= 8)
@@ -65,8 +69,7 @@ def remove_flat_bg(im):
     alpha = np.where(bg, 0.0, 1.0)
     alpha = np.where(band, np.minimum(alpha, np.clip(dist / 45.0, 0, 1)), alpha)
     safe = np.maximum(alpha, 1e-3)[..., None]
-    base = 0.0 if dark else 255.0
-    rgb = np.where(band[..., None], np.clip((arr - (1 - alpha[..., None]) * base) / safe, 0, 255), arr)
+    rgb = np.where(band[..., None], np.clip((arr - (1 - alpha[..., None]) * bgc) / safe, 0, 255), arr)
     return Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), "RGBA")
 
 

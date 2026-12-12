@@ -9,7 +9,7 @@ Dépose les images brutes dans `assets/raw/` avec ces noms ; une fois traitées 
 Pour chaque plante, 6 images, comme la cannelle et la pomme : `<clé>-seeds` (sachet de graines), `<clé>-grain` (graine en terre),
 `<clé>-sprout` (pousse), `<clé>-young` (jeune plant), `<clé>-3` (plante mûre dans le bac), `<clé>-crop` (la récolte seule).
 
-Les 10 plantes et les 4 hybrides de fête sont faits (planches dans assets/raw/fetes/).
+Tout est fait (planches dans assets/raw/fetes/) ; seuls les voisins de fête gardent leur dessin simple.
 
 | Clé | Plante | Idée pour la plante mûre / la récolte |
 |---|---|---|

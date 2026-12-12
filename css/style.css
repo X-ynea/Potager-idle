@@ -2506,3 +2506,6 @@ body.fete .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 .butterfly.v-leprechaun .bf svg, .butterfly.v-bell .bf svg { animation: hop .45s ease-in-out infinite alternate; }
 /* Vente sur ordinateur : les vignettes des colonnes plus courtes restent serrées en haut (pas étirées sur la hauteur de la plus longue) */
 .sell-col .tiles { align-content: start; align-self: start; }
+.butterfly.v-leprechaun .bf img, .butterfly.v-bell .bf img { animation: hop .45s ease-in-out infinite alternate; }
+.butterfly.v-dragon, .butterfly.v-flyfish { width: 64px; height: 64px; }
+img.pest.pest-web { opacity: .92; }
