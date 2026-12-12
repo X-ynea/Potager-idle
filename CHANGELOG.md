@@ -196,7 +196,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 ## Détail des mises à jour
 
 ### 4.2.6
-- Vente et commandes du village : le prix affiché compte maintenant le bonus de pièces (+5 %), comme ce qu’on reçoit vraiment.
+- Vente, commandes du village et quêtes du jour : le prix affiché compte maintenant le bonus de pièces (+5 %), comme ce qu’on reçoit vraiment.
 - Noël : les amis qui n’ont pas encore la mise à jour ont aussi un accessoire au hasard sur leur photo ; pas d’accessoire sur les petites photos à côté des plantes du jardin commun.
 
 ### 4.2.5

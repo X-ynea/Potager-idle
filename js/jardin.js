@@ -181,7 +181,7 @@ function asSG(fn) { const me = S; S = Object.assign(Object.create(me), { upg: { 
 const sgFake = p => { const s = sgPlot(p); return p?.seed && PLANTS[p.seed] ? { seed: p.seed, grown: s.f * PLANTS[p.seed].time * 1000, waterUntil: +p.water || 0, weed: false, last: sgNow() } : { seed: null }; };
 function sgPlotInner(p, i, t) {
   return asSG(() => { const f = sgFake(p), st = plotState(f, t), by = p?.by ? sgMember(p.by) : null;
-    return { st, sig: st + (f.seed || "") + (f.seed ? plotStage(f) : "") + (by ? by.id : ""), html: plotHTML(f, i, t) + (by && st !== "empty" ? `<span class="sg-by fr-av" title="Planté par ${esc(by.me ? "toi" : by.name)}">${sgAv(by)}</span>` : "") }; });
+    return { st, sig: st + (f.seed || "") + (f.seed ? plotStage(f) : "") + (by ? by.id : ""), html: plotHTML(f, i, t) + (by && st !== "empty" ? `<span class="sg-by fr-av" title="Planté par ${esc(by.me ? "toi" : by.name)}">${sgAv(by).replace(/<i class="av-hat[^>]*><\/i>/, "")}</span>` : "") }; });
 }
 // Chaque commande du jardin commun est passée par un voisin (illustré), le même pour tous les jardiniers.
 function sgVillager(g, i) {

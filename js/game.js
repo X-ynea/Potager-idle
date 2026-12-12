@@ -326,10 +326,10 @@ function questsHTML() {
     ${Q.list.map((q, i) => { const ok = q.prog >= q.n; return `<div class="quest ${q.claimed ? "claimed" : ok ? "ready" : ""}">
       <div class="q-ico">${q.k ? cropArt(q.k) : q.type === "butterfly" ? visitorArt(VISITOR().key) : q.type === "snail" ? pestIcon(PEST().key) : QUEST_ICONS[q.type]}</div>
       <div class="q-txt"><b>${q.text}</b><div class="pbar"><i style="width:${(q.prog / q.n * 100).toFixed(1)}%"></i></div>
-        <span class="small muted num">${fmt(q.prog)} / ${fmt(q.n)}&nbsp;· ${coin}${fmt(q.coins)} · +${q.xp} XP</span></div>
+        <span class="small muted num">${fmt(q.prog)} / ${fmt(q.n)}&nbsp;· ${coin}${fmt(Math.round(q.coins * coinMult()))} · +${q.xp} XP</span></div>
       ${q.claimed ? `<span class="q-done">✓</span>` : `<button class="btn sm" data-act="claimQuest" data-arg="${i}" ${ok ? "" : "disabled"}>Récupérer</button>`}
     </div>`; }).join("")}
-    ${doneAll && !Q.bonus ? `<button class="btn big peach" data-act="claimQuestBonus">Bonus des 3 objectifs&nbsp;· ${coin}${fmt(50 + S.level * 15)}</button>` : ""}
+    ${doneAll && !Q.bonus ? `<button class="btn big peach" data-act="claimQuestBonus">Bonus des 3 objectifs&nbsp;· ${coin}${fmt(Math.round((50 + S.level * 15) * coinMult()))}</button>` : ""}
     ${Q.bonus ? `<p class="small muted" style="margin:0;text-align:center">Tous les objectifs sont faits. Nouveaux objectifs demain !</p>` : ""}
   </section>`;
 }
