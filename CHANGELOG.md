@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.3.1
+- Jardin commun : le bonus de pièces des succès (+5 %) compte aussi pour les commandes communes (et la récompense affichée le montre).
+- Images de la potée au chou et de la fondue de poireaux refaites (elles étaient coupées).
+
 ### 4.3.0
 - Noël : deux plantes, la Cannelle et la Pomme d’hiver, et deux recettes, Pommes au four et Pain d’épices. Graines et recettes en vente du 25 décembre au 1er janvier ; on les garde ensuite.
 - Succès « Pique-nique » : préparer le Grand pique-nique (1, 5 puis 15 fois, titre « Roi du pique-nique »).

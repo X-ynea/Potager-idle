@@ -44,7 +44,7 @@ async function claimSG() {
   let rows; try { rows = await CLOUD.rpc("sg_claim"); } catch (e) { return; }
   if (!Array.isArray(rows) || !rows.length) return;
   for (const r of rows) {
-    S.coins += +r.coins || 0; if (+r.xp) addXp(+r.xp);
+    S.coins += Math.round((+r.coins || 0) * coinMult()); if (+r.xp) addXp(+r.xp); // bonus de pièces des succès, comme au village
     if (r.wild && WILD[r.wild]) S.wild[r.wild] = cnt(S.wild, r.wild) + 1;
     if (r.deco && DECOS[r.deco]) S.goalDecos = [...new Set([...(S.goalDecos || []), r.deco])];
     S.stats.sgOrders = (S.stats.sgOrders || 0) + 1;
@@ -278,7 +278,7 @@ function viewSG(embed) {
     return `<div class="sg-order${o.done ? " done" : ""}"><div class="sg-who"><span class="avatar">${avatar(v)}</span><b>${v.name}</b></div><div class="sg-need">${chips(o.items, o.done)}</div>
       ${bonus ? `<div class="sg-bonus"><span class="sg-bonus-t">Bonus +50 %</span>${chips(bonus, o.done && o.with_bonus)}${!o.done && growing ? `<small class="muted">${growing} ${PLANTS[bk].name.toLowerCase()} en train de pousser</small>` : !o.done ? `<small class="muted">facultatif</small>` : ""}</div>` : ""}
       ${SG.confirm === "deliver:" + i ? `<p class="small sg-warn">${growing} ${PLANTS[bk].name.toLowerCase()} pousse${growing > 1 ? "nt" : ""} pour le bonus. Livrer sans attendre ?</p>` : ""}
-      <div class="sg-reward"><small class="muted">Récompense :</small> ${coin}${fmt(o.coins)} <span class="muted">+${o.xp} XP</span>${o.wild && WILD[o.wild] ? ` <span class="g-give">+ ${wildArt(o.wild)}${WILD[o.wild].name}</span>` : ""}</div>
+      <div class="sg-reward"><small class="muted">Récompense :</small> ${coin}${fmt(Math.round(o.coins * coinMult()))} <span class="muted">+${o.xp} XP</span>${o.wild && WILD[o.wild] ? ` <span class="g-give">+ ${wildArt(o.wild)}${WILD[o.wild].name}</span>` : ""}</div>
       ${o.done ? "" : sgPartLine(o, bonusOk)}${btns}</div>`; }).join("");
   const friends = (typeof FR !== "undefined" ? FR.list : []).filter(f => f.direction === "friend" && !members.some(m => m.id === f.user_id) && !(SG.data.pending || []).some(p => p.id === f.user_id));
   const room = members.length + (SG.data.pending || []).length < 4;
