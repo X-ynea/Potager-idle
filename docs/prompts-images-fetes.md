@@ -9,6 +9,8 @@ Dépose les images brutes dans `assets/raw/` avec ces noms ; une fois traitées 
 Pour chaque plante, 6 images, comme la cannelle et la pomme : `<clé>-seeds` (sachet de graines), `<clé>-grain` (graine en terre),
 `<clé>-sprout` (pousse), `<clé>-young` (jeune plant), `<clé>-3` (plante mûre dans le bac), `<clé>-crop` (la récolte seule).
 
+Les 10 plantes de fête sont faites (planches dans assets/raw/fetes/) ; restent les 4 hybrides.
+
 | Clé | Plante | Idée pour la plante mûre / la récolte |
 |---|---|---|
 | `rose` | Rose (Saint-Valentin) | rosier aux roses rouge velours / un bouquet de trois roses |
