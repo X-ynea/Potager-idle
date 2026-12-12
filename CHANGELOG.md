@@ -205,7 +205,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
   - Halloween : Ail et Physalis ; Soupe de sorcière et Tartelettes lanternes ; hybride Potiron fantôme (potiron × ail).
 - Thèmes de fête (Nouvel An chinois, Saint-Valentin, Saint-Patrick, Pâques, 1er avril, Halloween), une semaine avant et après : guirlande en haut, icône de l'onglet Jardin, un embêtement et un visiteur de fête (enveloppes rouges et dragon de papier, lettres d'amour et cœur ailé, pots d'or et farfadet, œufs en chocolat et cloche de Pâques, poissons d'avril et poisson volant, toiles d'araignée et chauve-souris ; ils comptent pour les mêmes succès et objectifs), et un voisin de fête au village. Deux fêtes en même temps : le thème de la plus proche. Réglage « Décorations de … » pour le couper.
 - Nouveaux succès « Gourmand des fêtes » (recettes de fête) et « Fleurs de fête » (hybrides de fête). « Livre de recettes » et « Herbier complet » ne comptent pas les recettes et hybrides de fête.
-- Images des 10 plantes des fêtes (rose, cacao, pak-choï, mandarine, trèfle, houblon, vanille, rhubarbe, ail, physalis) et des 4 hybrides de fête ; images des 14 plats de fête, des embêtements et des visiteurs de fête.
+- Images des 10 plantes des fêtes (rose, cacao, pak-choï, mandarine, trèfle, houblon, vanille, rhubarbe, ail, physalis) et des 4 hybrides de fête ; images des 14 plats de fête, des embêtements, des visiteurs et des 6 voisins de fête.
 - docs/echanges-valeurs.sql regénéré (plantes et recettes de Noël et des fêtes échangeables) : à relancer dans Supabase.
 
 ### 4.3.1
