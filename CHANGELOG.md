@@ -197,6 +197,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ### 4.3.1
 - Jardin commun : le bonus de pièces des succès (+5 %) compte aussi pour les commandes communes (et la récompense affichée le montre).
+- Vente sur ordinateur : les vignettes des colonnes Balades et Plats ne s’étalent plus sur toute la hauteur.
 - Images de la potée au chou et de la fondue de poireaux refaites (elles étaient coupées).
 
 ### 4.3.0

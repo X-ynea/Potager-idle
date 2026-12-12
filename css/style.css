@@ -2487,3 +2487,5 @@ body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 @keyframes giftWiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
 /* Ordinateur : bacs moins gros (plus d'herbe autour, le jardin garde sa largeur) */
 @media (min-width: 1000px) { .garden { --side: 13%; } .garden .plots { margin-inline: var(--side); } }
+/* Vente sur ordinateur : les vignettes des colonnes plus courtes restent serrées en haut (pas étirées sur la hauteur de la plus longue) */
+.sell-col .tiles { align-content: start; align-self: start; }
