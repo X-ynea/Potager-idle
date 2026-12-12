@@ -42,6 +42,13 @@ def remove_flat_bg(im):
     labels, _ = ndimage.label(candidate)
     border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
     bg = np.isin(labels, border[border > 0])
+    if dark:
+        # Poches de noir enfermées (entre des branches, des feuilles…) : les contours des dessins
+        # ne sont jamais d'un noir pur, on retire donc toute poche de fond assez grande.
+        n = labels.max()
+        ids = np.arange(1, n + 1)
+        size = ndimage.sum(np.ones(labels.shape), labels, ids)
+        bg |= np.isin(labels, ids[size >= POCKET_MIN])
     if not dark:
         # Poches de fond enfermées entre deux objets (ex. entre des graines) : on les retire
         # quand elles contiennent le motif du damier (blanc ET gris), pas un simple reflet blanc.
