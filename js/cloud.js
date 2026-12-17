@@ -56,7 +56,7 @@ const CLOUD = (() => {
   /* Filet de sécurité (4.2.4) : quand deux appareils ont joué chacun de leur côté, la partie gagnante récupère quand même
      les découvertes de l'autre (hybrides, plantes découvertes, recettes apprises, plantes dorées, décos gagnées, succès).
      Jamais après une remise à zéro volontaire. Renvoie le nombre d'éléments repris. */
-  const UNLOCKS = ["hybrids", "discovered", "recipes", "goldenFound", "goalDecos"];
+  const UNLOCKS = ["hybrids", "discovered", "recipes", "goldenFound", "goalDecos", "labFails"];
   function mergeUnlocks(win, lose) {
     if (!win || !lose || (+win.resetAt || 0) !== (+lose.resetAt || 0)) return 0;
     let n = 0;

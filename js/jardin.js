@@ -163,7 +163,7 @@ const CHECK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5
 const CROSS_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
 // Invitation reçue : dans l'onglet Amis et dans la boîte aux lettres.
 const sgInviteHTML = i => `<div class="sg-inv"><span class="fr-av">${friendAvatar(i.avatar)}</span><span class="fr-id"><b>${esc(i.by)} t’invite</b><small>au jardin « ${esc(i.name)} » · ${i.members} jardinier${i.members > 1 ? "s" : ""}</small></span>
-  <span class="sg-inv-acts"><button class="sg-round no" data-act="sgAnswer" data-arg="${i.garden_id}:0" aria-label="Refuser" ${SG.busy ? "disabled" : ""}>${CROSS_ICON}</button><button class="sg-round yes" data-act="sgAnswer" data-arg="${i.garden_id}:1" aria-label="Rejoindre" ${SG.busy ? "disabled" : ""}>${CHECK_ICON}</button></span></div>`;
+  <span class="sg-inv-acts"><button class="sg-round no" data-act="sgAnswer" data-arg="${i.garden_id}:0" aria-label="Refuser" ${SG.busy ? "disabled" : ""}>${CROSS_ICON}</button>${S.level < SG_LVL ? `<small class="sg-inv-lock">Niveau ${SG_LVL} pour rejoindre</small>` : `<button class="sg-round yes" data-act="sgAnswer" data-arg="${i.garden_id}:1" aria-label="Rejoindre" ${SG.busy ? "disabled" : ""}>${CHECK_ICON}</button>`}</span></div>`;
 // Fenêtre de création : nom du jardin et amis à inviter (3 au plus).
 function viewSGNew() {
   const friends = (typeof FR !== "undefined" ? FR.list : []).filter(f => f.direction === "friend"), pick = SG.newPick || [];
@@ -173,7 +173,8 @@ function viewSGNew() {
     <label class="sg-field"><b>Nom du jardin</b><input id="sg-name" maxlength="24" placeholder="Les Copains" value="${esc(SG.name)}" autocomplete="off"></label>
     <h3 class="cat-title">Amis à inviter <span class="muted num">${pick.length} / 3</span></h3>
     ${friends.length ? `<div class="fr-list">${friends.map(f => { const on = pick.includes(f.user_id);
-      return `<button class="fr-row sg-friend${on ? " on" : ""}" data-act="sgNewPick" data-arg="${f.user_id}" aria-pressed="${on}" ${!on && pick.length >= 3 ? "disabled" : ""}><span class="fr-av">${friendAvatar(f.avatar)}</span><span class="fr-id"><b>${esc(f.name)}</b><small>Niv. ${f.level}</small></span><span class="sg-check">${on ? "✓" : ""}</span></button>`; }).join("")}</div>`
+      const low = (+f.level || 0) < SG_LVL;
+      return `<button class="fr-row sg-friend${on ? " on" : ""}" data-act="sgNewPick" data-arg="${f.user_id}" aria-pressed="${on}" ${low || !on && pick.length >= 3 ? "disabled" : ""}><span class="fr-av">${friendAvatar(f.avatar)}</span><span class="fr-id"><b>${esc(f.name)}</b><small>Niv. ${f.level}${low ? ` · le jardin commun ouvre au niveau ${SG_LVL}` : ""}</small></span><span class="sg-check">${on ? "✓" : ""}</span></button>`; }).join("")}</div>`
       : `<p class="small muted" style="margin:0">Ajoute d’abord des amis. Tu pourras aussi les inviter plus tard, depuis le jardin.</p>`}
     <p class="small muted" style="margin:0">Ils recevront une invitation, et pourront accepter ou refuser.</p>
     <button class="btn big" data-act="sgCreate" ${SG.busy ? "disabled" : ""}>${SG.busy ? "Création…" : pick.length ? `Créer et inviter ${pick.length} ami${pick.length > 1 ? "s" : ""}` : "Créer le jardin"}</button>
@@ -301,7 +302,7 @@ function viewSG(embed) {
     <div class="fr-list">${members.map(m => `<div class="fr-row"><span class="fr-av">${sgAv(m)}</span><span class="fr-id"><b>${m.me ? "Toi" : esc(m.name)}${m.owner ? ` <span class="tr-tag">Créateur</span>` : ""}</b><small>Niv. ${m.level} · ${m.planted || 0} / ${SG_PLANTS_DAY} graines aujourd’hui</small></span>
       ${owner && !m.me ? `<span class="fr-acts"><button class="sg-round no" data-act="sgConfirm" data-arg="kick:${m.id}" aria-label="Retirer ${esc(m.name)} du jardin">${CROSS_ICON}</button></span>` : ""}</div>`).join("")}
       ${(SG.data.pending || []).map(p => `<div class="fr-row pending"><span class="fr-av">${friendAvatar(p.avatar)}</span><span class="fr-id"><b>${esc(p.name)}</b><small>Invitation envoyée</small></span>${owner ? `<span class="fr-acts"><button class="btn ghost sm" data-act="sgUninvite" data-arg="${p.id}">Annuler</button></span>` : ""}</div>`).join("")}</div>
-    ${owner && room ? (SG.invite ? `<div class="sg-invite"><b>Inviter un ami</b>${friends.length ? `<div class="fr-list">${friends.map(f => `<div class="fr-row"><span class="fr-av">${friendAvatar(f.avatar)}</span><span class="fr-id"><b>${esc(f.name)}</b></span><span class="fr-acts"><button class="btn sm" data-act="sgInvite" data-arg="${f.user_id}" ${SG.busy ? "disabled" : ""}>Inviter</button></span></div>`).join("")}</div>` : `<p class="small muted" style="margin:0">Tous tes amis sont déjà là, ou invités.</p>`}</div>`
+    ${owner && room ? (SG.invite ? `<div class="sg-invite"><b>Inviter un ami</b>${friends.length ? `<div class="fr-list">${friends.map(f => `<div class="fr-row"><span class="fr-av">${friendAvatar(f.avatar)}</span><span class="fr-id"><b>${esc(f.name)}</b>${(+f.level || 0) < SG_LVL ? `<small>Niv. ${f.level} · pourra être invité au niveau ${SG_LVL}</small>` : ""}</span><span class="fr-acts"><button class="btn sm" data-act="sgInvite" data-arg="${f.user_id}" ${SG.busy || (+f.level || 0) < SG_LVL ? "disabled" : ""}>Inviter</button></span></div>`).join("")}</div>` : `<p class="small muted" style="margin:0">Tous tes amis sont déjà là, ou invités.</p>`}</div>`
       : `<button class="btn ghost" data-act="sgInviteOpen">Inviter un ami</button>`) : ""}
     <div class="sg-end"><button class="btn ghost sg-leave" data-act="sgConfirm" data-arg="leave">Quitter le jardin</button>${owner ? `<button class="btn ghost sg-leave" data-act="sgConfirm" data-arg="delete">Supprimer le jardin</button>` : ""}</div>
     ${sgChatHTML()}</div></div>${sgPopHTML(g)}
@@ -370,7 +371,7 @@ const SG_ACTS = {
     SG.confirm = null;
     sgCall("sg_deliver", { idx: +i, with_bonus: b === "1" }, n => { SG.deliveredAt = Date.now(); SFX.play("success"); toast("🧺 Commande commune livrée"); }); },
   sgInviteOpen() { SG.invite = true; if (typeof loadFriends === "function") loadFriends(); render(true); },
-  sgInvite(id) { sgCall("sg_invite", { target: id }, () => { SFX.play("click"); toast("Invitation envoyée 🌱"); }); },
+  sgInvite(id) { const f = (FR.list || []).find(x => x.user_id === id); if (f && (+f.level || 0) < SG_LVL) return; sgCall("sg_invite", { target: id }, () => { SFX.play("click"); toast("Invitation envoyée 🌱"); }); },
   sgUninvite(id) { sgCall("sg_uninvite", { target: id }); },
   sgConfirm(v) { SG.confirm = v || null; render(true); },
   sgKick(id) { SG.confirm = null; sgCall("sg_leave", { target: id }, () => toast("Jardinier retiré du jardin.")); },
@@ -379,7 +380,7 @@ const SG_ACTS = {
   sgChatClose() { SG.chatOpen = false; SG.say = false; render(true); },
   sgLeave() { SG.confirm = null; sgCall("sg_leave", {}, () => { closeModal(); toast("Tu as quitté le jardin commun."); }); },
   sgNew() { if (!sgOn() || S.level < SG_LVL) return; SG.name = ""; SG.newPick = []; SG.error = ""; if (typeof loadFriends === "function") loadFriends(); modalView = viewSGNew; $("#modal").innerHTML = modalView(); openModal(); SFX.play("click"); },
-  sgNewPick(id) { const p = SG.newPick || []; SG.newPick = p.includes(id) ? p.filter(x => x !== id) : p.length < 3 ? [...p, id] : p; render(true); },
+  sgNewPick(id) { const f = (FR.list || []).find(x => x.user_id === id); if (f && (+f.level || 0) < SG_LVL) return; const p = SG.newPick || []; SG.newPick = p.includes(id) ? p.filter(x => x !== id) : p.length < 3 ? [...p, id] : p; render(true); },
   async sgCreate() {
     if (SG.busy) return;
     const name = (SG.name || "").trim().slice(0, 24) || "Jardin commun", pick = [...(SG.newPick || [])];
@@ -392,7 +393,7 @@ const SG_ACTS = {
       await loadSG(true); SG_ACTS.sgOpen();
     } catch (e) { SG.busy = false; SG.error = sgErr(e); render(true); }
   },
-  sgAnswer(arg) { const [gid, yes] = arg.split(":"); sgCall("sg_answer", { p_garden: +gid, accept: yes === "1" }, () => { if (yes === "1") { SFX.play("success"); toast("Bienvenue au jardin commun ! 🌻"); } }); },
+  sgAnswer(arg) { const [gid, yes] = arg.split(":"); if (yes === "1" && S.level < SG_LVL) return; sgCall("sg_answer", { p_garden: +gid, accept: yes === "1" }, () => { if (yes === "1") { SFX.play("success"); toast("Bienvenue au jardin commun ! 🌻"); } }); },
 };
 document.addEventListener("input", ev => { if (ev.target.id === "sg-name") SG.name = ev.target.value; });
 

@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.4.0" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.4.1" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -623,6 +623,7 @@ const A = {
       S.seeds[L.a] = cnt(S.seeds, L.a) + 1; addXp(1); S.stats.selfCross = (S.stats.selfCross || 0) + 1;
       toast(`Une ${PLANTS[L.a].name.toLowerCase()} avec une ${PLANTS[L.a].name.toLowerCase()}… ça donne une ${PLANTS[L.a].name.toLowerCase()}. Qui l’eût cru ? Tu récupères 1 graine.`, 6000);
     } else {
+      const pk = pairKey(L.a, L.b); S.labFails = S.labFails || []; if (!S.labFails.includes(pk)) S.labFails.push(pk);
       const back = pick([L.a, L.b]); S.seeds[back] = cnt(S.seeds, back) + 1; addXp(3);
       const promising = [L.a, L.b].find(k => ORDER.some(x => PLANTS[x].hybrid && !S.hybrids.includes(x) && PLANTS[x].parents.includes(k)));
       toast(`Pas de nouvelle variété cette fois. Tu récupères 1 graine de ${PLANTS[back].name.toLowerCase()}.${promising ? ` Le ${PLANTS[promising].name.toLowerCase()} semble prometteur avec un autre partenaire…` : ""}`, 6000);
@@ -1427,8 +1428,14 @@ function views_kitchen(parts) {
 function views_lab() {
   const t = now();
   const isKnown = k => S.discovered.includes(k) || S.hybrids.includes(k);
-  const herbCard = k => { const d = PLANTS[k], known = isKnown(k); return `
-      <button class="herb ${known ? "" : "unknown"} ${S.goldenFound.includes(k) ? "has-gold" : ""}" data-act="plantInfo" data-arg="${k}" aria-label="${known || !d.hybrid ? d.name : "Variété mystère"}">${cropArt(k)}${seasonBadge(k)}<b>${known || !d.hybrid ? d.name : "???"}</b>${known ? `<span class="muted">${fmt(d.sell)} pièces</span>` : d.hybrid ? "" : `<span class="muted">Niveau ${d.lvl}</span>`}</button>`; };
+  // Hybride inconnu pas encore faisable : niveau trop bas (ou fête pas en cours).
+  const hybLock = k => { const d = PLANTS[k]; if (!d.hybrid || isKnown(k)) return "";
+    if (plantLvl(k) > S.level) return `Niveau ${plantLvl(k)}`;
+    const f = d.fete || d.parents.map(p => PLANTS[p].fete).find(Boolean);
+    if (f && typeof feteShop === "function" && !feteShop(f) && !d.parents.every(p => cnt(S.crops, p) > 0)) return FETES[f]?.tag || FETES[f]?.name || "Fête";
+    return ""; };
+  const herbCard = k => { const d = PLANTS[k], known = isKnown(k), lk = hybLock(k); return `
+      <button class="herb ${known ? "" : "unknown"} ${lk ? "locked" : ""} ${S.goldenFound.includes(k) ? "has-gold" : ""}" data-act="plantInfo" data-arg="${k}" aria-label="${known || !d.hybrid ? d.name : "Variété mystère"}">${cropArt(k)}${seasonBadge(k)}<b>${known || !d.hybrid ? d.name : "???"}</b>${known ? `<span class="muted">${fmt(d.sell)} pièces</span>` : lk ? `<span class="muted herb-lock">${LOCK}${lk}</span>` : d.hybrid ? `<span class="muted herb-ok">À trouver</span>` : `<span class="muted">Niveau ${d.lvl}</span>`}</button>`; };
   // Les plantes pas encore découvertes vont à la fin, par niveau de déblocage.
   const byKnown = (a, b) => isKnown(b) - isKnown(a) || plantLvl(a) - plantLvl(b); // découvertes d’abord, puis par niveau d’accès
   const baseK = ORDER.filter(k => !PLANTS[k].hybrid).sort(byKnown), hybK = ORDER.filter(k => PLANTS[k].hybrid).sort(byKnown);
@@ -1443,10 +1450,15 @@ function views_lab() {
       ${done ? `<button class="btn peach" data-act="labCollect">Découvrir le résultat</button>` : `<div class="pbar"><i data-pb="${S.lab.end}" data-pd="${LAB_TIME * 1000}"></i></div><span class="small muted num" data-left="${S.lab.end}"></span>`}`;
   } else {
     const have = ORDER.filter(k => cnt(S.crops, k) > 0 && !PLANTS[k].hybrid); // les hybrides ne se croisent pas
-    const [a, b] = labSel;
+    const [a, b] = labSel, fails = S.labFails || [];
+    const tried = a && b && a !== b && fails.includes(pairKey(a, b)), alt = labSel.find(Boolean);
+    // Avec une récolte choisie : les partenaires déjà essayés sans succès sont marqués.
+    const wasTried = k => alt && k !== alt && fails.includes(pairKey(alt, k)) && !(a && b);
     top = `<div class="lab-slots">${[a, b].map((k, i) => k ? `<button class="slot filled" data-act="labClear" data-arg="${i}" aria-label="Retirer ${PLANTS[k].name}">${cropArt(k)}<small>${PLANTS[k].name}</small></button>` : `<div class="slot"><span class="small muted">Choisis une récolte</span></div>`).join('<img class="cauldron" src="assets/img/atelier/cauldron.webp" alt="">')}</div>
-      ${have.length ? `<div class="basket">${have.map(k => `<button class="chip" data-act="labPick" data-arg="${k}" aria-pressed="${labSel.includes(k)}">${cropArt(k)}${PLANTS[k].name} · ${cnt(S.crops, k)}</button>`).join("")}</div>` : `<p class="small muted" style="margin:0">Il te faut des récoltes en stock pour faire un croisement.</p>`}
-      <div class="row"><button class="btn" data-act="labStart" ${a && b ? "" : "disabled"}>Croiser · ${dur(LAB_TIME * 1000)}</button><span class="small muted">Consomme 1 de chaque. Bonne combinaison : 2 graines hybrides.</span></div>`;
+      ${have.length ? `<div class="basket">${have.map(k => `<button class="chip${wasTried(k) ? " tried" : ""}" data-act="labPick" data-arg="${k}" aria-pressed="${labSel.includes(k)}" ${wasTried(k) ? `title="Déjà essayé avec ${PLANTS[alt].name.toLowerCase()}"` : ""}>${cropArt(k)}${PLANTS[k].name} · ${cnt(S.crops, k)}${wasTried(k) ? `<span class="tried-x">✕</span>` : ""}</button>`).join("")}</div>` : `<p class="small muted" style="margin:0">Il te faut des récoltes en stock pour faire un croisement.</p>`}
+      <div class="row"><button class="btn" data-act="labStart" ${a && b ? "" : "disabled"}>Croiser · ${dur(LAB_TIME * 1000)}</button><span class="small muted">Consomme 1 de chaque. Bonne combinaison : 2 graines hybrides.</span></div>
+      ${tried ? `<p class="lab-tried">Tu as déjà essayé ce croisement : il ne donne rien.</p>` : ""}
+      ${fails.length ? `<details class="lab-fails"><summary>Croisements déjà essayés sans succès <span class="muted num">${fails.length}</span></summary><div class="lab-fail-list">${fails.filter(f => f.split("+").every(x => PLANTS[x])).map(f => { const [x, y] = f.split("+"); return `<span class="lab-fail">${cropArt(x)}<small>${PLANTS[x].name}</small><i>✕</i>${cropArt(y)}<small>${PLANTS[y].name}</small></span>`; }).join("")}</div></details>` : ""}`;
   }
   // Tous les hybrides trouvés : la Serre se replie en un bandeau « terminé » (elle se rouvre d'un toucher,
   // et se rouvrira d'elle-même si de nouveaux hybrides arrivent).
