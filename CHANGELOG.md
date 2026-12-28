@@ -200,6 +200,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 - Herbier : les hybrides pas encore faisables sont marqués d'un cadenas avec le niveau requis (ou la fête où trouver leurs graines). Ceux qu'on peut déjà obtenir sont marqués « À trouver ».
 - Jardin commun : on ne peut inviter que des amis de niveau 5 ou plus, et une invitation reçue avant le niveau 5 attend qu'on y arrive.
 - Sur ordinateur, les visiteurs volants sont un peu plus gros.
+- Jardin commun : après une plantation, le choix des graines reste ouvert sur le bac vide suivant, comme au jardin.
 
 ### 4.4.0
 - Fêtes de l'année : chaque fête a ses graines et ses recettes (toutes végétariennes), en vente une semaine avant et une semaine après (Noël : toujours du 25 décembre au 1er janvier). On les garde ensuite. Elles apparaissent au marché 3 semaines avant, avec l'icône de leur fête (grisée hors période).

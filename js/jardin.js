@@ -362,7 +362,12 @@ const SG_ACTS = {
   // Touche une photo « Pour : » : le pseudo et le nombre de graines plantées
   sgWho(id) { const m = sgMember(id); if (m) toast(`🌱 <b>${m.me ? "Toi" : esc(m.name || "Un ami")}</b> a planté ou récolté des légumes de cette commande`); },
   sgPick(i) { SG.pick = i === "" ? null : +i; render(true); },
-  sgPlant(k) { const i = SG.pick; if (i == null) return; SG.pick = null; sgCall("sg_plant", { slot: i, p_seed: k }, () => { SFX.play("plant"); buzz(8); }); },
+  // Comme au jardin : après une plantation, le choix des graines reste ouvert sur le bac vide suivant
+  // (il se ferme s'il n'y a plus de bac vide ou plus de graine du jour).
+  sgPlant(k) { const i = SG.pick, g = sgG(); if (i == null || !g) return;
+    const n = g.plots.length, next = [...Array(n - 1)].map((_, j) => (i + 1 + j) % n).find(j => sgPlot(g.plots[j]).st === "empty");
+    const left = SG_PLANTS_DAY - (sgMe()?.planted || 0) - 1;
+    sgCall("sg_plant", { slot: i, p_seed: k }, () => { SFX.play("plant"); buzz(8); SG.pick = next != null && left > 0 ? next : null; }); },
   sgDeliver(arg) {
     const [i, b, ok] = String(arg).split(":"), o = sgG()?.orders?.[+i]; if (!o) return;
     // Sans le bonus alors qu'il pousse : on demande d'abord confirmation.
