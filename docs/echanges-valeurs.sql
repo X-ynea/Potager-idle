@@ -35,7 +35,7 @@ insert into public.item_values (key, value, lvl, needs) values
   ('houblon', 32, 3, array[]::text[]),
   ('vanille', 34, 3, array[]::text[]),
   ('rhubarbe', 29, 3, array[]::text[]),
-  ('ail', 27, 3, array[]::text[]),
+  ('ail_blanc', 27, 3, array[]::text[]),
   ('physalis', 32, 3, array[]::text[]),
   ('poivree', 52, 0, array['poivree']::text[]),
   ('lune', 72, 0, array['lune']::text[]),

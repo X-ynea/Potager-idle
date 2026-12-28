@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.4.2
+- Correction : la plante « Ail » d’Halloween avait le même nom interne que l’ail des ours des balades, ce qui empêchait d’utiliser l’ail des ours (pesto) et bloquait docs/echanges-valeurs.sql. Elle s’appelle maintenant « ail_blanc » en interne.
+
 ### 4.4.1
 - Serre : les croisements déjà essayés sans succès sont gardés en mémoire. Ils sont listés sous le chaudron, marqués d'une croix quand on choisit une récolte, et un message prévient si on relance un croisement qui ne donne rien.
 - Herbier : les hybrides pas encore faisables sont marqués d'un cadenas avec le niveau requis (ou la fête où trouver leurs graines). Ceux qu'on peut déjà obtenir sont marqués « À trouver ».

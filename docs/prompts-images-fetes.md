@@ -21,7 +21,7 @@ Tout est fait, voisins compris (planches dans assets/raw/fetes/).
 | `houblon` | Houblon (Saint-Patrick) | liane de houblon sur un tuteur, cônes vert pâle / une grappe de cônes |
 | `vanille` | Vanille (Pâques) | orchidée vanillier grimpante, fleurs crème / trois gousses de vanille brunes |
 | `rhubarbe` | Rhubarbe (Pâques) | grandes feuilles et tiges roses / une botte de tiges roses |
-| `ail` | Ail (Halloween) | touffe de tiges d'ail / deux têtes d'ail blanches |
+| `ail_blanc` | Ail (Halloween) | touffe de tiges d'ail / deux têtes d'ail blanches |
 | `physalis` | Physalis (Halloween) | plant aux lanternes de papier orange / trois physalis, lanternes ouvertes |
 | `rose_minuit` | Rose de minuit (hybride) | rosier aux roses bleu nuit et reflets violets / bouquet bleu nuit |
 | `mandarine_feu` | Mandarine de feu (hybride) | mandarinier aux fruits rouge flamme / trois mandarines rouge vif |

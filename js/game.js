@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.4.1" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.4.2" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -104,6 +104,10 @@ function migrate(s) {
   if (s.hybrids) s.hybrids = [...new Set(s.hybrids.map(k => HYB_MAP[k] || k))];
   if (s.discovered) s.discovered = [...new Set(s.discovered.map(k => HYB_MAP[k] || k))];
   if (s.recipes) s.recipes = [...new Set(s.recipes.map(r => DISH_MAP[r] || r))];
+  // 4.4.2 : la plante « Ail » (Halloween) avait la même clé que l'ail des ours des balades → « ail_blanc ».
+  remap(s.seeds, { ail: "ail_blanc" }); remap(s.crops, { ail: "ail_blanc" });
+  for (const q of s.plots || []) if (q && q.seed === "ail") q.seed = "ail_blanc";
+  if (s.discovered) s.discovered = [...new Set(s.discovered.map(k => k === "ail" ? "ail_blanc" : k))];
   for (const p of s.plots || []) { if (HYB_MAP[p.seed]) p.seed = HYB_MAP[p.seed]; if (HYB_MAP[p.lastSeed]) p.lastSeed = HYB_MAP[p.lastSeed]; }
   if (s.cooking) for (const c of s.cooking) if (DISH_MAP[c.r]) c.r = DISH_MAP[c.r];
   if (s.lab) { if (HYB_MAP[s.lab.a]) s.lab.a = HYB_MAP[s.lab.a]; if (HYB_MAP[s.lab.b]) s.lab.b = HYB_MAP[s.lab.b]; }

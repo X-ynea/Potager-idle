@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, "..");
 global.window = {};
 eval(fs.readFileSync(path.join(ROOT, "js/data.js"), "utf8") + "\n;Object.assign(global,{PLANTS});");
 const q = s => s == null ? "null" : `'${String(s).replace(/'/g, "''")}'`;
-const rows = Object.entries(PLANTS).filter(([, d]) => !d.hybrid && !d.tuto)
+const rows = Object.entries(PLANTS).filter(([, d]) => !d.hybrid && !d.tuto && !d.fete && !d.xmas) /* plantes de fête : seulement au jardin perso */
   .map(([k, d]) => `  (${q(k)}, ${d.lvl}, ${d.time}, ${d.sell}, ${d.xp}, ${q(d.season)}, ${!!d.only})`);
 const sql = `-- Plantes du jardin commun (généré par tools/jardin-plantes.js : ne pas modifier à la main).
 -- À lancer dans Supabase › SQL Editor après docs/jardin-commun.sql, et de nouveau après chaque changement de plante.
