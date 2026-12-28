@@ -2549,3 +2549,10 @@ img.pest.pest-web { opacity: .92; }
 }
 @keyframes gift-nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .season-bar.glow, .daily-btn.glow, .daily-btn.glow svg { animation: none; box-shadow: 0 0 8px 2px rgba(255, 196, 80, .7); } }
+/* Objets de fête : ruban en bas de la vignette (ils ne sont là que pendant la fête) */
+.tile { overflow: hidden; }
+.fete-rib { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 4px 2px; font-size: .62rem; font-weight: 800; line-height: 1.25; letter-spacing: .02em;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; background: linear-gradient(90deg, #c8463c, #d9822b); pointer-events: none; }
+.tiles.mini .fete-rib { font-size: .55rem; }
+.tile:has(.fete-rib) .cnt { bottom: 15px; }
+.tiles.mini .tile:has(.fete-rib) .cnt { bottom: 12px; }

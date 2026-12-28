@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.4.2" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.4.3" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1240,8 +1240,13 @@ const priceTag = n => `${coin}<span class="num">${fmt(n)}</span>`;
 const canCook = r => Object.entries(RECIPES[r].need).every(([k, q]) => cnt(itemBag(k), k) >= q);
 const mystery = k => `<div class="sil">${plantArt(k, 3)}</div>`;
 
+// Objet de fête (plante, graine ou recette) : petit ruban en bas de la vignette, pour savoir qu'il est temporaire.
+const feteOf = k => (PLANTS[k] || RECIPES[k])?.fete || "";
+const feteRibbon = k => { const f = feteOf(k); if (!f || typeof FETES === "undefined" || !FETES[f]) return "";
+  return `<span class="fete-rib" title="${FETES[f].name} : seulement pendant la fête">${f === "noel" ? "Noël" : FETES[f].tag}</span>`; };
 function tile(art, o) {
-  return `<div class="tile-wrap"><button class="tile${o.sel ? " sel" : ""}${o.locked ? " locked" : ""}" data-act="${o.act}" data-arg="${o.arg || ""}" aria-pressed="${!!o.sel}" aria-label="${o.label}">${art}${o.badge || ""}` +
+  const fk = String(o.arg || "").split(":").pop();
+  return `<div class="tile-wrap"><button class="tile${o.sel ? " sel" : ""}${o.locked ? " locked" : ""}" data-act="${o.act}" data-arg="${o.arg || ""}" aria-pressed="${!!o.sel}" aria-label="${o.label}">${art}${o.badge || ""}${feteRibbon(fk)}` +
     (o.count ? `<span class="cnt num">${fmt(o.count)}</span>` : "") +
     (o.want ? `<span class="dot want${o.dot ? " beside" : ""}" title="Demandé par un voisin"></span>` : "") +
     (o.check ? `<span class="tb">${CHECK}</span>` : o.locked ? `<span class="tb">${LOCK}</span>` : o.dot ? `<span class="dot"></span>` : "") +
