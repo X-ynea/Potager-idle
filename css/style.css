@@ -2044,7 +2044,7 @@ main[data-tab="garden"] .q-late .quests:not(.weekly) { order: 5; } /* objectifs 
   /* Bandeau de saison et boutons : côte à côte avec un seul bouton, l'un sous l'autre avec deux ou trois */
   .garden-head { display: grid; gap: 10px; }
   .garden-head.n1 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
-  .garden-head.n1 > .season-bar { min-height: 100%; }
+  .garden-head.n1 > .season-row { min-height: 100%; }
   /* Inventaire : sur toute la largeur, une colonne par catégorie */
   .garden-cols > .inv-panel { grid-column: 1 / -1; }
   .inv-cats { display: flex; flex-wrap: wrap; gap: 16px 56px; align-items: start; }
@@ -2489,3 +2489,18 @@ body.noel .top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 @media (min-width: 1000px) { .garden { --side: 13%; } .garden .plots { margin-inline: var(--side); } }
 /* Vente sur ordinateur : les vignettes des colonnes plus courtes restent serrées en haut (pas étirées sur la hauteur de la plus longue) */
 .sell-col .tiles { align-content: start; align-self: start; }
+/* Bandeau de saison + bouton du cadeau du jour : ils brillent doucement tant qu'on ne les a pas ouverts */
+.season-row { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.season-row > .season-bar { flex: 1 1 auto; min-width: 0; }
+.daily-btn { flex: 0 0 auto; width: 46px; min-height: 40px; display: grid; place-items: center; padding: 6px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, #e8a33d 55%, #fff); background: color-mix(in srgb, #f5c76a 22%, var(--panel)); }
+.daily-btn svg { width: 28px; height: 28px; }
+.daily-btn.done { opacity: .5; filter: grayscale(.6); }
+.season-bar.glow, .daily-btn.glow { animation: soft-glow 2.8s ease-in-out infinite; }
+.daily-btn.glow svg { animation: gift-nudge 2.8s ease-in-out infinite; }
+@keyframes soft-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 80, 0); }
+  50% { box-shadow: 0 0 10px 3px rgba(255, 196, 80, .75); }
+}
+@keyframes gift-nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .season-bar.glow, .daily-btn.glow, .daily-btn.glow svg { animation: none; box-shadow: 0 0 8px 2px rgba(255, 196, 80, .7); } }
