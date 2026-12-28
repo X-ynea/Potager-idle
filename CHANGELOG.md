@@ -215,6 +215,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 - Version de test : un bouton par fête (son jour) et un champ « Autre date » dans les réglages, pour voir les thèmes, graines et recettes de fête.
 - docs/echanges-valeurs.sql regénéré (plantes et recettes de Noël et des fêtes échangeables) : à relancer dans Supabase.
 
+### 4.3.2
+- Plus de fenêtres qui s'enchaînent à l'ouverture : le bandeau de saison brille doucement quand une nouvelle saison commence (on le touche pour la découvrir), et un petit bouton cadeau à sa droite brille tant que le cadeau du jour n'est pas récupéré (on le touche pour l'ouvrir).
+
 ### 4.3.1
 - Jardin commun : le bonus de pièces des succès (+5 %) compte aussi pour les commandes communes (et la récompense affichée le montre).
 - Vente sur ordinateur : les vignettes des colonnes Balades et Plats ne s’étalent plus sur toute la hauteur.

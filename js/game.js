@@ -268,7 +268,8 @@ function dailyOffer() {
 }
 function showDaily() {
   const o = dailyOffer();
-  if (!o || !$("#modal").hidden || LEVEL_QUEUE.length || tutoBasicsPending()) return;
+  if (!o) return toast("Cadeau du jour déjà récupéré. Reviens demain !");
+  if (!$("#modal").hidden) return;
   modalView = () => `<div class="sheet levelup" role="dialog" aria-modal="true" aria-label="Cadeau du jour">
     <div class="lv-badge daily-gift">${GIFT}</div>
     <h2>${o.big ? "Cadeau de la semaine !" : "Cadeau du jour"}</h2>
@@ -655,7 +656,7 @@ const A = {
     else o.s = Math.max(-DECO_SMIN, Math.min(DECO_SMAX, (o.s || 0) + (dir === "bigger" ? 1 : -1)));
     SFX.play("click"); save(); decoRefresh(+i);
   },
-  openSeason() { tutoFlag("season_opened"); modalView = () => viewSeason(false); $("#modal").innerHTML = modalView(); openModal(); },
+  openSeason() { tutoFlag("season_opened"); const fresh = S.season !== season(); if (fresh) { S.season = season(); save(); } modalView = () => viewSeason(fresh); $("#modal").innerHTML = modalView(); openModal(); },
   toggleLab() { UI.labOpen = !UI.labOpen; render(true); },
   // Toucher le tri actif le retire : retour à l’ordre de base.
   setSort(arg) { const [c, m] = arg.split(":"); const cur = (S.settings.sort || {})[c]; S.settings.sort = { ...(S.settings.sort || {}), [c]: cur === m ? "none" : m }; commit(); },
@@ -709,6 +710,7 @@ const A = {
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200);
   },
   plantInfo(k) { openPlantInfo(k); },
+  openDaily() { SFX.play("click"); showDaily(); },
   claimDaily(_, ev) {
     const o = dailyOffer(); if (!o) return closeModal();
     for (const [k, n] of Object.entries(o.seeds)) S.seeds[k] = cnt(S.seeds, k) + n;
@@ -972,7 +974,7 @@ function views_garden() {
   return `<div class="cols garden-cols"><div class="col col-main">${installPrompt && isPhone() && !S.settings.hideInstall ? `<div class="install"><p>Installe Potager idle sur ton téléphone pour y jouer comme une vraie appli, même hors-ligne.</p><button class="btn sm" data-act="install">Installer</button><button class="install-x" data-act="hideInstall" aria-label="Ne plus proposer">✕</button></div>` : ""}
   ${aventCardHTML()}<section class="panel garden-panel">
     <div class="garden-head n${[S.upg.basket, S.upg.gloves && !guardOn(), S.upg.hose && !S.upg.auto].filter(Boolean).length}">
-    <button class="season-bar sz-bg-${season()}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button>
+    <div class="season-row"><button class="season-bar sz-bg-${season()}${S.season !== season() ? " glow" : ""}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button><button class="daily-btn${dailyOffer() ? " glow" : " done"}" data-act="openDaily" aria-label="Cadeau du jour">${GIFT}</button></div>
     <div class="garden-tools">
       ${S.upg.basket ? `<button class="btn" data-act="harvestAll" ${ripe ? "" : "disabled"}>Tout récolter${ripe ? ` (${ripe})` : ""}</button>` : ""}
       ${S.upg.gloves && !guardOn() ? `<button class="btn danger" data-act="snailsAll" ${snails ? "" : "disabled"}>${PEST().remove}${snails ? ` (${snails})` : ""}</button>` : ""}
@@ -1709,7 +1711,6 @@ function closeModal(fromBack) {
   $("#modal").hidden = true; $("#modal").innerHTML = "";
   if (!fromBack && history.state && history.state.modal) history.back();
   if (LEVEL_QUEUE.length) setTimeout(showLevelUp, 250);
-  else setTimeout(showDaily, 400);
   if (typeof ACH_QUEUE !== "undefined" && ACH_QUEUE.length) setTimeout(showAchToasts, 700); // succès mis en attente pendant la fenêtre
 }
 addEventListener("popstate", () => closeModal(true));
@@ -1834,8 +1835,7 @@ function start() {
     render();
     checkAch();
     watchNotifs(t);
-    if (saveCount % 10 === 3) showDaily(); // nouveau jour : cadeau
-    if (saveCount % 10 === 6) showSeason(); // nouvelle saison : annonce
+    // Cadeau du jour et nouvelle saison : plus de fenêtre automatique, le bandeau et le bouton cadeau brillent.
     if (saveCount % 10 === 8) showAvIntro(); // calendrier de l'avent : explication, une fois
     if (++saveCount % 5 === 0) save();
   }, 1000);
