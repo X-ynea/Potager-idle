@@ -1241,7 +1241,7 @@ const canCook = r => Object.entries(RECIPES[r].need).every(([k, q]) => cnt(itemB
 const mystery = k => `<div class="sil">${plantArt(k, 3)}</div>`;
 
 // Objet de fête (plante, graine ou recette) : petit ruban en bas de la vignette, pour savoir qu'il est temporaire.
-const feteOf = k => (PLANTS[k] || RECIPES[k])?.fete || "";
+const feteOf = k => PLANTS[k]?.hybrid ? "" : (PLANTS[k] || RECIPES[k])?.fete || ""; // un hybride de fête découvert reste en vente toute l’année
 const feteRibbon = k => { const f = feteOf(k); if (!f || typeof FETES === "undefined" || !FETES[f]) return "";
   return `<span class="fete-rib" title="${FETES[f].name} : seulement pendant la fête">${f === "noel" ? "Noël" : FETES[f].tag}</span>`; };
 function tile(art, o) {

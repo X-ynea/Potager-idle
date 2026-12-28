@@ -196,7 +196,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 ## Détail des mises à jour
 
 ### 4.4.3
-- Les graines, récoltes et plats de fête ont un petit ruban (« Noël », « Halloween »…) en bas de leur vignette, pour savoir qu’ils ne sont là que le temps de la fête.
+- Les graines, récoltes et plats de fête ont un petit ruban (« Noël », « Halloween »…) en bas de leur vignette, pour savoir qu’ils ne sont là que le temps de la fête (pas sur les hybrides de fête : une fois découverts, leurs graines restent en vente toute l’année).
 
 ### 4.4.2
 - Correction : la plante « Ail » d’Halloween avait le même nom interne que l’ail des ours des balades, ce qui empêchait d’utiliser l’ail des ours (pesto) et bloquait docs/echanges-valeurs.sql. Elle s’appelle maintenant « ail_blanc » en interne.
