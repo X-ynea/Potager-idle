@@ -163,7 +163,7 @@ const UPG = {
   gloves:{ name: "Gants de jardinage", steps: [{ cost: 250, lvl: 4 }], values: [0, 1], desc: () => "Débloque le bouton pour libérer d’un coup tous les bacs bloqués (escargots, herbes folles, feuilles, gel)" },
   fert:  { name: "Compost maison", steps: [{ cost: 500, lvl: 9 }, { cost: 2700, lvl: 17 }, { cost: 7500, lvl: 24 }], values: [1, 1.15, 1.3, 1.5],
            desc: v => v === 1 ? "Vitesse de pousse normale" : `Les plantes poussent ${Math.round((v - 1) * 100)} % plus vite` },
-  stove: { name: "Fourneau", steps: [{ cost: 800, lvl: 7 }, { cost: 7500, lvl: 21 }], values: [1, 2, 3], desc: v => `${v} plat${v > 1 ? "s" : ""} en même temps` },
+  stove: { name: "Fourneau", steps: [{ cost: 800, lvl: 7 }, { cost: 7500, lvl: 21 }, { cost: 25000, lvl: 32 }, { cost: 60000, lvl: 44 }], values: [1, 2, 3, 4, 5], desc: v => `${v} plat${v > 1 ? "s" : ""} en même temps` },
   village: { name: "Banc des voisins", img: "decos/deco-bench", steps: [{ cost: 1200, lvl: 11 }, { cost: 6000, lvl: 20 }], values: [3, 4, 5],
            desc: v => `${v} voisins peuvent passer commander en même temps` },
   // 4.0.78 : nombre de décos dans le jardin (posées librement)

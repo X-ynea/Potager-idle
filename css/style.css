@@ -2578,3 +2578,6 @@ img.pest.pest-web { opacity: .92; }
 .av-hat.hat-sorciere { width: 84%; height: 84%; left: 12%; top: -59%; transform: rotate(-8deg); transform-origin: 50% 90%; }
 .av-hat.hat-citrouille { width: 70%; height: 70%; left: 15%; top: -54%; }
 .av-hat.hat-feuilles { width: 88%; height: 88%; left: 6%; top: -60%; }
+/* Cuisine : combien de plats les commandes demandent (×2, ×3…), à gauche de la pastille jaune */
+.tile .want-n { position: absolute; top: 3px; right: 19px; font-size: .68rem; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 8px; background: #f4c03e; color: #4a3500; }
+.tile .want-n.beside { right: 27px; }

@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.4.7
+- Cuisine : quand les commandes demandent plusieurs fois le même plat, un petit « ×2 », « ×3 »… s’affiche à côté de la pastille jaune.
+- Deux fourneaux de plus à acheter dans les Bonus : le 4e au niveau 32 (25 000 pièces), le 5e au niveau 44 (60 000 pièces).
+
 ### 4.4.6
 - 15 nouveaux accessoires de profil, un ou deux par fête : couronne des rois (Épiphanie), toque à crêpe (Chandeleur), lanternes et cornes de dragon (Nouvel An chinois), serre-tête cœurs et couronne de roses (Saint-Valentin), chapeau de farfadet et serre-tête trèfles (Saint-Patrick), oreilles de lapin et poussin dans sa coquille (Pâques), poisson d’avril et casquette à hélice (1er avril), chapeau de sorcière et chapeau citrouille (Halloween), couronne de feuilles (Thanksgiving). Chacun se débloque la première fois que sa fête passe.
 - Lanternes, cornes de dragon, cœurs, trèfles et oreilles de lapin : sans serre-tête, juste les deux éléments posés sur le haut de la photo.

@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.4.6" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.4.7" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -1251,7 +1251,7 @@ function tile(art, o) {
   const fk = String(o.arg || "").split(":").pop();
   return `<div class="tile-wrap"><button class="tile${o.sel ? " sel" : ""}${o.locked ? " locked" : ""}" data-act="${o.act}" data-arg="${o.arg || ""}" aria-pressed="${!!o.sel}" aria-label="${o.label}">${art}${o.badge || ""}${feteRibbon(fk)}` +
     (o.count ? `<span class="cnt num">${fmt(o.count)}</span>` : "") +
-    (o.want ? `<span class="dot want${o.dot ? " beside" : ""}" title="Demandé par un voisin"></span>` : "") +
+    (o.want ? `<span class="dot want${o.dot ? " beside" : ""}" title="Demandé par un voisin"></span>${o.wantN > 1 ? `<span class="want-n${o.dot ? " beside" : ""}">×${o.wantN}</span>` : ""}` : "") +
     (o.check ? `<span class="tb">${CHECK}</span>` : o.locked ? `<span class="tb"${o.lockTitle ? ` title="${o.lockTitle}"` : ""}>${LOCK}</span>` : o.dot ? `<span class="dot"></span>` : "") +
     `</button>${o.under != null ? `<span class="under">${o.under}</span>` : ""}</div>`;
 }
@@ -1433,7 +1433,7 @@ function views_kitchen(parts) {
   const btn = `<button class="btn big peach" data-act="cook" data-arg="${r}" ${ok && free ? "" : "disabled"}>${!ok ? "Il manque des ingrédients" : !free ? "Fourneaux occupés" : `Cuisiner · ${dur(d.time * 1000)}`}</button>`;
   const det = detail("kitchen", dishArt(r), d.name, d.desc, mi("Cuisson", dur(d.time * 1000)) + mi("Vente", fmt(d.sell)) + mi("XP", "+" + d.xp) + mi("En stock", cnt(S.dishes, r)), ingList(d.need), btn);
   const grid = (!rec.length && km === "orders" ? `<p class="small muted k-none">Aucune commande du village ne demande un plat que tu sais cuisiner.</p>`
-    : !rec.length && km === "season" ? `<p class="small muted k-none">Aucune de tes recettes n’utilise un légume de ${SEASONS[season()].name.toLowerCase()}. Regarde au Marché !</p>` : "") + rec.map(x => tile(dishArt(x), { act: "sel", arg: "kitchen:" + x, sel: x === r, label: RECIPES[x].name, badge: recipeBadge(x), count: cnt(S.dishes, x), dot: canCook(x), want: S.orders.some(o => o.items[x]) })).join("") +
+    : !rec.length && km === "season" ? `<p class="small muted k-none">Aucune de tes recettes n’utilise un légume de ${SEASONS[season()].name.toLowerCase()}. Regarde au Marché !</p>` : "") + rec.map(x => tile(dishArt(x), { act: "sel", arg: "kitchen:" + x, sel: x === r, label: RECIPES[x].name, badge: recipeBadge(x), count: cnt(S.dishes, x), dot: canCook(x), want: S.orders.some(o => o.items[x]), wantN: S.orders.reduce((n, o) => n + (o.items[x] || 0), 0) })).join("") +
     `<div class="tile-wrap"><button class="tile more" data-act="goRecipes" aria-label="Apprendre des recettes">+</button><span class="under">Recettes</span></div>`;
   if (parts) return { head, det, list: `<div class="row spread"><h2>Recettes</h2><span class="small muted">${S.recipes.length} apprise${S.recipes.length > 1 ? "s" : ""}</span></div>${sortBar("kitchen", KITCHEN_SORTS())}<div class="tiles">${grid}</div>` };
   return head + `<section class="panel">${det}${sortBar("kitchen", KITCHEN_SORTS())}<div class="tiles">${grid}</div></section>`;
