@@ -2579,6 +2579,8 @@ img.pest.pest-web { opacity: .92; }
 .av-hat.hat-citrouille { width: 70%; height: 70%; left: 15%; top: -54%; }
 .av-hat.hat-feuilles { width: 88%; height: 88%; left: 6%; top: -60%; }
 /* Cuisine : combien de plats les commandes demandent (×2, ×3…), à gauche de la pastille jaune */
-.tile .want-n { position: absolute; top: 4px; right: 4px; font-size: .72rem; font-weight: 800; line-height: 1; color: var(--ink); }
-.tile:has(.want-n) .dot { right: 18px; }
-.tile:has(.want-n) .dot.want.beside { right: 26px; }
+/* ×N collé à la pastille dorée (qui passe devant la rose), un peu par-dessus, aligné sur le bas des pastilles */
+.tile .want-n { position: absolute; top: 6px; right: 5px; height: 11px; display: flex; align-items: flex-end; z-index: 2;
+  font-size: .74rem; font-weight: 800; line-height: .8; color: var(--ink); text-shadow: 0 0 2px var(--tile-hi), 0 0 2px var(--tile-hi); }
+.tile:has(.want-n) .dot.want { right: 17px; z-index: 1; }
+.tile:has(.want-n) .dot:not(.want) { right: 25px; }
