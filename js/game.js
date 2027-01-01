@@ -273,10 +273,22 @@ function dailyOffer() {
   S.daily.offer = { day: today, streak, run, big, seeds, coins: Math.round((10 + S.level * 4) * boost), xp: Math.round((5 + S.level * 2) * boost) };
   return S.daily.offer;
 }
+// Cadeau déjà récupéré : la même fenêtre, pour voir où on en est de la semaine.
+function showDailyDone() {
+  const d = S.daily || {}, streak = d.streak || 1, run = d.run || streak, next = streak % 7 + 1;
+  modalView = () => `<div class="sheet levelup" role="dialog" aria-modal="true" aria-label="Cadeau du jour">
+    <div class="lv-badge daily-gift">${GIFT}</div>
+    <h2>Cadeau récupéré</h2>
+    <p class="muted" style="margin:0">${next === 7 ? "Reviens demain : c’est le gros cadeau de la semaine !" : next === 1 ? "Semaine complète ! Reviens demain pour une nouvelle semaine." : `Reviens demain pour le cadeau du jour ${next}.`}</p>
+    ${run > 1 ? `<p class="daily-run">Série : <b class="num">${run} jours</b> d’affilée</p>` : ""}
+    <div class="daily-streak">${Array.from({ length: 7 }, (_, i) => `<span class="${i < streak ? "on" : ""}${i === 6 ? " gift" : ""}">${i === 6 ? GIFT : i + 1}</span>`).join("")}</div>
+    <button class="btn big" data-act="close">D’accord</button></div>`;
+  $("#modal").innerHTML = modalView(); openModal();
+}
 function showDaily() {
   const o = dailyOffer();
-  if (!o) return toast("Cadeau du jour déjà récupéré. Reviens demain !");
   if (!$("#modal").hidden) return;
+  if (!o) return showDailyDone();
   modalView = () => `<div class="sheet levelup" role="dialog" aria-modal="true" aria-label="Cadeau du jour">
     <div class="lv-badge daily-gift">${GIFT}</div>
     <h2>${o.big ? "Cadeau de la semaine !" : "Cadeau du jour"}</h2>
