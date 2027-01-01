@@ -41,9 +41,9 @@ const HATS = [
   ["bonnet", "Bonnet", "noel"], ["renne", "Bois de renne", "noel"], ["sapin", "Serre-tête sapin", "noel"], ["lutin", "Bonnet de lutin", "noel"],
   ["houx", "Couronne de houx", "noel"], ["etoile", "Étoile", "noel"],
   // 4.4.6 : les autres fêtes
-  ["couronne", "Couronne des rois", "rois"], ["toque", "Toque à crêpe", "chandeleur"], ["lanternes", "Serre-tête lanternes", "nouvel_an"],
-  ["dragon", "Cornes de dragon", "nouvel_an"], ["coeurs", "Serre-tête cœurs", "valentin"], ["roses", "Couronne de roses", "valentin"],
-  ["farfadet", "Chapeau de farfadet", "patrick"], ["trefles", "Serre-tête trèfles", "patrick"], ["lapin", "Oreilles de lapin", "paques"],
+  ["couronne", "Couronne des rois", "rois"], ["toque", "Toque à crêpe", "chandeleur"], ["lanternes", "Lanterne", "nouvel_an"],
+  ["dragon", "Cornes de dragon", "nouvel_an"], ["coeurs", "Cœurs à ressort", "valentin"], ["roses", "Couronne de roses", "valentin"],
+  ["farfadet", "Chapeau de farfadet", "patrick"], ["trefles", "Trèfles à ressort", "patrick"], ["lapin", "Oreilles de lapin", "paques"],
   ["coquille", "Poussin dans sa coquille", "paques"], ["poisson", "Poisson d’avril", "avril"], ["helice", "Casquette à hélice", "avril"],
   ["sorciere", "Chapeau de sorcière", "halloween"], ["citrouille", "Chapeau citrouille", "halloween"], ["feuilles", "Couronne de feuilles", "thanksgiving"],
 ];
