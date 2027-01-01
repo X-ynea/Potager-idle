@@ -81,7 +81,7 @@ const ACHIEVEMENTS = [
     tiers: [{ n: 1000, c: 0, x: 50 }, { n: 10000, c: 0, x: 200 }, { n: 100000, c: 0, x: 800, title: "Magnat du potager", deco: "well" }] },
   { id: "equipped", cat: "eco", name: "Bien équipé", desc: "Acheter toutes les améliorations", value: () => Object.keys(UPG).filter(u => S.upg[u] >= UPG[u].steps.length).length,
     tiers: [{ n: Object.keys(UPG).length, c: 2000, x: 300 }] },
-  { id: "domain", cat: "eco", name: "Domaine", desc: n => `Avoir les ${n} parcelles`, value: () => S.plots.length, tiers: [{ n: MAX_PLOTS, c: 1000, x: 200, title: "Propriétaire", deco: "fence" }] },
+  { id: "domain", cat: "eco", name: "Domaine", desc: n => `Avoir les ${n} parcelles`, value: () => S.plots.length, tiers: [{ n: 12, c: 1000, x: 200, title: "Propriétaire", deco: "fence" }, { n: MAX_PLOTS, c: 5000, x: 500, title: "Grand propriétaire" }] },
   { id: "levels", cat: "eco", name: "Jardinier confirmé", desc: n => `Atteindre le niveau ${n}`, value: () => S.level,
     tiers: [{ n: 5, c: 100, x: 0 }, { n: 10, c: 500, x: 0 }, { n: 20, c: 2000, x: 0, title: "Jardinier émérite" }, { n: 30, c: 6000, x: 0, title: "Maître jardinier" },
       // Au-delà du niveau 30 (3.0.29) : un grand palier tous les 5 niveaux.

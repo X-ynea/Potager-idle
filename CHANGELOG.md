@@ -195,6 +195,10 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.4.5
+- 6 nouvelles parcelles après le niveau 30 (18 en tout) : aux niveaux 33, 37, 41, 45, 50 et 55, de 16 000 à 80 000 pièces.
+- Succès « Domaine » : un second palier pour les 18 parcelles, avec le titre « Grand propriétaire ».
+
 ### 4.4.4
 - Hybrides de fête : un cadenas (« Hybride de fête ») tant que leur fête n’est pas passée une première fois, au marché et dans l’herbier.
 - Accessoires de profil : ils restent disponibles toute l’année une fois leur fête passée (profil › Accessoire). En dehors de Noël, on n’en porte que si on en a choisi un (ou « Aléatoire »). Les autres fêtes en apporteront de nouveaux (docs/prompts-accessoires.md).

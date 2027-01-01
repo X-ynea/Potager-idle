@@ -172,7 +172,9 @@ const UPG = {
   guard: { name: "Hérisson gardien", img: "decos/deco-f_automne", steps: [{ cost: 15000, lvl: 28 }], values: [0, 1], desc: v => v ? (S.guardRest ? "Désactivé : il dort, les embêtements (escargots, herbes folles…) peuvent revenir sur tes bacs." : "Activé : il protège tes bacs, plus aucun embêtement. Désactive-le si tu veux en revoir.") : "Plus aucun bac ne sera bloqué par les embêtements (escargots, herbes folles, feuilles, gel)" },
   auto:  { name: "Arroseur automatique", steps: [{ cost: 12000, lvl: 25 }], values: [0, 1], desc: v => v ? "Tes plantes n’ont plus jamais soif" : "Tes plantes n’auront plus jamais soif" },
 };
-const PLOT_STEPS = [{ cost: 120, lvl: 3 }, { cost: 350, lvl: 8 }, { cost: 1350, lvl: 13 }, { cost: 3000, lvl: 19 }, { cost: 6000, lvl: 25 }, { cost: 10500, lvl: 29 }];
+const PLOT_STEPS = [{ cost: 120, lvl: 3 }, { cost: 350, lvl: 8 }, { cost: 1350, lvl: 13 }, { cost: 3000, lvl: 19 }, { cost: 6000, lvl: 25 }, { cost: 10500, lvl: 29 },
+  // 4.4.5 : encore 6 parcelles après le niveau 30 (18 en tout)
+  { cost: 16000, lvl: 33 }, { cost: 24000, lvl: 37 }, { cost: 34000, lvl: 41 }, { cost: 46000, lvl: 45 }, { cost: 60000, lvl: 50 }, { cost: 80000, lvl: 55 }];
 const MAX_PLOTS = 6 + PLOT_STEPS.length;
 const LAB_TIME = 90;
 
