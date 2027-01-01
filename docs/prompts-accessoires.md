@@ -1,7 +1,7 @@
 # Accessoires de profil des fêtes (4.4.4)
 
 Chaque accessoire se débloque la première fois que sa fête passe, puis reste disponible toute l'année
-(profil › Accessoire). Ceux de Noël existent déjà : bonnet, bois de renne, serre-tête sapin, bonnet de lutin, couronne de houx, étoile.
+(profil › Accessoire). **Tous intégrés en 4.4.6.** Ceux de Noël existent déjà : bonnet, bois de renne, serre-tête sapin, bonnet de lutin, couronne de houx, étoile.
 
 Images : **320×320, webp, fond transparent**, même style que les accessoires de Noël (aquarelle douce, contours nets),
 l'objet seul, vu de face, posé comme s'il était sur une tête ronde. Fichier : `assets/img/interface/hat-<clé>.webp`.

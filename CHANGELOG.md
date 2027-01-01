@@ -195,6 +195,9 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.4.6
+- 15 nouveaux accessoires de profil, un ou deux par fête : couronne des rois (Épiphanie), toque à crêpe (Chandeleur), lanternes et cornes de dragon (Nouvel An chinois), serre-tête cœurs et couronne de roses (Saint-Valentin), chapeau de farfadet et serre-tête trèfles (Saint-Patrick), oreilles de lapin et poussin dans sa coquille (Pâques), poisson d’avril et casquette à hélice (1er avril), chapeau de sorcière et chapeau citrouille (Halloween), couronne de feuilles (Thanksgiving). Chacun se débloque la première fois que sa fête passe.
+
 ### 4.4.5
 - 6 nouvelles parcelles après le niveau 30 (18 en tout) : aux niveaux 33, 37, 41, 45, 50 et 55, de 16 000 à 80 000 pièces.
 - Succès « Domaine » : un second palier pour les 18 parcelles, avec le titre « Grand propriétaire ».
