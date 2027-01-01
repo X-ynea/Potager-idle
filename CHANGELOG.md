@@ -196,7 +196,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 ## Détail des mises à jour
 
 ### 4.4.7
-- Cuisine : quand les commandes demandent plusieurs fois le même plat, un petit « ×2 », « ×3 »… s’affiche à côté de la pastille jaune.
+- Cuisine : quand les commandes demandent plusieurs fois le même plat, un petit « ×2 », « ×3 »… s’affiche à droite des pastilles.
 - Deux fourneaux de plus à acheter dans les Bonus : le 4e au niveau 32 (25 000 pièces), le 5e au niveau 44 (60 000 pièces).
 
 ### 4.4.6
