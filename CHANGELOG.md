@@ -195,6 +195,12 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 
 ## Détail des mises à jour
 
+### 4.4.4
+- Hybrides de fête : un cadenas (« Hybride de fête ») tant que leur fête n’est pas passée une première fois, au marché et dans l’herbier.
+- Accessoires de profil : ils restent disponibles toute l’année une fois leur fête passée (profil › Accessoire). En dehors de Noël, on n’en porte que si on en a choisi un (ou « Aléatoire »). Les autres fêtes en apporteront de nouveaux (docs/prompts-accessoires.md).
+- Bouton du cadeau du jour : une pastille rouge tant qu’il n’est pas récupéré.
+- Choix des graines à planter : les plantes qu’on ne trouve qu’à leur saison ont l’anneau de couleur autour de leur icône de saison.
+
 ### 4.4.3
 - Les graines, récoltes et plats de fête ont un petit ruban (« Noël », « Halloween »…) en bas de leur vignette, pour savoir qu’ils ne sont là que le temps de la fête (pas sur les hybrides de fête : une fois découverts, leurs graines restent en vente toute l’année).
 

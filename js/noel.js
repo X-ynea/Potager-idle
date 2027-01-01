@@ -30,42 +30,46 @@ const NOEL_ACTS = {
   toggleNoel() { S.settings.noel = S.settings.noel === false; save(); render(true); },
 };
 
-/* ---------------- Accessoires de tête (4.2.2) ----------------
-   Pendant la période de Noël, un accessoire sur la photo de profil, visible aussi par les amis.
-   profile().hat : absent = un accessoire tiré au hasard pour la période (tant qu'on n'a pas choisi),
-   "rnd" = aléatoire qui change tous les 3 jours, "none" = rien, sinon la clé choisie.
-   Il voyage avec la photo publique, ajouté en fin d'adresse (#h=<clé>) : les anciennes versions l'ignorent. */
-const NOEL_HATS = [
-  ["bonnet", "Bonnet"], ["renne", "Bois de renne"], ["sapin", "Serre-tête sapin"], ["lutin", "Bonnet de lutin"],
-  ["houx", "Couronne de houx"], ["etoile", "Étoile"],
+/* ---------------- Accessoires de tête (4.2.2, gardés toute l'année depuis 4.4.4) ----------------
+   Un accessoire sur la photo de profil, visible aussi par les amis. Chaque accessoire appartient à une fête :
+   il se débloque la première fois que cette fête passe, puis reste disponible toute l'année.
+   profile().hat : absent = rien (sauf pendant Noël : un accessoire de Noël tiré au hasard, tant qu'on n'a pas choisi),
+   "rnd" = aléatoire parmi les accessoires débloqués, qui change tous les 3 jours, "none" = rien, sinon la clé choisie.
+   Il voyage avec la photo publique, ajouté en fin d'adresse (#h=<clé>) : les anciennes versions l'ignorent.
+   Pour ajouter un accessoire : une ligne ici, l'image assets/img/interface/hat-<clé>.webp et sa place dans le CSS (.hat-<clé>). */
+const HATS = [
+  ["bonnet", "Bonnet", "noel"], ["renne", "Bois de renne", "noel"], ["sapin", "Serre-tête sapin", "noel"], ["lutin", "Bonnet de lutin", "noel"],
+  ["houx", "Couronne de houx", "noel"], ["etoile", "Étoile", "noel"],
 ];
-const HAT_KEYS = NOEL_HATS.map(h => h[0]);
+const NOEL_HATS = HATS.filter(h => h[2] === "noel");
+const HAT_KEYS = HATS.map(h => h[0]);
 const hatSrc = k => `assets/img/interface/hat-${k}.webp`;
+const hatsOpen = () => HATS.filter(h => typeof feteSeen === "function" ? feteSeen(h[2]) : h[2] === "noel" && noelDate()).map(h => h[0]);
 function myHat() {
-  if (!noelOn()) return null;
-  const P = profile(), y = avYear();
-  if (P.hat === "none") return null;
-  if (HAT_KEYS.includes(P.hat)) return P.hat;
+  const P = profile(), open = hatsOpen();
+  if (P.hat === "none" || !open.length) return null;
+  if (open.includes(P.hat)) return P.hat;
   if (typeof P.hatSeed !== "number") P.hatSeed = Math.floor(Math.random() * 1e6);
-  if (P.hat === "rnd") return HAT_KEYS[(Math.floor(dayNum(gameDate()) / 3) * 7919 + P.hatSeed) % HAT_KEYS.length];
-  return HAT_KEYS[(P.hatSeed + y) % HAT_KEYS.length];
+  if (P.hat === "rnd") return open[(Math.floor(dayNum(gameDate()) / 3) * 7919 + P.hatSeed) % open.length];
+  if (!noelOn()) return null; // pas encore choisi : un accessoire de Noël au hasard, seulement pendant Noël
+  const nk = NOEL_HATS.map(h => h[0]); return nk[(P.hatSeed + avYear()) % nk.length];
 }
 // Accessoire posé sur un avatar (le parent doit le laisser dépasser : voir .has-hat dans le CSS).
-const hatHTML = k => k && HAT_KEYS.includes(k) && noelOn() ? `<i class="av-hat hat-${k}" style="background-image:url('${hatSrc(k)}')" aria-hidden="true"></i>` : "";
-// Ami sans accessoire (ancienne version, ou profil pas encore mis à jour) : un accessoire au hasard, fixe pour sa photo
-// et qui change tous les 3 jours. Ceux qui ont choisi « Aucun » ne l'envoient pas : ils en ont un aussi, tant pis, c'est Noël.
-const friendHat = a => { let h = 7; for (const c of String(a || "leaf").slice(-40)) h = (h * 31 + c.charCodeAt(0)) % 1e6; return HAT_KEYS[(h + Math.floor(dayNum(gameDate()) / 3)) % HAT_KEYS.length]; };
-const hatOf = a => { const m = /#h=([a-z]+)$/.exec(a || ""); return m ? m[1] : null; };
+const hatHTML = k => k && HAT_KEYS.includes(k) ? `<i class="av-hat hat-${k}" style="background-image:url('${hatSrc(k)}')" aria-hidden="true"></i>` : "";
+// Ami sans accessoire (ancienne version, ou profil pas encore mis à jour) : pendant Noël seulement, un accessoire de Noël
+// au hasard, fixe pour sa photo et qui change tous les 3 jours.
+const friendHat = a => { if (!noelOn()) return null; let h = 7; for (const c of String(a || "leaf").slice(-40)) h = (h * 31 + c.charCodeAt(0)) % 1e6; return NOEL_HATS[(h + Math.floor(dayNum(gameDate()) / 3)) % NOEL_HATS.length][0]; };
+const hatOf = a => { const m = /#h=([a-z_]+)$/.exec(a || ""); return m ? m[1] : null; };
 const myAvatarHTML = () => `<img src="${esc(avatarSrc())}" alt="">${hatHTML(myHat())}`;
 function noelHatPickerHTML() {
-  if (!noelOn()) return "";
-  const P = profile(), cur = P.hat === "none" || P.hat === "rnd" || HAT_KEYS.includes(P.hat) ? P.hat : null;
+  const open = hatsOpen(); if (!open.length) return "";
+  const P = profile(), cur = P.hat === "none" || P.hat === "rnd" || open.includes(P.hat) ? P.hat : null;
   const opt = (k, label, inner) => `<button class="pf-opt hat-opt${cur === k ? " sel" : ""}" data-act="setHat" data-arg="${k}">${inner}<small>${label}</small></button>`;
-  return `<div class="set-group"><h3>Accessoire de Noël</h3><p class="muted small" style="margin:0 0 8px">Tes amis le voient aussi, jusqu’au 1<sup>er</sup> janvier.</p>
+  return `<div class="set-group"><h3>Accessoire</h3><p class="muted small" style="margin:0 0 8px">Tes amis le voient aussi. Chaque fête qui passe en débloque de nouveaux.</p>
     <div class="pf-grid">${opt("rnd", "Aléatoire", `<span class="hat-ico rnd">?</span>`)}
-      ${NOEL_HATS.map(([k, n]) => opt(k, n, `<span class="hat-ico"><img src="${hatSrc(k)}" alt=""></span>`)).join("")}
+      ${HATS.filter(h => open.includes(h[0])).map(([k, n]) => opt(k, n, `<span class="hat-ico"><img src="${hatSrc(k)}" alt=""></span>`)).join("")}
       ${opt("none", "Aucun", `<span class="hat-ico none">–</span>`)}</div>
-    ${cur === "rnd" ? `<p class="muted small" style="margin:8px 0 0">Un accessoire différent tous les 3 jours.</p>` : !cur ? `<p class="muted small" style="margin:8px 0 0">Pour l’instant, un accessoire tiré au hasard pour toute la période. Choisis-en un, ou « Aléatoire » pour en changer tous les 3 jours.</p>` : ""}</div>`;
+    ${cur === "rnd" ? `<p class="muted small" style="margin:8px 0 0">Un accessoire différent tous les 3 jours.</p>` : !cur && noelOn() ? `<p class="muted small" style="margin:8px 0 0">Pour l’instant, un accessoire de Noël tiré au hasard. Choisis-en un pour le garder toute l’année.</p>` : ""}</div>`;
 }
 Object.assign(NOEL_ACTS, {
   setHat(k) { profile().hat = k; SFX.play("click"); commit(); updateBrand(); profileChanged(); },

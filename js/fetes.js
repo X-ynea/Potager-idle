@@ -62,6 +62,10 @@ function feteNext(k, d = gameDate()) {
 }
 // Graines et recettes de la fête en vente aujourd'hui.
 const feteShop = k => !!feteWindowAt(k, gameDate());
+// Fêtes déjà vécues (au moins une fois pendant leur période de vente) : débloquent leurs hybrides et leurs accessoires.
+const feteSeen = k => (S.fetesSeen || []).includes(k) || feteShop(k);
+function markFetesSeen() { S.fetesSeen = S.fetesSeen || []; for (const k in FETES) if (feteShop(k) && !S.fetesSeen.includes(k)) S.fetesSeen.push(k);
+  if (!S.fetesSeen.includes("noel") && (typeof noelDate === "function" && noelDate() || S.advent || S.discovered.includes("cannelle") || S.discovered.includes("pomme") || (typeof profile === "function" && profile().hat))) S.fetesSeen.push("noel"); }
 // Fête qui commence dans moins de 3 semaines : ses graines et recettes apparaissent au marché (verrouillées).
 const feteSoon = k => { const w = feteNext(k); return !!w && dayNum(w.start) - dayNum(gameDate()) <= 21; };
 // Objet de fête à montrer au marché : déjà eu, en vente, ou bientôt.

@@ -2,7 +2,7 @@
 /* Numéro de version affiché dans les Paramètres.
    À chaque mise à jour : changer APP_VERSION, le ?v= dans index.html et VERSION dans sw.js. */
 const guardOn = () => !!S.upg.guard && !S.guardRest;
-const APP_VERSION = "4.4.3" + (IS_TEST ? "-test" : "");
+const APP_VERSION = "4.4.4" + (IS_TEST ? "-test" : "");
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const now = () => Date.now();
@@ -60,6 +60,9 @@ const seedAvailable = k => { const d = PLANTS[k]; if (d.hybrid) return S.hybrids
 // Recette de fête pas encore apprise : seulement pendant sa fête (js/fetes.js).
 const recipeLocked = r => RECIPES[r].lvl > S.level || (!!RECIPES[r].fete && !S.recipes.includes(r) && !feteShop(RECIPES[r].fete));
 // Graines achetables maintenant : les plantes exclusives ne sont vendues que pendant leur saison, celles des fêtes pendant leur fête.
+// Hybride de fête : verrouillé tant que sa fête n'est pas passée une première fois.
+const hybFete = k => PLANTS[k]?.hybrid ? PLANTS[k].fete || PLANTS[k].parents.map(p => PLANTS[p].fete).find(Boolean) || "" : "";
+const fLock = k => { const f = hybFete(k); return !!f && typeof feteSeen === "function" && !feteSeen(f) && !S.hybrids.includes(k); };
 const seedBuyable = k => seedAvailable(k) && (!PLANTS[k].only || PLANTS[k].season === season()) && (!PLANTS[k].fete || PLANTS[k].hybrid || feteShop(PLANTS[k].fete));
 const seasonNote = k => { const d = PLANTS[k]; if (!d?.season) return ""; const z = SEASONS[d.season];
   return `Plante ${z.of} : pousse 25 % plus vite ${d.season === "ete" ? "l’été" : d.season === "hiver" ? "l’hiver" : d.season === "automne" ? "l’automne" : "au printemps"}${d.only ? `. Graines vendues seulement à cette saison` : ""}.`; };
@@ -978,7 +981,7 @@ function views_garden() {
   return `<div class="cols garden-cols"><div class="col col-main">${installPrompt && isPhone() && !S.settings.hideInstall ? `<div class="install"><p>Installe Potager idle sur ton téléphone pour y jouer comme une vraie appli, même hors-ligne.</p><button class="btn sm" data-act="install">Installer</button><button class="install-x" data-act="hideInstall" aria-label="Ne plus proposer">✕</button></div>` : ""}
   ${aventCardHTML()}<section class="panel garden-panel">
     <div class="garden-head n${[S.upg.basket, S.upg.gloves && !guardOn(), S.upg.hose && !S.upg.auto].filter(Boolean).length}">
-    <div class="season-row"><button class="season-bar sz-bg-${season()}${S.season !== season() ? " glow" : ""}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button><button class="daily-btn${dailyOffer() ? " glow" : " done"}" data-act="openDaily" aria-label="Cadeau du jour">${GIFT}</button></div>
+    <div class="season-row"><button class="season-bar sz-bg-${season()}${S.season !== season() ? " glow" : ""}" data-act="openSeason">${seasonIcon(season())}<b>${SEASONS[season()].name}</b><span class="muted">· encore ${seasonDaysLeft()} jour${seasonDaysLeft() > 1 ? "s" : ""}</span><span class="sb-more">Plantes de saison +25 %</span></button><button class="daily-btn${dailyOffer() ? " glow" : " done"}" data-act="openDaily" aria-label="Cadeau du jour">${GIFT}${dailyOffer() ? `<span class="daily-dot"></span>` : ""}</button></div>
     <div class="garden-tools">
       ${S.upg.basket ? `<button class="btn" data-act="harvestAll" ${ripe ? "" : "disabled"}>Tout récolter${ripe ? ` (${ripe})` : ""}</button>` : ""}
       ${S.upg.gloves && !guardOn() ? `<button class="btn danger" data-act="snailsAll" ${snails ? "" : "disabled"}>${PEST().remove}${snails ? ` (${snails})` : ""}</button>` : ""}
@@ -1249,7 +1252,7 @@ function tile(art, o) {
   return `<div class="tile-wrap"><button class="tile${o.sel ? " sel" : ""}${o.locked ? " locked" : ""}" data-act="${o.act}" data-arg="${o.arg || ""}" aria-pressed="${!!o.sel}" aria-label="${o.label}">${art}${o.badge || ""}${feteRibbon(fk)}` +
     (o.count ? `<span class="cnt num">${fmt(o.count)}</span>` : "") +
     (o.want ? `<span class="dot want${o.dot ? " beside" : ""}" title="Demandé par un voisin"></span>` : "") +
-    (o.check ? `<span class="tb">${CHECK}</span>` : o.locked ? `<span class="tb">${LOCK}</span>` : o.dot ? `<span class="dot"></span>` : "") +
+    (o.check ? `<span class="tb">${CHECK}</span>` : o.locked ? `<span class="tb"${o.lockTitle ? ` title="${o.lockTitle}"` : ""}>${LOCK}</span>` : o.dot ? `<span class="dot"></span>` : "") +
     `</button>${o.under != null ? `<span class="under">${o.under}</span>` : ""}</div>`;
 }
 const emptyTiles = n => Array.from({ length: Math.max(0, n) }, () => `<div class="tile-wrap"><div class="tile empty"></div></div>`).join("");
@@ -1322,7 +1325,7 @@ function marketSeeds() {
         : `<button class="btn big" disabled>${d.fete && d.lvl <= S.level ? `Plante ${FETES[d.fete].of} : en vente ${feteRange(d.fete)}` : `Disponible au niveau ${d.lvl}`}</button>`);
   const tileFor = x => {
     const p = PLANTS[x], a = seedAvailable(x), m = p.hybrid && !a;
-    return tile(m ? mystery(x) : seedArt(x), { act: "sel", arg: "seeds:" + x, sel: x === k, label: m ? "Variété mystère" : p.name, locked: !a && !m, count: cnt(S.seeds, x), badge: m ? "" : seasonBadge(x), under: a ? (seedBuyable(x) ? priceTag(p.cost) : p.fete ? FETES[p.fete].tag : "Hors saison") : m ? "???" : p.fete && p.lvl <= S.level ? feteStartShort(p.fete) : `Niv. ${p.lvl}` });
+    return tile(m ? mystery(x) : seedArt(x), { act: "sel", arg: "seeds:" + x, sel: x === k, label: m ? "Variété mystère" : p.name, locked: !a && !m || m && fLock(x), lockTitle: m && fLock(x) ? "Hybride de fête" : "", count: cnt(S.seeds, x), badge: m ? "" : seasonBadge(x), under: a ? (seedBuyable(x) ? priceTag(p.cost) : p.fete ? FETES[p.fete].tag : "Hors saison") : m ? "???" : p.fete && p.lvl <= S.level ? feteStartShort(p.fete) : `Niv. ${p.lvl}` });
   };
   // Tri : achetables d'abord (débloquées, en vente et payables), prix de vente, ordre alphabétique ; les verrouillées à la fin.
   const sm = sortOf("seeds"), ok = x => seedBuyable(x) && S.coins >= PLANTS[x].cost;
@@ -1442,11 +1445,10 @@ function views_lab() {
   // Hybride inconnu pas encore faisable : niveau trop bas (ou fête pas en cours).
   const hybLock = k => { const d = PLANTS[k]; if (!d.hybrid || isKnown(k)) return "";
     if (plantLvl(k) > S.level) return `Niveau ${plantLvl(k)}`;
-    const f = d.fete || d.parents.map(p => PLANTS[p].fete).find(Boolean);
-    if (f && typeof feteShop === "function" && !feteShop(f) && !d.parents.every(p => cnt(S.crops, p) > 0)) return FETES[f]?.tag || FETES[f]?.name || "Fête";
+    if (fLock(k)) return FETES[hybFete(k)]?.tag || "Fête";
     return ""; };
   const herbCard = k => { const d = PLANTS[k], known = isKnown(k), lk = hybLock(k); return `
-      <button class="herb ${known ? "" : "unknown"} ${lk ? "locked" : ""} ${S.goldenFound.includes(k) ? "has-gold" : ""}" data-act="plantInfo" data-arg="${k}" aria-label="${known || !d.hybrid ? d.name : "Variété mystère"}">${cropArt(k)}${seasonBadge(k)}<b>${known || !d.hybrid ? d.name : "???"}</b>${known ? `<span class="muted">${fmt(d.sell)} pièces</span>` : lk ? `<span class="muted herb-lock">${LOCK}${lk}</span>` : d.hybrid ? `<span class="muted herb-ok">À trouver</span>` : `<span class="muted">Niveau ${d.lvl}</span>`}</button>`; };
+      <button class="herb ${known ? "" : "unknown"} ${lk ? "locked" : ""} ${S.goldenFound.includes(k) ? "has-gold" : ""}" data-act="plantInfo" data-arg="${k}" aria-label="${known || !d.hybrid ? d.name : "Variété mystère"}">${cropArt(k)}${seasonBadge(k)}<b>${known || !d.hybrid ? d.name : "???"}</b>${known ? `<span class="muted">${fmt(d.sell)} pièces</span>` : lk ? `<span class="muted herb-lock"${fLock(k) ? ` title="Hybride de fête"` : ""}>${LOCK}${lk}</span>` : d.hybrid ? `<span class="muted herb-ok">À trouver</span>` : `<span class="muted">Niveau ${d.lvl}</span>`}</button>`; };
   // Les plantes pas encore découvertes vont à la fin, par niveau de déblocage.
   const byKnown = (a, b) => isKnown(b) - isKnown(a) || plantLvl(a) - plantLvl(b); // découvertes d’abord, puis par niveau d’accès
   const baseK = ORDER.filter(k => !PLANTS[k].hybrid).sort(byKnown), hybK = ORDER.filter(k => PLANTS[k].hybrid).sort(byKnown);
@@ -1662,7 +1664,7 @@ function viewPicker() {
       return `<div class="subtabs" style="grid-template-columns:1fr 1fr">${[["base", "Plantes", nb], ["hybrid", "Hybrides", nh]].map(([c, l, n]) => `<button data-act="pickCat" data-arg="${c}" aria-pressed="${PICK.cat === c}">${l} <span class="num">${n}</span></button>`).join("")}</div>`; })()}
     ${PICK.cat === "hybrid" && !PICK.order.some(k => PLANTS[k].hybrid) ? `<div class="empty-note"><span>Aucun hybride pour l’instant. Croise deux récoltes dans la Serre pour en découvrir.</span></div>` : ""}
     <div class="list">${PICK.order.filter(k => !!PLANTS[k].hybrid === (PICK.cat === "hybrid")).map(k => { const d = PLANTS[k], own = cnt(S.seeds, k); return `
-      <div class="item">${seedArt(k)}<div class="t"><b>${d.name}${inSeason(k) ? " " + seasonIcon(d.season) : ""}</b><span>${growDur(d.time * 1000 / plantSpeed(k))} · se vend ${fmt(d.sell)} · +${d.xp} XP</span></div>
+      <div class="item">${seedArt(k)}<div class="t"><b>${d.name}${inSeason(k) ? " " + seasonIcon(d.season, d.only ? "inl-only" : "").replace(/title="([^"]*)"/, d.only ? 'title="$1 · seulement à sa saison"' : 'title="$1"') : ""}</b><span>${growDur(d.time * 1000 / plantSpeed(k))} · se vend ${fmt(d.sell)} · +${d.xp} XP</span></div>
       <div class="acts">${own ? `<button class="btn sm${PICK.flash === k ? " planted" : ""}" data-act="plant" data-arg="${k}">Planter · ${own} en stock</button>` : `<button class="btn ghost sm${PICK.flash === k ? " planted" : ""}" data-act="plant" data-arg="${k}" ${S.coins < d.cost ? "disabled" : ""}>Acheter et planter&nbsp;· ${coin}${fmt(d.cost)}</button>`}</div></div>`; }).join("")}</div></div>`;
 }
 /* Fiche d'une plante depuis l'herbier. */
@@ -1844,6 +1846,7 @@ function start() {
     render();
     checkAch();
     watchNotifs(t);
+    if (saveCount % 30 === 5) markFetesSeen();
     // Cadeau du jour et nouvelle saison : plus de fenêtre automatique, le bandeau et le bouton cadeau brillent.
     if (saveCount % 10 === 8) showAvIntro(); // calendrier de l'avent : explication, une fois
     if (++saveCount % 5 === 0) save();
