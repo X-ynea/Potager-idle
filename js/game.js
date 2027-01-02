@@ -237,7 +237,7 @@ function unlockItems(L) {
   const out = [], g = (S.lvlGifts || {})[L];
   if (g) {
     for (const [k, n] of [...Object.entries(g.hyb), ...Object.entries(g.seeds)]) out.push({ art: seedArt(k), name: `${n} graine${n > 1 ? "s" : ""} ${/^[aeéèêiîoôuh]/i.test(PLANTS[k].name) ? "d’" : "de "}${PLANTS[k].name.toLowerCase()}`, kind: "Panier du jardinier" });
-    out.push({ art: `<img src="assets/img/ui-coin.webp" alt="">`, name: `${fmt(g.coins)} pièces`, kind: "Panier du jardinier" });
+    out.push({ art: `<img src="assets/img/interface/ui-coin.webp" alt="">`, name: `${fmt(g.coins)} pièces`, kind: "Panier du jardinier" });
   }
   for (const k of ORDER) if (!PLANTS[k].hybrid && !PLANTS[k].fete && PLANTS[k].lvl === L) out.push({ art: seedArt(k), name: PLANTS[k].name, kind: PLANTS[k].only ? `Plante ${SEASONS[PLANTS[k].season].of}, en vente à sa saison` : "Nouvelle graine au marché" });
   for (const r of RORDER) if (RECIPES[r].lvl === L && !RECIPES[r].fete) out.push({ art: dishArt(r), name: RECIPES[r].name, kind: "Nouvelle recette au marché" });

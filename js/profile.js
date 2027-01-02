@@ -43,7 +43,7 @@ function viewProfile() {
     ${pick === "avatar" ? `<div class="set-group"><h3>Photo de profil</h3>
       <div class="pf-grid">
         <label class="pf-opt upload"><input type="file" accept="image/*" data-file="avatar" hidden><span>+</span><small>Ma photo</small></label>
-        ${discordUser()?.avatar ? `<button class="pf-opt${!P.avatar ? " sel" : ""}" data-act="profileSet" data-arg="avatar:"><img src="${discordUser().avatar}" alt=""><small>Discord</small></button>` : ""}
+        ${discordUser()?.avatar ? `<button class="pf-opt${!P.avatar ? " sel" : ""}" data-act="profileSet" data-arg="avatar:"><img src="${discordUser().avatar}" alt=""><small>Discord</small></button>` : discordUser()?.avatarBroken ? `<div class="pf-opt pf-off" title="Ta photo Discord a changé : déconnecte-toi puis reconnecte-toi pour la récupérer."><span class="hat-ico none">?</span><small>Discord : reconnecte-toi</small></div>` : ""}
         <button class="pf-opt${P.avatar === "leaf" || (!P.avatar && !discordUser()?.avatar) ? " sel" : ""}" data-act="profileSet" data-arg="avatar:leaf"><img src="assets/img/interface/xp-leaf.webp" alt=""><small>Feuille</small></button>
         ${VILLAGERS.slice(0, VILLAGER_IMAGES).map((v, i) => v.fete ? "" : `<button class="pf-opt${P.avatar === "v:" + i ? " sel" : ""}" data-act="profileSet" data-arg="avatar:v:${i}"><img src="assets/img/voisins/villager-${i}.webp" alt=""><small>${shortName(v.name)}</small></button>`).join("")}
       </div></div>` : ""}
@@ -117,3 +117,21 @@ const PROFILE_ACTS = {
   },
   editName() { UI.editName = true; render(true); setTimeout(() => { const i = $("#pf-name"); if (i) { i.focus(); i.select(); } }, 30); },
 };
+
+/* Photo Discord introuvable (photo changée sur Discord depuis la connexion : l'ancienne adresse ne marche plus).
+   - Toute image Discord cassée (la sienne ou celle d'un ami) est remplacée par la feuille dorée.
+   - La sienne est retirée pour cette session : le jeu affiche la feuille et n'envoie plus l'adresse cassée aux amis.
+     Se reconnecter avec Discord récupère la nouvelle photo. */
+addEventListener("error", ev => {
+  const im = ev.target;
+  if (!(im instanceof HTMLImageElement) || !/cdn\.discordapp\.com/.test(im.src)) return;
+  im.src = "assets/img/interface/xp-leaf.webp";
+}, true);
+(function checkDiscordAvatar(tries = 0) {
+  const u = typeof CLOUD !== "undefined" && CLOUD.user;
+  if (!u) { if (tries < 20) setTimeout(() => checkDiscordAvatar(tries + 1), 1500); return; }
+  if (!u.avatar) return;
+  const im = new Image();
+  im.onerror = () => { u.avatarBroken = u.avatar; u.avatar = null; if (typeof updateBrand === "function") updateBrand(); if (typeof render === "function") render(true); };
+  im.src = u.avatar;
+})();
