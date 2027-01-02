@@ -199,6 +199,7 @@ Bonne saison au potager ! 🌸☀️🍂❄️
 - Cuisine : quand les commandes demandent plusieurs fois le même plat, un petit « ×2 », « ×3 »… s’affiche à droite des pastilles.
 - Deux fourneaux de plus à acheter dans les Bonus : le 4e au niveau 32 (25 000 pièces), le 5e au niveau 44 (60 000 pièces), le 6e au niveau 54 (110 000 pièces).
 - Bouton du cadeau du jour : une fois le cadeau récupéré, il ouvre quand même la fenêtre, pour voir à quel jour de la semaine on en est et sa série.
+- Cueillette express sur ordinateur : les légumes tombent dans une bande au milieu de l’écran (560 px) au lieu de toute la largeur ; le panier suit la souris même en dehors.
 
 ### 4.4.6
 - 15 nouveaux accessoires de profil, un ou deux par fête : couronne des rois (Épiphanie), toque à crêpe (Chandeleur), lanternes et cornes de dragon (Nouvel An chinois), serre-tête cœurs et couronne de roses (Saint-Valentin), chapeau de farfadet et serre-tête trèfles (Saint-Patrick), oreilles de lapin et poussin dans sa coquille (Pâques), poisson d’avril et casquette à hélice (1er avril), chapeau de sorcière et chapeau citrouille (Halloween), couronne de feuilles (Thanksgiving). Chacun se débloque la première fois que sa fête passe.

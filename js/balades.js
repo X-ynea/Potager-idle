@@ -259,7 +259,7 @@ const GAME_IMPL = {
         <p class="g-hint">Fais glisser ton doigt pour déplacer le panier</p>`;
       const f = g.el.querySelector(".cuei-field");
       const move = ev => { if (g.state !== "play" && g.state !== "count") return; const r = f.getBoundingClientRect(); g.bx = Math.min(.92, Math.max(.08, (ev.clientX - r.left) / r.width)); ev.preventDefault(); };
-      f.addEventListener("pointerdown", move); f.addEventListener("pointermove", move);
+      f.addEventListener("pointerdown", move); g.el.addEventListener("pointermove", move); // sur ordinateur, la souris peut sortir de la zone
     },
     frame(g, e) {
       g.el.querySelector(".g-time i").style.width = Math.max(0, 100 - e / CUEI_T * 100).toFixed(1) + "%";

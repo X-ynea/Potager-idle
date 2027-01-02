@@ -2584,3 +2584,7 @@ img.pest.pest-web { opacity: .92; }
   font-size: .74rem; font-weight: 800; line-height: .8; color: var(--ink); text-shadow: 0 0 2px var(--tile-hi), 0 0 2px var(--tile-hi); }
 .tile:has(.want-n) .dot.want { right: 17px; z-index: 1; }
 .tile:has(.want-n) .dot:not(.want) { right: 25px; }
+/* Cueillette express sur ordinateur : les légumes tombent dans une bande au milieu, pas sur tout l'écran */
+@media (min-width: 1000px) {
+  .cuei-field { width: min(560px, 100%); margin-inline: auto; border-radius: 18px 18px 0 0; box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 0 30px rgba(255,255,255,.35); background: rgba(255,255,255,.12); }
+}
